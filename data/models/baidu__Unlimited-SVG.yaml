@@ -1,0 +1,626 @@
+id: baidu/Unlimited-SVG
+source_commit: b639846504cd82058351bd2db65da17c4a848b6c
+hub_created_at: '2026-11-25T03:40:42+00:00'
+license: mit
+analyzed_at: '2026-12-05T10:51:25+00:00'
+published:
+  num_layers: 12
+  hidden_size: 1280
+  vocab_size: 129280
+  context_length: 32768
+  num_attention_heads: 10
+  num_kv_heads: 10
+  head_dim: 128
+  attention_type: MHA
+  ffn_gated: true
+  tied_embeddings: false
+  moe_num_experts: 64
+  moe_active_experts: 6
+  moe_shared_experts: 2
+  moe_shared_expert_intermediate: 1792
+  moe_expert_intermediate: 896
+  dense_layers: 1
+  layer_type_counts:
+    full_attention: 12
+  layer_pattern_per_layer:
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  params_total: 3336106240
+  params_active: 672321792
+  params_active_non_embedding: 506843392
+  model_type: deepseek_vl_v2
+  layer_types:
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  decoder_type: MoE
+  dense_ffn_intermediate: 6848
+  released_weights_format: bfloat16
+  normalization_type: RMSNorm
+  normalization_modules:
+  - kind: RMSNorm
+    scope: decoder
+    module: DeepseekV2DecoderLayer.input_layernorm
+    implementation: DeepseekV2RMSNorm
+    formula_line: 107
+    call_line: 1266
+  - kind: RMSNorm
+    scope: decoder
+    module: DeepseekV2DecoderLayer.post_attention_layernorm
+    implementation: DeepseekV2RMSNorm
+    formula_line: 107
+    call_line: 1269
+  parameter_components:
+    moe_routed_experts: 2422210560
+    vision: 303177728
+    embedding: 165478400
+    lm_head: 165478400
+    dense_ffn: 82965504
+    attention_or_linear_mixer: 78643200
+    moe_shared_experts: 75694080
+    other: 41488384
+    moe_router: 901120
+    norms: 68864
+  weight_header_summary:
+    tensor_count: 2710
+    skipped_scale_tensors: 0
+    skipped_buffer_tensors: 0
+  block_shapes:
+    mixers:
+      full_attention:
+        layers: 12
+        tensors:
+          input_layernorm.weight:
+          - 1280
+          post_attention_layernorm.weight:
+          - 1280
+          self_attn.k_proj.weight:
+          - 1280
+          - 1280
+          self_attn.o_proj.weight:
+          - 1280
+          - 1280
+          self_attn.q_proj.weight:
+          - 1280
+          - 1280
+          self_attn.v_proj.weight:
+          - 1280
+          - 1280
+    ffns:
+    - layer_ranges:
+      - - 0
+        - 0
+      tensors:
+        mlp.down_proj.weight:
+        - 1280
+        - 6848
+        mlp.gate_proj.weight:
+        - 6848
+        - 1280
+        mlp.up_proj.weight:
+        - 6848
+        - 1280
+    - layer_ranges:
+      - - 1
+        - 11
+      tensors:
+        mlp.gate.weight:
+        - 64
+        - 1280
+        mlp.shared_experts.down_proj.weight:
+        - 1280
+        - 1792
+        mlp.shared_experts.gate_proj.weight:
+        - 1792
+        - 1280
+        mlp.shared_experts.up_proj.weight:
+        - 1792
+        - 1280
+    globals:
+      embed_tokens.weight:
+      - 129280
+      - 1280
+      image_newline:
+      - 1280
+      lm_head.weight:
+      - 129280
+      - 1280
+      norm.weight:
+      - 1280
+      projector.layers.bias:
+      - 1280
+      projector.layers.weight:
+      - 1280
+      - 2048
+      sam_model.blocks.0.attn.proj.bias:
+      - 768
+      sam_model.blocks.0.attn.proj.weight:
+      - 768
+      - 768
+      sam_model.blocks.0.attn.qkv.bias:
+      - 2304
+      sam_model.blocks.0.attn.qkv.weight:
+      - 2304
+      - 768
+      sam_model.blocks.0.attn.rel_pos_h:
+      - 27
+      - 64
+      sam_model.blocks.0.attn.rel_pos_w:
+      - 27
+      - 64
+      sam_model.blocks.0.mlp.lin1.bias:
+      - 3072
+      sam_model.blocks.0.mlp.lin1.weight:
+      - 3072
+      - 768
+      sam_model.blocks.0.mlp.lin2.bias:
+      - 768
+      sam_model.blocks.0.mlp.lin2.weight:
+      - 768
+      - 3072
+      sam_model.blocks.0.norm1.bias:
+      - 768
+      sam_model.blocks.0.norm1.weight:
+      - 768
+      sam_model.blocks.0.norm2.bias:
+      - 768
+      sam_model.blocks.0.norm2.weight:
+      - 768
+      sam_model.blocks.1.attn.proj.bias:
+      - 768
+      sam_model.blocks.1.attn.proj.weight:
+      - 768
+      - 768
+      sam_model.blocks.1.attn.qkv.bias:
+      - 2304
+      sam_model.blocks.1.attn.qkv.weight:
+      - 2304
+      - 768
+      sam_model.blocks.1.attn.rel_pos_h:
+      - 27
+      - 64
+      sam_model.blocks.1.attn.rel_pos_w:
+      - 27
+      - 64
+      sam_model.blocks.1.mlp.lin1.bias:
+      - 3072
+      sam_model.blocks.1.mlp.lin1.weight:
+      - 3072
+      - 768
+      sam_model.blocks.1.mlp.lin2.bias:
+      - 768
+      sam_model.blocks.1.mlp.lin2.weight:
+      - 768
+      - 3072
+      sam_model.blocks.1.norm1.bias:
+      - 768
+      sam_model.blocks.1.norm1.weight:
+      - 768
+      sam_model.blocks.1.norm2.bias:
+      - 768
+      sam_model.blocks.1.norm2.weight:
+      - 768
+      sam_model.blocks.10.attn.proj.bias:
+      - 768
+      sam_model.blocks.10.attn.proj.weight:
+      - 768
+      - 768
+      sam_model.blocks.10.attn.qkv.bias:
+      - 2304
+      sam_model.blocks.10.attn.qkv.weight:
+      - 2304
+      - 768
+      sam_model.blocks.10.attn.rel_pos_h:
+      - 27
+      - 64
+      sam_model.blocks.10.attn.rel_pos_w:
+      - 27
+      - 64
+      sam_model.blocks.10.mlp.lin1.bias:
+      - 3072
+      sam_model.blocks.10.mlp.lin1.weight:
+      - 3072
+      - 768
+      sam_model.blocks.10.mlp.lin2.bias:
+      - 768
+      sam_model.blocks.10.mlp.lin2.weight:
+      - 768
+      - 3072
+      sam_model.blocks.10.norm1.bias:
+      - 768
+      sam_model.blocks.10.norm1.weight:
+      - 768
+      sam_model.blocks.10.norm2.bias:
+      - 768
+      sam_model.blocks.10.norm2.weight:
+      - 768
+      sam_model.blocks.11.attn.proj.bias:
+      - 768
+      sam_model.blocks.11.attn.proj.weight:
+      - 768
+      - 768
+      sam_model.blocks.11.attn.qkv.bias:
+      - 2304
+      sam_model.blocks.11.attn.qkv.weight:
+      - 2304
+      - 768
+      sam_model.blocks.11.attn.rel_pos_h:
+      - 127
+      - 64
+      sam_model.blocks.11.attn.rel_pos_w:
+      - 127
+      - 64
+      sam_model.blocks.11.mlp.lin1.bias:
+      - 3072
+      sam_model.blocks.11.mlp.lin1.weight:
+      - 3072
+      - 768
+      sam_model.blocks.11.mlp.lin2.bias:
+      - 768
+      sam_model.blocks.11.mlp.lin2.weight:
+      - 768
+      - 3072
+      sam_model.blocks.11.norm1.bias:
+      - 768
+      sam_model.blocks.11.norm1.weight:
+      - 768
+      sam_model.blocks.11.norm2.bias:
+      - 768
+      sam_model.blocks.11.norm2.weight:
+      - 768
+      sam_model.blocks.2.attn.proj.bias:
+      - 768
+      sam_model.blocks.2.attn.proj.weight:
+      - 768
+      - 768
+      sam_model.blocks.2.attn.qkv.bias:
+      - 2304
+      sam_model.blocks.2.attn.qkv.weight:
+      - 2304
+      - 768
+      sam_model.blocks.2.attn.rel_pos_h:
+      - 127
+      - 64
+      sam_model.blocks.2.attn.rel_pos_w:
+      - 127
+      - 64
+      sam_model.blocks.2.mlp.lin1.bias:
+      - 3072
+      sam_model.blocks.2.mlp.lin1.weight:
+      - 3072
+      - 768
+      sam_model.blocks.2.mlp.lin2.bias:
+      - 768
+      sam_model.blocks.2.mlp.lin2.weight:
+      - 768
+      - 3072
+      sam_model.blocks.2.norm1.bias:
+      - 768
+      sam_model.blocks.2.norm1.weight:
+      - 768
+      sam_model.blocks.2.norm2.bias:
+      - 768
+      sam_model.blocks.2.norm2.weight:
+      - 768
+      sam_model.blocks.3.attn.proj.bias:
+      - 768
+      sam_model.blocks.3.attn.proj.weight:
+      - 768
+      - 768
+      sam_model.blocks.3.attn.qkv.bias:
+      - 2304
+      sam_model.blocks.3.attn.qkv.weight:
+      - 2304
+      - 768
+      sam_model.blocks.3.attn.rel_pos_h:
+      - 27
+      - 64
+      sam_model.blocks.3.attn.rel_pos_w:
+      - 27
+      - 64
+      sam_model.blocks.3.mlp.lin1.bias:
+      - 3072
+      sam_model.blocks.3.mlp.lin1.weight:
+      - 3072
+      - 768
+      sam_model.blocks.3.mlp.lin2.bias:
+      - 768
+      sam_model.blocks.3.mlp.lin2.weight:
+      - 768
+      - 3072
+      sam_model.blocks.3.norm1.bias:
+      - 768
+      sam_model.blocks.3.norm1.weight:
+      - 768
+      sam_model.blocks.3.norm2.bias:
+      - 768
+      sam_model.blocks.3.norm2.weight:
+      - 768
+      sam_model.blocks.4.attn.proj.bias:
+      - 768
+      sam_model.blocks.4.attn.proj.weight:
+      - 768
+      - 768
+      sam_model.blocks.4.attn.qkv.bias:
+      - 2304
+      sam_model.blocks.4.attn.qkv.weight:
+      - 2304
+      - 768
+      sam_model.blocks.4.attn.rel_pos_h:
+      - 27
+      - 64
+      sam_model.blocks.4.attn.rel_pos_w:
+      - 27
+      - 64
+      sam_model.blocks.4.mlp.lin1.bias:
+      - 3072
+      sam_model.blocks.4.mlp.lin1.weight:
+      - 3072
+      - 768
+      sam_model.blocks.4.mlp.lin2.bias:
+      - 768
+      sam_model.blocks.4.mlp.lin2.weight:
+      - 768
+      - 3072
+      sam_model.blocks.4.norm1.bias:
+      - 768
+      sam_model.blocks.4.norm1.weight:
+      - 768
+      sam_model.blocks.4.norm2.bias:
+      - 768
+      sam_model.blocks.4.norm2.weight:
+      - 768
+      sam_model.blocks.5.attn.proj.bias:
+      - 768
+      sam_model.blocks.5.attn.proj.weight:
+      - 768
+      - 768
+      sam_model.blocks.5.attn.qkv.bias:
+      - 2304
+      sam_model.blocks.5.attn.qkv.weight:
+      - 2304
+      - 768
+      sam_model.blocks.5.attn.rel_pos_h:
+      - 127
+      - 64
+      sam_model.blocks.5.attn.rel_pos_w:
+      - 127
+      - 64
+      sam_model.blocks.5.mlp.lin1.bias:
+      - 3072
+      sam_model.blocks.5.mlp.lin1.weight:
+      - 3072
+      - 768
+      sam_model.blocks.5.mlp.lin2.bias:
+      - 768
+      sam_model.blocks.5.mlp.lin2.weight:
+      - 768
+      - 3072
+      sam_model.blocks.5.norm1.bias:
+      - 768
+      sam_model.blocks.5.norm1.weight:
+      - 768
+      sam_model.blocks.5.norm2.bias:
+      - 768
+      sam_model.blocks.5.norm2.weight:
+      - 768
+      sam_model.blocks.6.attn.proj.bias:
+      - 768
+      sam_model.blocks.6.attn.proj.weight:
+      - 768
+      - 768
+      sam_model.blocks.6.attn.qkv.bias:
+      - 2304
+      sam_model.blocks.6.attn.qkv.weight:
+      - 2304
+      - 768
+      sam_model.blocks.6.attn.rel_pos_h:
+      - 27
+      - 64
+      sam_model.blocks.6.attn.rel_pos_w:
+      - 27
+      - 64
+      sam_model.blocks.6.mlp.lin1.bias:
+      - 3072
+      sam_model.blocks.6.mlp.lin1.weight:
+      - 3072
+      - 768
+      sam_model.blocks.6.mlp.lin2.bias:
+      - 768
+      sam_model.blocks.6.mlp.lin2.weight:
+      - 768
+      - 3072
+      sam_model.blocks.6.norm1.bias:
+      - 768
+      sam_model.blocks.6.norm1.weight:
+      - 768
+      sam_model.blocks.6.norm2.bias:
+      - 768
+      sam_model.blocks.6.norm2.weight:
+      - 768
+      sam_model.blocks.7.attn.proj.bias:
+      - 768
+      sam_model.blocks.7.attn.proj.weight:
+      - 768
+      - 768
+      sam_model.blocks.7.attn.qkv.bias:
+      - 2304
+      sam_model.blocks.7.attn.qkv.weight:
+      - 2304
+      - 768
+      sam_model.blocks.7.attn.rel_pos_h:
+      - 27
+      - 64
+      sam_model.blocks.7.attn.rel_pos_w:
+      - 27
+      - 64
+      sam_model.blocks.7.mlp.lin1.bias:
+      - 3072
+      sam_model.blocks.7.mlp.lin1.weight:
+      - 3072
+      - 768
+      sam_model.blocks.7.mlp.lin2.bias:
+      - 768
+      sam_model.blocks.7.mlp.lin2.weight:
+      - 768
+      - 3072
+      sam_model.blocks.7.norm1.bias:
+      - 768
+      sam_model.blocks.7.norm1.weight:
+      - 768
+      sam_model.blocks.7.norm2.bias:
+      - 768
+      sam_model.blocks.7.norm2.weight:
+      - 768
+      sam_model.blocks.8.attn.proj.bias:
+      - 768
+      sam_model.blocks.8.attn.proj.weight:
+      - 768
+      - 768
+      sam_model.blocks.8.attn.qkv.bias:
+      - 2304
+      sam_model.blocks.8.attn.qkv.weight:
+      - 2304
+      - 768
+      sam_model.blocks.8.attn.rel_pos_h:
+      - 127
+      - 64
+      sam_model.blocks.8.attn.rel_pos_w:
+      - 127
+      - 64
+      sam_model.blocks.8.mlp.lin1.bias:
+      - 3072
+      sam_model.blocks.8.mlp.lin1.weight:
+      - 3072
+      - 768
+      sam_model.blocks.8.mlp.lin2.bias:
+      - 768
+      sam_model.blocks.8.mlp.lin2.weight:
+      - 768
+      - 3072
+      sam_model.blocks.8.norm1.bias:
+      - 768
+      sam_model.blocks.8.norm1.weight:
+      - 768
+      sam_model.blocks.8.norm2.bias:
+      - 768
+      sam_model.blocks.8.norm2.weight:
+      - 768
+      sam_model.blocks.9.attn.proj.bias:
+      - 768
+      sam_model.blocks.9.attn.proj.weight:
+      - 768
+      - 768
+      sam_model.blocks.9.attn.qkv.bias:
+      - 2304
+      sam_model.blocks.9.attn.qkv.weight:
+      - 2304
+      - 768
+      sam_model.blocks.9.attn.rel_pos_h:
+      - 27
+      - 64
+      sam_model.blocks.9.attn.rel_pos_w:
+      - 27
+      - 64
+      sam_model.blocks.9.mlp.lin1.bias:
+      - 3072
+      sam_model.blocks.9.mlp.lin1.weight:
+      - 3072
+      - 768
+      sam_model.blocks.9.mlp.lin2.bias:
+      - 768
+      sam_model.blocks.9.mlp.lin2.weight:
+      - 768
+      - 3072
+      sam_model.blocks.9.norm1.bias:
+      - 768
+      sam_model.blocks.9.norm1.weight:
+      - 768
+      sam_model.blocks.9.norm2.bias:
+      - 768
+      sam_model.blocks.9.norm2.weight:
+      - 768
+      sam_model.neck.0.weight:
+      - 256
+      - 768
+      - 1
+      - 1
+      sam_model.neck.1.bias:
+      - 256
+      sam_model.neck.1.weight:
+      - 256
+      sam_model.neck.2.weight:
+      - 256
+      - 256
+      - 3
+      - 3
+      sam_model.neck.3.bias:
+      - 256
+      sam_model.neck.3.weight:
+      - 256
+      sam_model.net_2.weight:
+      - 512
+      - 256
+      - 3
+      - 3
+      sam_model.net_3.weight:
+      - 1024
+      - 512
+      - 3
+      - 3
+      sam_model.patch_embed.proj.bias:
+      - 768
+      sam_model.patch_embed.proj.weight:
+      - 768
+      - 3
+      - 16
+      - 16
+      sam_model.pos_embed:
+      - 1
+      - 64
+      - 64
+      - 768
+      view_seperator:
+      - 1280
+review_queue: []
+unchecked_notes:
+- 'Config keys not consumed by the extractor (including metadata/defaults): _name_or_path,
+  auto_map.AutoConfig, auto_map.AutoModel, auto_map.AutoModelForCausalLM, bos_token_id,
+  candidate_resolutions, eos_token_id, global_view_pos, language_config.architectures,
+  language_config.auto_map.AutoConfig, language_config.auto_map.AutoModel, language_config.auto_map.AutoModelForCausalLM,
+  language_config.bos_token_id, language_config.eos_token_id, language_config.first_k_dense_replace,
+  language_config.hidden_size, language_config.intermediate_size, language_config.kv_lora_rank,
+  language_config.lm_head, language_config.max_position_embeddings, language_config.moe_intermediate_size,
+  language_config.n_group, language_config.n_routed_experts, language_config.n_shared_experts,
+  language_config.num_attention_heads, language_config.num_experts_per_tok, language_config.num_hidden_layers,
+  language_config.num_key_value_heads, language_config.q_lora_rank, language_config.qk_nope_head_dim,
+  language_config.qk_rope_head_dim, language_config.rm_head, language_config.topk_group,
+  language_config.topk_method, language_config.torch_dtype, language_config.use_mla,
+  language_config.v_head_dim, language_config.vocab_size, lm_head, n_group, projector_config.input_dim,
+  projector_config.model_type, projector_config.n_embed, projector_config.projector_type,
+  q_lora_rank, qk_nope_head_dim, qk_rope_head_dim, rm_head, tile_tag, topk_group,
+  topk_method, transformers_version, use_mla, v_head_dim, vision_config.image_size,
+  vision_config.mlp_ratio, vision_config.model_name, vision_config.model_type, vision_config.width.clip-l-14-224.heads,
+  vision_config.width.clip-l-14-224.image_size, vision_config.width.clip-l-14-224.layers,
+  vision_config.width.clip-l-14-224.patch_size, vision_config.width.clip-l-14-224.width,
+  vision_config.width.sam_vit_b.downsample_channels, vision_config.width.sam_vit_b.global_attn_indexes,
+  vision_config.width.sam_vit_b.heads, vision_config.width.sam_vit_b.layers, vision_config.width.sam_vit_b.width'
