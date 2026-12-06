@@ -652,7 +652,23 @@ class CodeReader(Gemini):
                     continue
                 raise ProviderError(f"Gemini interaction failed ({type(error).__name__}: {detail})") from None
         output = interaction.output_text or ""
-        claims = Claims.model_validate_json(output)
+        try:
+            claims = Claims.model_validate_json(output)
+        except ValueError as error:
+            # A paid call with unusable output: keep the raw text, status and token usage for review (never
+            # cached as an answer) and report it as a failed reading instead of crashing the run.
+            usage = getattr(interaction, "usage", None)
+            usage = usage.model_dump(exclude_none=True) if hasattr(usage, "model_dump") else usage
+            status = str(getattr(interaction, "status", None))
+            failed = cached.with_name(cached.stem + ".invalid.json")
+            failed.parent.mkdir(parents=True, exist_ok=True)
+            failed.write_text(json.dumps(dict(output_text=output, status=status, usage=usage), indent=1, default=str))
+            tokens = (usage or {}).get("total_output_tokens"), (usage or {}).get("total_thought_tokens")
+            raise ProviderError(
+                f"Output is not valid Claims JSON ({type(error).__name__}); status {status}, "
+                f"output/thought tokens {tokens[0]}/{tokens[1]}, cap {self.section['max_output_tokens']}; "
+                f"raw output kept as {failed.name}"
+            ) from None
         meta = dict(
             model=model,
             prompt_version=prompt["version"],

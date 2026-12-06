@@ -312,3 +312,27 @@ def test_getattr_and_builtins_do_not_build_modules():
     }
     paths = cr.state_paths(cr.module_tree(code), "A")
     assert ("modeling_g.py", 3) not in paths and paths[("modeling_g.py", 4)] == {"proj"}
+
+
+def test_truncated_output_is_kept_and_reported_never_cached_or_crashing(tmp_path, monkeypatch):
+    prompt = cr.load_prompt(ROOT / "prompts/code_reader_v1.md")
+
+    class Truncated(FakeInteractions):
+        def create(self, **request):
+            self.requests.append(request)
+            usage = types.SimpleNamespace(
+                model_dump=lambda **_: {"total_output_tokens": 900, "total_thought_tokens": 15484}
+            )
+            return types.SimpleNamespace(output_text=self.text, status="incomplete", usage=usage)
+
+    fake = Truncated('{\n  "claims": [\n    {\n      "line_start": 301,')
+    r = reader(tmp_path, monkeypatch, fake)
+    with pytest.raises(cr.ProviderError, match=r"status incomplete, output/thought tokens 900/15484"):
+        r.read("org/m", "c" * 40, prompt, "text", purpose="eval")
+    files = list((tmp_path / "cache" / "responses").iterdir())
+    assert [f.name.endswith(".invalid.json") for f in files] == [True]  # kept for review, not cached as an answer
+    assert json.loads(files[0].read_text())["output_text"].endswith('"line_start": 301,')
+    assert r.calls == 1
+    with pytest.raises(cr.ProviderError):  # no cached answer: a later read calls again
+        r.read("org/m", "c" * 40, prompt, "text", purpose="eval")
+    assert len(fake.requests) == 2
