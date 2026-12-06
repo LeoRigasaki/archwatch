@@ -1442,5 +1442,82 @@
     "prompt_sha256": "bb5bba3165388441ec538a6336f8e6ff1308a22f8925ba2734c2dfdc7ee28510",
     "purpose": "eval",
     "run_id": "local"
+  },
+  {
+    "time": 1796576789.450732,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "meta-llama/Llama-3.1-8B",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "7e1e5289c21ad305556fa9808fc66d5054c0c82f0f4037437ccb94791990537e",
+    "purpose": "eval",
+    "run_id": "local"
+  },
+  {
+    "time": 1796576804.4562979,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "meta-llama/Llama-3.1-8B",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "7e1e5289c21ad305556fa9808fc66d5054c0c82f0f4037437ccb94791990537e",
+    "purpose": "eval: retry after a server error",
+    "run_id": "local"
+  },
+  {
+    "time": 1796577015.466775,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "deepseek-ai/DeepSeek-V2-Lite",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "493a4a139345fc4cdc9bdfb58494e6e3ef1524b5c8118cf809c8ab10ada19d10",
+    "purpose": "eval",
+    "run_id": "local"
+  },
+  {
+    "time": 1796577188.7722251,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "Motif-Technologies/Motif-3-Base",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "c1bf7492368b9fc6ec652b0630c6af76bfad77d7602d5c96566c48d7a0a5af81",
+    "purpose": "read",
+    "run_id": "local"
+  },
+  {
+    "time": 1796577315.092382,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "meituan-longcat/LongCat-Flash-Lite",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "5c1fa0be05c602bf78dd3495e00a602c1b074ae845f522942f51ce1e1445cf9e",
+    "purpose": "read",
+    "run_id": "local"
+  },
+  {
+    "time": 1796577362.637584,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "NX-AI/xLSTM-7b",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "e3d93b2f1cef115bc26ec96e4fd3bbd09742c339add1c80de5bbe3956a2f80f4",
+    "purpose": "read",
+    "run_id": "local"
+  },
+  {
+    "time": 1796577377.6431859,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "NX-AI/xLSTM-7b",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "e3d93b2f1cef115bc26ec96e4fd3bbd09742c339add1c80de5bbe3956a2f80f4",
+    "purpose": "read: retry after a server error",
+    "run_id": "local"
   }
 ]

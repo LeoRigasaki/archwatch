@@ -2,36 +2,128 @@
  "repo": "meituan-longcat/LongCat-Flash-Lite",
  "commit": "b62b68827ead0b7fef3ba98b57f18484acaaec06",
  "code_source": "repo",
+ "prompt_version": "code_reader_v1",
  "code_origin": {
-  "configuration_longcat_ngram.py": "https://huggingface.co/meituan-longcat/LongCat-Flash-Lite/blob/b62b68827ead0b7fef3ba98b57f18484acaaec06/configuration_longcat_ngram.py",
   "modeling_longcat_ngram.py": "https://huggingface.co/meituan-longcat/LongCat-Flash-Lite/blob/b62b68827ead0b7fef3ba98b57f18484acaaec06/modeling_longcat_ngram.py"
  },
  "flags": [],
  "claims": [
   {
+   "field": "vocab_size",
+   "value": 131072,
+   "file": "modeling_longcat_ngram.py",
+   "line_start": 230,
+   "line_end": 230,
+   "quote": "        self.embed_tokens = nn.Embedding(config.vocab_size, config.hidden_size, self.padding_idx)",
+   "config_keys": [
+    "vocab_size",
+    "hidden_size"
+   ],
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "passed",
+   "module_paths": [
+    "model.embed_tokens"
+   ],
+   "tensors": 1,
+   "conflicts": [],
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "hidden_size",
+   "value": 3072,
+   "file": "modeling_longcat_ngram.py",
+   "line_start": 230,
+   "line_end": 230,
+   "quote": "        self.embed_tokens = nn.Embedding(config.vocab_size, config.hidden_size, self.padding_idx)",
+   "config_keys": [
+    "vocab_size",
+    "hidden_size"
+   ],
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "passed",
+   "module_paths": [
+    "model.embed_tokens"
+   ],
+   "tensors": 1,
+   "conflicts": [],
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
+  },
+  {
    "field": "num_layers",
-   "value": "modeling_longcat_ngram.py",
-   "file": "233",
-   "line_start": 235,
-   "line_end": -1,
-   "quote": "self.layers = nn.ModuleList(\n            [LongcatFlashDecoderLayer(config, layer_idx) for layer_idx in range(config.num_layers)]\n        )",
+   "value": 14,
+   "file": "modeling_longcat_ngram.py",
+   "line_start": 233,
+   "line_end": 235,
+   "quote": "        self.layers = nn.ModuleList(\n            [LongcatFlashDecoderLayer(config, layer_idx) for layer_idx in range(config.num_layers)]\n        )",
    "config_keys": [
     "num_layers"
    ],
-   "tensor_patterns": [],
-   "problems": [
-    "cites 233, which is not among the fetched files"
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "passed",
+   "module_paths": [
+    "model.layers.N"
    ],
+   "tensors": 11116,
    "conflicts": [],
-   "verdict": "review",
-   "model": "gemini-3.5-flash-lite"
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "normalization_type",
+   "value": "RMSNorm",
+   "file": "modeling_longcat_ngram.py",
+   "line_start": 239,
+   "line_end": 239,
+   "quote": "        self.norm = LongcatFlashRMSNorm(config.hidden_size, eps=config.rms_norm_eps)",
+   "config_keys": [
+    "hidden_size",
+    "rms_norm_eps"
+   ],
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "n/a",
+   "module_paths": [
+    "model.norm"
+   ],
+   "tensors": 1,
+   "conflicts": [],
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
   }
  ],
  "fields": {
+  "hidden_size": {
+   "verdict": "verified",
+   "value": 3072,
+   "why": "verified"
+  },
+  "normalization_type": {
+   "verdict": "verified",
+   "value": "RMSNorm",
+   "why": "verified"
+  },
   "num_layers": {
-   "verdict": "review",
-   "value": null,
-   "why": "failed a check or conflicts"
+   "verdict": "verified",
+   "value": 14,
+   "why": "verified"
+  },
+  "vocab_size": {
+   "verdict": "verified",
+   "value": 131072,
+   "why": "verified"
   }
  },
  "published": false
