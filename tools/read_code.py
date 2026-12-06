@@ -3,8 +3,9 @@
     uv run --frozen python tools/read_code.py --plan          # build prompts, no calls
     uv run --frozen python tools/read_code.py                 # call, verify, write results/code-reader/
 
-Every claim is verified in code (cited lines, config keys, tensor shapes, layer pattern). The second-opinion model
-is called only when claims conflict. Results are for review: nothing is written to data/models or the site.
+Every claim is verified in code (cited lines, config keys, tensor shapes, layer pattern). One reader
+(code_reader.reader in config/providers.yaml); no second opinion. Results are for review: nothing is written
+to data/models or the site.
 """
 
 import argparse
@@ -101,7 +102,7 @@ def main():
             continue
         rows, second = [], None
         try:
-            reader = cr.CodeReader(config, role=section["first"], run_id=run_id)
+            reader = cr.CodeReader(config, role=section["reader"], run_id=run_id)
             if calls >= section["max_calls_per_run"]:
                 raise ProviderError("per-run call cap reached")
             try:
@@ -109,15 +110,6 @@ def main():
             finally:
                 calls += reader.calls  # a failed call was still reserved in the ledger and counts
             rows = [dict(r, model=meta["model"]) for r in cr.verdicts(claims.claims, code, cfg, tensors, rule_facts)]
-            if any(r["conflicts"] for r in rows) and calls < section["max_calls_per_run"]:
-                other = cr.CodeReader(config, role=section["second_opinion"], run_id=run_id)
-                try:
-                    claims2, meta2 = other.read(repo, info["sha"], prompt, text, purpose="second opinion")
-                finally:
-                    calls += other.calls
-                second = [
-                    dict(r, model=meta2["model"]) for r in cr.verdicts(claims2.claims, code, cfg, tensors, rule_facts)
-                ]
         except ProviderError as error:
             print(f"  {repo}: {error}")
             if not rows:

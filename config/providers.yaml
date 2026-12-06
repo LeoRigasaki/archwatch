@@ -65,11 +65,14 @@ code_reader:
   # Failing claims go to review. Nothing here writes data/models or the site.
   experiment: code-reader-v1
   ledger: data/gemini-requests.json   # the same one budget as diagrams and the explainer
-  first: review                       # models.review (gemini-3.5-flash-lite) reads every model
-  second_opinion: fallback            # models.fallback (gemini-3.8-flash), only when claims conflict
+  # The only reader: models.fallback (gemini-3.8-flash). Eval (results/code-reader-eval.md): flash 39/39 scored
+  # values correct, 0 wrong-but-passes; flash-lite 12/42 (29%), so it was removed from this path on 2026-12-06.
+  reader: fallback
   prompt: prompts/code_reader_v1.md   # frozen; its version is in every cache key and ledger entry
   requests_per_minute: 4
-  max_output_tokens: 16384
+  # Thinking tokens count against this cap: on 2026-12-06 flash spent 15,725 of 16,384 thinking on Llama-3.1-8B
+  # and its JSON was cut off. 65536 + the largest prompt (~95 KB) stays under the 250K tokens-per-minute bound.
+  max_output_tokens: 65536
   max_calls_per_run: 6
   output: results/code-reader
   models:

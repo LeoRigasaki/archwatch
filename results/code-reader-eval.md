@@ -11,38 +11,38 @@ Columns: **value correct** = claimed value equals our published value (claims wh
 | DeepSeek-V2-Lite | gemini-3.5-flash-lite | repo | no (2024-05-15) | 5 | 2/5 (40%) | 5/5 (100%) | 2/5 (40%) | 3/3 (100%) | 2/5 (40%) | 0 | 2 |
 | LFM3-1.7B-Base | gemini-3.5-flash-lite | repo | yes (2026-10-26) | 12 | 1/11 (9%) | 11/12 (92%) | 2/12 (17%) | 5/7 (71%) | 1/12 (8%) | 0 | 1 |
 | Nemotron-H-8B-Base-8K | gemini-3.5-flash-lite | repo | no (2025-03-19) | 11 | 0/9 (0%) | 11/11 (100%) | 1/11 (9%) | 3/7 (43%) | 1/11 (9%) | 0 | 1 |
-| Llama-3.1-8B | gemini-3.8-flash | transformers v4.43.0 | no (2024-07-14) | error: Gemini interaction failed (InternalServerError: Error code: 503 - {'error': {'message': 'gemini-3.8-flash is currently experiencing high demand, spikes in demand are usually temporary. Please try again later.) | | | | | | | |
-| Qwen3-0.6B-Base | gemini-3.8-flash | transformers v4.51.0 | no (2025-04-28) | error: Gemini interaction failed (InternalServerError: Error code: 503 - {'error': {'message': 'gemini-3.8-flash is currently experiencing high demand, spikes in demand are usually temporary. Please try again later.) | | | | | | | |
+| Llama-3.1-8B | gemini-3.8-flash | transformers v4.43.0 | no (2024-07-14) | error: Output is not valid Claims JSON (ValidationError); status incomplete, output/thought tokens 644/15725, cap 16384; raw output kept as d04e592bb4f6aa9cfee91e2e20afa771667e1d4b-gemini-3.8-flash-code_reader_v1-7e1e5289c21ad305.invalid.json | | | | | | | |
+| Qwen3-0.6B-Base | gemini-3.8-flash | transformers v4.51.0 | no (2025-04-28) | 7 | 7/7 (100%) | 6/7 (86%) | 7/7 (100%) | 4/6 (67%) | 5/7 (71%) | 0 | 5 |
 | DeepSeek-V2-Lite | gemini-3.8-flash | repo | no (2024-05-15) | error: Gemini interaction failed (InternalServerError: Error code: 503 - {'error': {'message': 'gemini-3.8-flash is currently experiencing high demand, spikes in demand are usually temporary. Please try again later.) | | | | | | | |
 | LFM3-1.7B-Base | gemini-3.8-flash | repo | yes (2026-10-26) | 12 | 11/11 (100%) | 12/12 (100%) | 12/12 (100%) | 7/7 (100%) | 12/12 (100%) | 0 | 11 |
-| Nemotron-H-8B-Base-8K | gemini-3.8-flash | repo | no (2025-03-19) | error: Gemini interaction failed (InternalServerError: Error code: 503 - {'error': {'message': 'gemini-3.8-flash is currently experiencing high demand, spikes in demand are usually temporary. Please try again later.) | | | | | | | |
+| Nemotron-H-8B-Base-8K | gemini-3.8-flash | repo | no (2025-03-19) | 10 | 9/9 (100%) | 10/10 (100%) | 10/10 (100%) | 7/7 (100%) | 10/10 (100%) | 0 | 10 |
 
 - **gemini-3.5-flash-lite, all models** (5 models, 46 claims): value correct 12/42 (29%); citation valid 45/46 (98%); weight check 17/30 (57%); passes all checks 8/46 (17%); wrong but passes 0.
 - **gemini-3.5-flash-lite, released after its cutoff** (1 models, 12 claims): value correct 1/11 (9%); citation valid 11/12 (92%); weight check 5/7 (71%); passes all checks 1/12 (8%); wrong but passes 0.
 - **gemini-3.5-flash-lite, released before it** (4 models, 34 claims): value correct 11/31 (35%); citation valid 34/34 (100%); weight check 12/23 (52%); passes all checks 7/34 (21%); wrong but passes 0.
-- **gemini-3.8-flash, all models** (1 models, 12 claims): value correct 11/11 (100%); citation valid 12/12 (100%); weight check 7/7 (100%); passes all checks 12/12 (100%); wrong but passes 0.
+- **gemini-3.8-flash, all models** (3 models, 29 claims): value correct 27/27 (100%); citation valid 28/29 (97%); weight check 18/20 (90%); passes all checks 27/29 (93%); wrong but passes 0.
 - **gemini-3.8-flash, released after its cutoff** (1 models, 12 claims): value correct 11/11 (100%); citation valid 12/12 (100%); weight check 7/7 (100%); passes all checks 12/12 (100%); wrong but passes 0.
-- **gemini-3.8-flash, released before it:** no scored models
+- **gemini-3.8-flash, released before it** (2 models, 17 claims): value correct 16/16 (100%); citation valid 16/17 (94%); weight check 11/13 (85%); passes all checks 15/17 (88%); wrong but passes 0.
 
-Sample size: 5 models and 53 claimed fields with a reference value across 6 readings; 1 model(s) released after the reader's cutoff (LFM3-1.7B-Base). Cutoff from the model card: gemini-3.5-flash-lite 2026-03-31, gemini-3.8-flash 2026-03-31 (the card adds that some domains end in January 2025). Too small to generalize: these numbers decide whether to try the reader on new models, nothing more.
+Sample size: 5 models and 69 claimed fields with a reference value across 8 readings; 1 model(s) released after the reader's cutoff (LFM3-1.7B-Base). Cutoff from the model card: gemini-3.5-flash-lite 2026-03-31, gemini-3.8-flash 2026-03-31 (the card adds that some domains end in January 2025). Too small to generalize: these numbers decide whether to try the reader on new models, nothing more.
 
 ## Per field
 
 | Field | gemini-3.5-flash-lite: correct / passes | gemini-3.8-flash: correct / passes |
 |---|---|---|
-| activation | 1/3 / 1/3 | 1/1 / 1/1 |
-| context_length | 1/4 / 1/4 | 1/1 / 1/1 |
-| ffn_intermediate | 1/3 / 0/3 | 1/1 / 1/1 |
-| head_dim | 1/4 / 0/4 | 1/1 / 1/1 |
-| hidden_size | 1/5 / 0/5 | 1/1 / 1/1 |
+| activation | 1/3 / 1/3 | 2/2 / 2/2 |
+| context_length | 1/4 / 1/4 | 3/3 / 3/3 |
+| ffn_intermediate | 1/3 / 0/3 | 2/2 / 2/2 |
+| head_dim | 1/4 / 0/4 | 3/3 / 2/3 |
+| hidden_size | 1/5 / 0/5 | 3/3 / 2/3 |
 | layer_types | 0/0 / 1/1 | 0/0 / 1/1 |
-| normalization_type | 2/2 / 3/4 | 1/1 / 1/1 |
-| num_attention_heads | 1/4 / 0/4 | 1/1 / 1/1 |
-| num_kv_heads | 1/4 / 0/4 | 1/1 / 1/1 |
-| num_layers | 1/5 / 1/5 | 1/1 / 1/1 |
+| normalization_type | 2/2 / 3/4 | 1/1 / 2/2 |
+| num_attention_heads | 1/4 / 0/4 | 3/3 / 3/3 |
+| num_kv_heads | 1/4 / 0/4 | 3/3 / 3/3 |
+| num_layers | 1/5 / 1/5 | 3/3 / 3/3 |
 | sliding_window | 0/1 / 0/2 | 1/1 / 1/1 |
 | tied_embeddings | 1/2 / 1/2 | 0/0 / 0/0 |
-| vocab_size | 1/5 / 0/5 | 1/1 / 1/1 |
+| vocab_size | 1/5 / 0/5 | 3/3 / 3/3 |
 
 ## Claims that failed or disagree with the record
 
@@ -84,3 +84,5 @@ Sample size: 5 models and 53 claimed fields with a reference value across 6 read
 - Nemotron-H-8B-Base-8K / gemini-3.5-flash-lite / ffn_intermediate = `"config.intermediate_size"` (record `21504`), modeling_nemotron_h.py:806-806: ffn_intermediate needs a number, got 'config.intermediate_size'; the cited lines build no module that reaches the model's state dict
 - Nemotron-H-8B-Base-8K / gemini-3.5-flash-lite / activation = `"config.mlp_hidden_act"` (record `"relu2"`), modeling_nemotron_h.py:809-809: config mlp_hidden_act = 'relu2', claim says 'config.mlp_hidden_act'
 - Nemotron-H-8B-Base-8K / gemini-3.5-flash-lite / sliding_window = `"config.sliding_window"` (record `null`), modeling_nemotron_h.py:996-996: sliding_window needs a number, got 'config.sliding_window'
+- Qwen3-0.6B-Base / gemini-3.8-flash / hidden_size = `1024` (record `1024`), modeling_qwen3.py:86-86: the cited lines build no module that reaches the model's state dict
+- Qwen3-0.6B-Base / gemini-3.8-flash / head_dim = `128` (record `128`), modeling_qwen3.py:177-177: quote does not equal the cited lines; no module cited and no heads x head_dim check against the projection rows was possible

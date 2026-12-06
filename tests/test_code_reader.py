@@ -264,8 +264,10 @@ def test_no_other_retries(tmp_path, monkeypatch, errors, requests):
 def test_the_reader_models_caps_and_prompt_come_from_config():
     config = yaml.safe_load((ROOT / "config/providers.yaml").read_text())
     section = config["code_reader"]
-    assert config["models"][section["first"]]["id"] == "gemini-3.5-flash-lite"
-    assert config["models"][section["second_opinion"]]["id"] == "gemini-3.8-flash"
+    assert config["models"][section["reader"]]["id"] == "gemini-3.8-flash"  # the only reader
+    assert "first" not in section and "second_opinion" not in section
+    model = config["models"][section["reader"]]
+    assert section["max_output_tokens"] + 100_000 <= model["tpm"]  # largest eval prompt is ~95 KB
     assert section["prompt"] == "prompts/code_reader_v1.md" and section["max_calls_per_run"] <= 6
     assert section["eval"]["max_calls_per_run"] <= config["models"]["fallback"]["rpd"]
     source = (ROOT / "src/archwatch/code_reader.py").read_text()
