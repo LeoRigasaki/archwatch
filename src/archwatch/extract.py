@@ -430,11 +430,9 @@ def _extract(config: dict) -> dict[str, Fact]:
             f"config:{q_where}quantization_config",
         )
         f["_quant_bits"] = (bits, f"config:{q_where}quantization_config")
-    else:
-        f["released_weights_format"] = (
-            str(config.get("dtype") or config.get("torch_dtype") or text.get("dtype")),
-            "config:dtype",
-        )
+    elif dtype := config.get("dtype") or config.get("torch_dtype") or text.get("dtype"):
+        # No dtype in the config (e.g. a Mistral-native params.json): the field stays unpublished, never "None".
+        f["released_weights_format"] = (str(dtype), "config:dtype")
 
     vc = config.get("vision_config")
     if vc:

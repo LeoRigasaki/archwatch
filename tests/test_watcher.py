@@ -479,3 +479,26 @@ def test_unmodeled_mechanism_change_in_existing_repo_requires_review(tmp_path):
     entry = state(tmp_path, rec["id"])
     assert entry["status"] == "review"
     assert entry["last_successful_commit"] == "a" * 40
+
+
+def test_mistral_native_params_json_repo_is_admitted_like_the_pipeline_reads_it(tmp_path):
+    rec = model("lab/Native1", "2026-01-01T00:00:00Z")
+    source = Source([rec])
+    source.infos[rec["id"]]["files"] = ["params.json", "consolidated-00001-of-00002.safetensors"]
+    result = watcher.run(tmp_path, policy(), source=source, repos=[rec["id"]], process=True)
+    assert result["outcomes"][rec["id"]] == "ready_for_diagram" and source.analyzed == [rec["id"]]
+    source.infos[rec["id"]]["files"] = ["model.safetensors"]  # neither file: still rejected
+    source.infos[rec["id"]]["sha"] = "c" * 40
+    assert (
+        watcher.run(tmp_path, policy(), source=source, repos=[rec["id"]], process=True)["outcomes"][rec["id"]]
+        == "rejected"
+    )
+
+
+def test_hub_source_config_falls_back_to_params_json(monkeypatch):
+    files = {"params.json": {"dim": 8}}
+    monkeypatch.setattr(watcher.hub, "get_json", lambda repo, path, revision=None: files.get(path))
+    source = watcher.HubSource(policy(), api=object(), wait=lambda s: None)
+    assert source.config("lab/Native1", "a" * 40) == {"dim": 8}
+    files["config.json"] = {"hidden_size": 8}
+    assert source.config("lab/Native1", "a" * 40) == {"hidden_size": 8}

@@ -233,7 +233,11 @@ class HubSource:
         return self.request(lambda: hub.repo_info(repo, refresh=True, api=self.api))
 
     def config(self, repo, commit):
-        return self.request(lambda: hub.get_json(repo, "config.json", revision=commit))
+        # Same root files the pipeline reads: config.json, or a Mistral-native params.json when there is none.
+        config = self.request(lambda: hub.get_json(repo, "config.json", revision=commit))
+        if config is None:
+            config = self.request(lambda: hub.get_json(repo, "params.json", revision=commit))
+        return config
 
     def code(self, repo, commit, files):
         return {
@@ -437,8 +441,11 @@ def run(
                     report["outcomes"][repo] = "unchanged"
                     continue
             files = info["files"]
-            if "config.json" not in files or not any(f.endswith(".safetensors") and "/" not in f for f in files):
-                entry.update(status="rejected", reason="Requires root config.json and safetensors files")
+            has_config = "config.json" in files or "params.json" in files
+            if not has_config or not any(f.endswith(".safetensors") and "/" not in f for f in files):
+                entry.update(
+                    status="rejected", reason="Requires root config.json (or params.json) and safetensors files"
+                )
                 report["outcomes"][repo] = entry["status"]
                 continue
             if info.get("pipeline_tag") not in (None, *policy["tasks"]):
