@@ -53,7 +53,7 @@ def edges(panel):
 )
 def test_generated_spec_matches_hand_written_kit_numbers(stem, kit, deviations):
     rec = record(stem)
-    spec = build_spec(rec)
+    spec = build_spec(rec, "v1")  # the hand-written kits follow the v1 template wording ("160K" vocabulary)
     spec.pop("layout")  # page geometry, not architecture facts
     body = dump(spec, rec).split("\n\n", 1)[1]
     expected = numbers((ROOT / "docs/diagram-kit/specs" / f"{kit}.yaml").read_text())
@@ -528,7 +528,7 @@ def test_repair_loop_sends_failures_and_stops_on_pass(tmp_path, monkeypatch):
 
         images = []
 
-        def generate(self, system, prompt, images=()):
+        def generate(self, system, prompt, images=(), tag=None):
             self.prompts.append(prompt)
             self.images.append(list(images))
             return (bad if len(self.prompts) == 1 else "```svg\n" + good + "\n```"), {"usage": {}}
@@ -590,7 +590,7 @@ def test_repairs_stop_after_three_calls(tmp_path, monkeypatch):
     class Client:
         calls = 0
 
-        def generate(self, system, prompt, images=()):
+        def generate(self, system, prompt, images=(), tag=None):
             self.calls += 1
             return bad, {"usage": {}}
 

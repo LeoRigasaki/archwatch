@@ -391,6 +391,54 @@
     "note": "Recorded after the fact: the run's test step failed before its PR step, so the diagram (PASS) and ledger update were discarded."
   },
   {
+    "time": 1795003950.0949228,
+    "day": "2026-11-18",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 44301688691,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+  },
+  {
+    "time": 1795004068.3134868,
+    "day": "2026-11-18",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 44301688691,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+  },
+  {
+    "time": 1795004172.9768493,
+    "day": "2026-11-18",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 44301688691,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+  },
+  {
+    "time": 1795004235.0913868,
+    "day": "2026-11-18",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 44301688691,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+  },
+  {
+    "time": 1795004250.091551,
+    "day": "2026-11-18",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 44301688691,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+  },
+  {
+    "time": 1795004422.990906,
+    "day": "2026-11-18",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 44301688691,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+  },
+  {
     "time": 1795101899.1210299,
     "day": "2026-11-19",
     "model": "gemini-3.5-flash-lite",
@@ -624,123 +672,6 @@
   {
     "time": 1795109607.776769,
     "day": "2026-11-19",
-    "model": "gemini-3.8-flash",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.8-flash",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.8-flash",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.8-flash",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.8-flash",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.8-flash",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.8-flash",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.8-flash",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.8-flash",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.8-flash",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.8-flash",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.8-flash",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.8-flash",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
     "model": "gemini-3.5-flash-lite",
     "experiment": "code-reader-v1",
     "untracked_retry": true,
@@ -748,265 +679,132 @@
     "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795176486.6023324,
+    "day": "2026-11-20",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 44733223773,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795176578.4003823,
+    "day": "2026-11-20",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 44733223773,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795176826.244632,
+    "day": "2026-11-20",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 44733223773,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795177042.7392282,
+    "day": "2026-11-20",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 44733223773,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795177057.7394629,
+    "day": "2026-11-20",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 44733223773,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795177120.5474653,
+    "day": "2026-11-20",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 44733223773,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795441004.224895,
+    "day": "2026-11-23",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 45185607805,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795441019.2250936,
+    "day": "2026-11-23",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 45185607805,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795441034.2252817,
+    "day": "2026-11-23",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 45185607805,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795441049.2255063,
+    "day": "2026-11-23",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 45185607805,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795441100.8027518,
+    "day": "2026-11-23",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 45185607805,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795613264.3005247,
+    "day": "2026-11-25",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 45623762927,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795613279.300701,
+    "day": "2026-11-25",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 45623762927,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795613294.3008697,
+    "day": "2026-11-25",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 45623762927,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795613309.3010619,
+    "day": "2026-11-25",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 45623762927,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
-  },
-  {
-    "time": 1795109607.776769,
-    "day": "2026-11-19",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "code-reader-v1",
-    "untracked_retry": true,
-    "time_approximate": true,
-    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled."
+    "time": 1795613324.3012218,
+    "day": "2026-11-25",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "run_id": 45623762927,
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
   },
   {
     "time": 1795680781.985334,
@@ -1095,5 +893,88 @@
     "prompt_sha256": "bb5bba3165388441ec538a6336f8e6ff1308a22f8925ba2734c2dfdc7ee28510",
     "purpose": "eval: retry after a server error",
     "run_id": "local"
+  },
+  {
+    "time": 1795681637.8667657,
+    "day": "2026-11-26",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "mistralai/Mistral-7B-v0.1",
+    "version": 1
+  },
+  {
+    "time": 1795784651.1966681,
+    "day": "2026-11-27",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "Qwen/Qwen3-0.6B-Base",
+    "version": 1
+  },
+  {
+    "time": 1795784766.628262,
+    "day": "2026-11-27",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "google/gemma-3-1b-pt",
+    "version": 1
+  },
+  {
+    "time": 1795784847.165846,
+    "day": "2026-11-27",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "google/gemma-3-1b-pt",
+    "version": 1,
+    "retry": "after HTTP 503"
+  },
+  {
+    "time": 1796048568.7746153,
+    "day": "2026-11-30",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "mistralai/Mistral-7B-v0.1",
+    "version": 1
+  },
+  {
+    "time": 1796048636.1587164,
+    "day": "2026-11-30",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "mistralai/Mistral-7B-v0.1",
+    "version": 1,
+    "retry": "after HTTP 503"
+  },
+  {
+    "time": 1796048871.2809052,
+    "day": "2026-11-30",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "zai-org/GLM-4-9B-0414",
+    "version": 1
+  },
+  {
+    "time": 1796048938.4798384,
+    "day": "2026-11-30",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "zai-org/GLM-4-9B-0414",
+    "version": 1,
+    "retry": "after HTTP 503"
+  },
+  {
+    "time": 1796267013.6975164,
+    "day": "2026-12-02",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "google/gemma-3-1b-pt",
+    "version": 1
+  },
+  {
+    "time": 1796267108.3215055,
+    "day": "2026-12-02",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "zai-org/GLM-4-9B-0414",
+    "version": 1
   }
 ]

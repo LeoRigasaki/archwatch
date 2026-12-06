@@ -9,29 +9,31 @@
       "updated": "2026-11-15"
     },
     "Qwen/Qwen3-0.6B-Base": {
-      "spec_sha256": "b1b000bbe1f673a78c74a310384197862b1cb5712afa5cc8ef8e0afc429e644f",
-      "status": "error",
-      "version": null,
-      "folder": "data/generated-diagrams/Qwen__Qwen3-0.6B-Base/b1b000bbe1f6",
+      "spec_sha256": "5a8640e72029a9803855722373858b1d4b858668a9802f065d817534eb8e705e",
+      "template": "v2",
+      "status": "passed",
+      "version": 1,
+      "folder": "data/generated-diagrams/Qwen__Qwen3-0.6B-Base/5a8640e72029",
       "calls": 1,
-      "updated": "2026-11-15"
+      "updated": "2026-11-27"
     },
     "deepseek-ai/DeepSeek-V2-Lite": {
-      "spec_sha256": "a904877f45e72953d34360af74156be062fd84658aa115f68ebad94911abeb33",
-      "status": "withdrawn",
-      "version": null,
-      "folder": null,
+      "spec_sha256": "82bd9f4437ad6b6cede2f2c54c2ae74591cc8fa18a248827218d0a6b627dfd81",
+      "status": "passed",
+      "version": 1,
+      "folder": "data/generated-diagrams/deepseek-ai__DeepSeek-V2-Lite/82bd9f4437ad",
       "calls": 1,
-      "updated": "2026-11-15",
-      "reason": "Diagram removed before merge: it shows 2.66B active, the record now publishes 2.45B; redraw from the current spec"
+      "updated": "2026-11-18",
+      "recovered_from_run": 44301688691
     },
     "google/gemma-3-1b-pt": {
-      "spec_sha256": "db76f8a7a3c26b6c729b40ba5870f5040fb68c7398b7093c0fbe61fcda3aae25",
-      "status": "error",
-      "version": null,
-      "folder": "data/generated-diagrams/google__gemma-3-1b-pt/db76f8a7a3c2",
+      "spec_sha256": "cff20f523eccac5d90d6a23995f338e5f1d83307df8810c7ad49c351d6b00860",
+      "template": "v2",
+      "status": "passed",
+      "version": 1,
+      "folder": "data/generated-diagrams/google__gemma-3-1b-pt/cff20f523ecc",
       "calls": 1,
-      "updated": "2026-11-15"
+      "updated": "2026-12-03"
     },
     "microsoft/Mage-VL": {
       "spec_sha256": "37cb61e38b26e2699f319f3798ad52ce240d10eb275c7149e8e0b5738a529b9e",
@@ -40,6 +42,42 @@
       "folder": "data/generated-diagrams/microsoft__Mage-VL/37cb61e38b26",
       "calls": 1,
       "updated": "2026-11-15"
+    },
+    "moonshotai/Kimi-K3": {
+      "spec_sha256": "9990730a83722d18dd811af375fa6d0c5da9c1193846a187d5b144bd2e11a85f",
+      "status": "passed",
+      "version": 1,
+      "folder": "data/generated-diagrams/moonshotai__Kimi-K3/9990730a8372",
+      "calls": 1,
+      "updated": "2026-11-18",
+      "recovered_from_run": 44301688691
+    },
+    "microsoft/phi-2": {
+      "spec_sha256": "6af406edb65b496bc0ac7dd771d9c0fddd6ca5148e7cc2d62d6777224bd6b468",
+      "status": "passed",
+      "version": 1,
+      "folder": "data/generated-diagrams/microsoft__phi-2/6af406edb65b",
+      "calls": 1,
+      "updated": "2026-11-18",
+      "recovered_from_run": 44301688691
+    },
+    "mistralai/Mistral-7B-v0.1": {
+      "spec_sha256": "0bf961c5389167a030fdd1a46278ebc64261461befa19dd333abd03b7d391cbc",
+      "template": "v2",
+      "status": "passed",
+      "version": 1,
+      "folder": "data/generated-diagrams/mistralai__Mistral-7B-v0.1/0bf961c53891",
+      "calls": 2,
+      "updated": "2026-11-30"
+    },
+    "zai-org/GLM-4-9B-0414": {
+      "spec_sha256": "d2c698d0595cc6d0c10eb61b4e2eb4c8f9635f2a702e3dfa53ba999daf574543",
+      "template": "v2",
+      "status": "passed",
+      "version": 1,
+      "folder": "data/generated-diagrams/zai-org__GLM-4-9B-0414/d2c698d0595c",
+      "calls": 1,
+      "updated": "2026-12-03"
     }
   },
   "runs": [
@@ -79,6 +117,135 @@
         }
       ],
       "calls": 5,
+      "stopped": null,
+      "waiting": []
+    },
+    {
+      "date": "2026-11-26",
+      "processed": [
+        {
+          "model": "mistralai/Mistral-7B-v0.1",
+          "status": "error",
+          "calls": 1,
+          "responses": 0
+        }
+      ],
+      "skipped": [
+        {
+          "model": "LiquidAI/LFM2.5-24B-A2B-Base",
+          "reason": "Published tensor shapes lack self_attn.o_proj.weight / self_attn.dense.weight"
+        }
+      ],
+      "calls": 1,
+      "responses": 0,
+      "queued": 3,
+      "stopped": "provider error: Gemini request failed; credentials and transport details omitted",
+      "waiting": [
+        "Qwen/Qwen3-0.6B-Base",
+        "google/gemma-3-1b-pt"
+      ]
+    },
+    {
+      "date": "2026-11-27",
+      "processed": [
+        {
+          "model": "Qwen/Qwen3-0.6B-Base",
+          "status": "passed",
+          "calls": 1,
+          "responses": 1
+        },
+        {
+          "model": "google/gemma-3-1b-pt",
+          "status": "error",
+          "calls": 2,
+          "responses": 0
+        }
+      ],
+      "skipped": [
+        {
+          "model": "LiquidAI/LFM2.5-24B-A2B-Base",
+          "reason": "Published tensor shapes lack self_attn.o_proj.weight / self_attn.dense.weight"
+        }
+      ],
+      "calls": 3,
+      "responses": 1,
+      "queued": 4,
+      "stopped": "provider error: Gemini request failed (HTTP 503); no fallback attempted",
+      "waiting": [
+        "mistralai/Mistral-7B-v0.1",
+        "zai-org/GLM-4-9B-0414"
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "processed": [
+        {
+          "model": "mistralai/Mistral-7B-v0.1",
+          "status": "passed",
+          "calls": 2,
+          "responses": 1
+        },
+        {
+          "model": "zai-org/GLM-4-9B-0414",
+          "status": "error",
+          "calls": 2,
+          "responses": 0
+        }
+      ],
+      "skipped": [
+        {
+          "model": "LiquidAI/LFM2.5-24B-A2B-Base",
+          "reason": "Published tensor shapes lack self_attn.o_proj.weight / self_attn.dense.weight"
+        }
+      ],
+      "calls": 4,
+      "responses": 1,
+      "queued": 3,
+      "stopped": "provider error: Gemini request failed (HTTP 503); no fallback attempted",
+      "waiting": [
+        "google/gemma-3-1b-pt"
+      ]
+    },
+    {
+      "date": "2026-12-03",
+      "processed": [
+        {
+          "model": "google/gemma-3-1b-pt",
+          "status": "passed",
+          "calls": 1,
+          "responses": 1
+        },
+        {
+          "model": "zai-org/GLM-4-9B-0414",
+          "status": "passed",
+          "calls": 1,
+          "responses": 1
+        }
+      ],
+      "skipped": [
+        {
+          "model": "LiquidAI/LFM2.5-24B-A2B-Base",
+          "reason": "Published tensor shapes lack self_attn.o_proj.weight / self_attn.dense.weight"
+        }
+      ],
+      "calls": 2,
+      "responses": 2,
+      "queued": 2,
+      "stopped": null,
+      "waiting": []
+    },
+    {
+      "date": "2026-12-04",
+      "processed": [],
+      "skipped": [
+        {
+          "model": "LiquidAI/LFM2.5-24B-A2B-Base",
+          "reason": "Published tensor shapes lack self_attn.o_proj.weight / self_attn.dense.weight"
+        }
+      ],
+      "calls": 0,
+      "responses": 0,
+      "queued": 0,
       "stopped": null,
       "waiting": []
     }
