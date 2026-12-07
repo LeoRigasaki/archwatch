@@ -248,6 +248,21 @@
       "queued": 0,
       "stopped": null,
       "waiting": []
+    },
+    {
+      "date": "2026-12-07",
+      "processed": [],
+      "skipped": [
+        {
+          "model": "LiquidAI/LFM2.5-24B-A2B-Base",
+          "reason": "Published tensor shapes lack self_attn.o_proj.weight / self_attn.dense.weight"
+        }
+      ],
+      "calls": 0,
+      "responses": 0,
+      "queued": 0,
+      "stopped": null,
+      "waiting": []
     }
   ]
 }
