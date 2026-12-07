@@ -397,3 +397,10 @@ def test_daily_workflow_carries_the_open_pr_before_the_watcher_runs():
     assert carry_step < names.index("Discover or process Hub candidates")
     checkout = steps[carry_step - 1]
     assert checkout["with"]["ref"] == "daily-update" and checkout["with"]["persist-credentials"] is False
+
+
+def test_ledger_merge_never_collapses_identical_entries():
+    a, b = dict(time=1, model="m"), dict(time=2, model="m", note="correction")
+    assert carry.merge_ledger([a, b, b, b], [a, b]) == [a, b, b, b]  # three identical corrections stay three
+    assert carry.merge_ledger([a], [a, b, b]) == [a, b, b]
+    assert carry.merge_ledger([], []) == []

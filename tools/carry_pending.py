@@ -19,6 +19,7 @@ daily run restarted from main's state, re-processed the same few models and drop
 import argparse
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,12 +29,16 @@ OUTPUT_DIRS = ("data/generated-diagrams/", "diagrams/generated/")
 
 
 def merge_ledger(ours: list, theirs: list) -> list:
-    seen, merged = set(), []
+    """Multiset union: an entry appears as often as on the side that has it most. Identical entries are real
+    (e.g. correction entries for several unlogged calls in the same minute), so they are never collapsed."""
+    counts, first = Counter(), {}
+    for side in (ours, theirs):
+        side_counts = Counter(json.dumps(entry, sort_keys=True) for entry in side)
+        for key, n in side_counts.items():
+            counts[key] = max(counts[key], n)
     for entry in ours + theirs:
-        key = json.dumps(entry, sort_keys=True)
-        if key not in seen:
-            seen.add(key)
-            merged.append(entry)
+        first.setdefault(json.dumps(entry, sort_keys=True), entry)
+    merged = [first[key] for key, n in counts.items() for _ in range(n)]
     return sorted(merged, key=lambda e: e.get("time", 0))
 
 
