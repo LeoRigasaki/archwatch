@@ -1,0 +1,174 @@
+id: openbmb/MiniCPM5-15B-A2.5B
+source_commit: 7fb38b9e63b56bf2bf9558a961bccca65fc2d2b6
+hub_created_at: '2026-11-18T12:49:58+00:00'
+license: apache-2.0
+analyzed_at: '2026-12-07T11:43:00+00:00'
+published:
+  num_layers: 28
+  hidden_size: 2048
+  vocab_size: 130560
+  context_length: 524288
+  num_attention_heads: 32
+  num_kv_heads: 2
+  head_dim: 128
+  attention_type: GQA
+  ffn_gated: true
+  tied_embeddings: false
+  moe_num_experts: 160
+  moe_active_experts: 16
+  moe_shared_experts: 1
+  moe_shared_expert_intermediate: 512
+  moe_expert_intermediate: 512
+  dense_layers: 1
+  layer_type_counts:
+    full_attention: 28
+  layer_pattern_per_layer:
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  params_total: 15002556640
+  params_active: 2504579296
+  params_active_non_embedding: 2237192416
+  model_type: minicpm5_moe
+  layer_types:
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  decoder_type: MoE
+  rope:
+    rope_theta: 5000000
+  dense_ffn_intermediate: 8192
+  activation: silu
+  released_weights_format: bfloat16
+  parameter_components:
+    moe_routed_experts: 13589544960
+    attention_or_linear_mixer: 734003200
+    embedding: 267386880
+    lm_head: 267386880
+    moe_shared_experts: 84934656
+    dense_ffn: 50331648
+    moe_router: 8851680
+    norms: 116736
+  weight_header_summary:
+    tensor_count: 13269
+    skipped_scale_tensors: 0
+    skipped_buffer_tensors: 0
+  block_shapes:
+    mixers:
+      full_attention:
+        layers: 28
+        tensors:
+          input_layernorm.weight:
+          - 2048
+          post_attention_layernorm.weight:
+          - 2048
+          self_attn.k_proj.weight:
+          - 256
+          - 2048
+          self_attn.o_proj.weight:
+          - 2048
+          - 4096
+          self_attn.q_proj.weight:
+          - 8192
+          - 2048
+          self_attn.v_proj.weight:
+          - 256
+          - 2048
+    ffns:
+    - layer_ranges:
+      - - 0
+        - 0
+      tensors:
+        mlp.down_proj.weight:
+        - 2048
+        - 8192
+        mlp.gate_proj.weight:
+        - 8192
+        - 2048
+        mlp.up_proj.weight:
+        - 8192
+        - 2048
+    - layer_ranges:
+      - - 1
+        - 27
+      tensors:
+        mlp.gate.e_score_correction_bias:
+        - 160
+        mlp.gate.weight:
+        - 160
+        - 2048
+        mlp.shared_experts.down_proj.weight:
+        - 2048
+        - 512
+        mlp.shared_experts.gate_proj.weight:
+        - 512
+        - 2048
+        mlp.shared_experts.up_proj.weight:
+        - 512
+        - 2048
+    globals:
+      embed_tokens.weight:
+      - 130560
+      - 2048
+      lm_head.weight:
+      - 130560
+      - 2048
+      norm.weight:
+      - 2048
+review_queue: []
+unchecked_notes:
+- 'No modeling_*.py in the repo: mechanism details (layer internals, residual scheme,
+  activation) are read from config, card and tensor names only, not from code.'
+- 'Config keys not consumed by the extractor (including metadata/defaults): _name_or_path,
+  bos_token_id, eos_token_id, initializer_range, pad_token_id, rms_norm_eps, routed_scaling_factor,
+  transformers_version, use_cache, use_gated_attention'
