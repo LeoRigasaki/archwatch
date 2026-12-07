@@ -113,13 +113,20 @@ def carry_daily(source: Path, root: Path = ROOT) -> dict:
                 (root / rel).parent.mkdir(parents=True, exist_ok=True)
                 (root / rel).write_bytes((source / rel).read_bytes())
         taken.append(other.get("id", stem))
+    # Records main has and the PR does not (merged from another PR, e.g. a --retry-review run): the PR's state for
+    # those models predates them, so main's state stays.
+    main_only = [
+        _json(ours).get("id", ours.stem)
+        for ours in sorted((root / RECORDS).glob("*.json"))
+        if not (source / RECORDS / ours.name).exists()
+    ]
     seen_added = seen_updated = 0
     theirs_seen = _json(source / SEEN)
     if theirs_seen is not None:
         ours_seen = _json(root / SEEN) or {"schema_version": theirs_seen.get("schema_version", 1), "models": {}}
         models = ours_seen.setdefault("models", {})
         for repo, entry in theirs_seen.get("models", {}).items():
-            if repo in kept_main or models.get(repo) == entry:
+            if repo in kept_main or repo in main_only or models.get(repo) == entry:
                 continue
             seen_added += repo not in models
             seen_updated += repo in models
@@ -128,6 +135,7 @@ def carry_daily(source: Path, root: Path = ROOT) -> dict:
     return dict(
         records_taken=len(taken),
         records_kept_from_main=len(kept_main),
+        records_only_on_main=len(main_only),
         seen_added=seen_added,
         seen_updated=seen_updated,
     )

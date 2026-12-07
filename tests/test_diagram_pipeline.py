@@ -372,8 +372,17 @@ def test_daily_carry_continues_from_the_open_pr_without_losing_newer_main_record
             )
         )
     )
+    record(ours, "retried", "2026-12-06")  # merged to main from another PR; the open PR has no record of it
+    seen = json.loads((ours / "data/seen.json").read_text())
+    seen["models"]["retried"] = {"status": "ready_for_diagram"}
+    (ours / "data/seen.json").write_text(json.dumps(seen))
+    pr_seen = json.loads((theirs / "data/seen.json").read_text())
+    pr_seen["models"]["retried"] = {"status": "review"}  # stale: from before that record existed
+    (theirs / "data/seen.json").write_text(json.dumps(pr_seen))
     result = carry.carry_daily(theirs, ours)
-    assert result == dict(records_taken=2, records_kept_from_main=1, seen_added=2, seen_updated=1)
+    assert result == dict(
+        records_taken=2, records_kept_from_main=1, records_only_on_main=1, seen_added=2, seen_updated=1
+    )
     assert json.loads((ours / "data/models/new.json").read_text())["analyzed_at"] == "2026-12-05"
     assert (ours / "diagrams/new.svg").exists() and (ours / "data/models/new.yaml").exists()
     assert json.loads((ours / "data/models/same.json").read_text())["source_commit"] == "b"
@@ -384,6 +393,7 @@ def test_daily_carry_continues_from_the_open_pr_without_losing_newer_main_record
         same={"status": "recorded"},
         main_newer={"status": "recorded"},  # main's record is newer, so main's state stays
         waiting={"status": "pending", "attempts": 1},
+        retried={"status": "ready_for_diagram"},
     )
     assert "discovery_errors" not in seen  # the run recomputes these
 
