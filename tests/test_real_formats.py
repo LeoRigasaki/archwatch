@@ -231,3 +231,12 @@ def test_fixtures_redistribute_no_third_party_model_files():
             assert not set(listed) & stored and all(
                 e["url"].split("/resolve/")[1].startswith(folder.name.split("@")[1]) for e in listed.values()
             )
+
+
+def test_a_config_without_any_dtype_leaves_released_weights_format_unpublished():
+    from archwatch import extract
+
+    facts, _ = extract.extract_mistral_params(
+        {"dim": 64, "n_layers": 2, "n_heads": 4, "n_kv_heads": 2, "head_dim": 16, "hidden_dim": 128, "vocab_size": 100}
+    )
+    assert "released_weights_format" not in facts  # never the string "None"
