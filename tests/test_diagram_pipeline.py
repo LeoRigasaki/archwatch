@@ -414,3 +414,15 @@ def test_ledger_merge_never_collapses_identical_entries():
     assert carry.merge_ledger([a, b, b, b], [a, b]) == [a, b, b, b]  # three identical corrections stay three
     assert carry.merge_ledger([a], [a, b, b]) == [a, b, b]
     assert carry.merge_ledger([], []) == []
+
+
+def test_a_run_that_changed_nothing_opens_no_pr():
+    steps = yaml.safe_load((ROOT / ".github/workflows/diagrams.yml").read_text())["jobs"]
+    steps = [s for job in steps.values() for s in job["steps"]]
+    names = [s.get("name", "") for s in steps]
+    work = steps[names.index("Anything to propose")]
+    pr = next(s for s in steps if "create-pull-request" in s.get("uses", ""))
+    assert steps.index(work) < steps.index(pr)
+    assert "steps.work.outputs.changed == 'true'" in pr["if"]
+    for path in ("data/gemini-requests.json", "data/generated-diagrams", "diagrams/generated", '.get("models")'):
+        assert path in work["run"]  # calls, outputs or model state; the run log alone does not count
