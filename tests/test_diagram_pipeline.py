@@ -337,3 +337,10 @@ def test_bot_prs_use_bot_pat_only_for_create_pull_request():
     for path in (ROOT / ".github/workflows").glob("*.yml"):
         if path.name not in ("daily.yml", "diagrams.yml"):
             assert "BOT_PAT" not in path.read_text(), path.name
+
+
+def test_ledger_merge_never_collapses_identical_entries():
+    a, b = dict(time=1, model="m"), dict(time=2, model="m", note="correction")
+    assert carry.merge_ledger([a, b, b, b], [a, b]) == [a, b, b, b]  # three identical corrections stay three
+    assert carry.merge_ledger([a], [a, b, b]) == [a, b, b]
+    assert carry.merge_ledger([], []) == []
