@@ -78,6 +78,24 @@
       "folder": "data/generated-diagrams/zai-org__GLM-4-9B-0414/d2c698d0595c",
       "calls": 1,
       "updated": "2026-12-03"
+    },
+    "baidu/Unlimited-SVG": {
+      "spec_sha256": "a89bbde9791464ef26f7dcde5280652ae2fc8952232157e398d8fbbd0685be10",
+      "template": "v2",
+      "status": "passed",
+      "version": 1,
+      "folder": "data/generated-diagrams/baidu__Unlimited-SVG/a89bbde97914",
+      "calls": 2,
+      "updated": "2026-12-09"
+    },
+    "openbmb/MiniCPM5-15B-A2.5B": {
+      "spec_sha256": "a41903fd271e376cb78d8be962fdfb0cf2f44ddbcde59bc9d8616b194b078641",
+      "template": "v2",
+      "status": "error",
+      "version": null,
+      "folder": "data/generated-diagrams/openbmb__MiniCPM5-15B-A2.5B/a41903fd271e",
+      "calls": 2,
+      "updated": "2026-12-09"
     }
   },
   "runs": [
@@ -247,6 +265,38 @@
       "responses": 0,
       "queued": 0,
       "stopped": null,
+      "waiting": []
+    },
+    {
+      "date": "2026-12-09",
+      "processed": [
+        {
+          "model": "baidu/Unlimited-SVG",
+          "status": "passed",
+          "calls": 2,
+          "responses": 1
+        },
+        {
+          "model": "openbmb/MiniCPM5-15B-A2.5B",
+          "status": "error",
+          "calls": 2,
+          "responses": 0
+        }
+      ],
+      "skipped": [
+        {
+          "model": "LiquidAI/LFM2.5-24B-A2B-Base",
+          "reason": "Published tensor shapes lack self_attn.o_proj.weight / self_attn.dense.weight"
+        },
+        {
+          "model": "mistralai/Mistral-Large-3-675B-Base-2512",
+          "reason": "Record has no published tensor shapes (block_shapes); reprocess it first"
+        }
+      ],
+      "calls": 4,
+      "responses": 1,
+      "queued": 2,
+      "stopped": "provider error: Gemini request failed (HTTP 503); no fallback attempted",
       "waiting": []
     }
   ]

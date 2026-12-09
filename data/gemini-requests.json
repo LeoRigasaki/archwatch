@@ -648,5 +648,39 @@
     "experiment": "diagram-gen-v2",
     "for": "zai-org/GLM-4-9B-0414",
     "version": 1
+  },
+  {
+    "time": 1796836721.934844,
+    "day": "2026-12-09",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "baidu/Unlimited-SVG",
+    "version": 1
+  },
+  {
+    "time": 1796836783.7811582,
+    "day": "2026-12-09",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "baidu/Unlimited-SVG",
+    "version": 1,
+    "retry": "after HTTP 503"
+  },
+  {
+    "time": 1796836920.3435395,
+    "day": "2026-12-09",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "openbmb/MiniCPM5-15B-A2.5B",
+    "version": 1
+  },
+  {
+    "time": 1796837010.900505,
+    "day": "2026-12-09",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "openbmb/MiniCPM5-15B-A2.5B",
+    "version": 1,
+    "retry": "after HTTP 503"
   }
 ]
