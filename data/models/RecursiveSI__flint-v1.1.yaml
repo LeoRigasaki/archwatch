@@ -1,0 +1,256 @@
+id: RecursiveSI/flint-v1.1
+source_commit: db1fdc0fbffecf3b1df4fa2b0d44b75e5237e469
+hub_created_at: '2026-12-02T04:30:48+00:00'
+license: apache-2.0
+analyzed_at: '2026-12-08T13:21:47+00:00'
+published:
+  num_layers: 49
+  hidden_size: 2048
+  vocab_size: 150144
+  context_length: 262144
+  num_attention_heads: 32
+  num_kv_heads: 4
+  head_dim: 128
+  attention_type: GQA
+  ffn_gated: true
+  tied_embeddings: false
+  moe_num_experts: 256
+  moe_active_experts: 6
+  moe_shared_experts: 1
+  moe_shared_expert_intermediate: 1024
+  moe_expert_intermediate: 512
+  sliding_window: 513
+  layer_type_counts:
+    full_attention: 14
+    sliding_attention: 35
+  layer_pattern_per_layer:
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  layer_index_base_in_config: 0
+  qk_norm: true
+  params_total: 39785287456
+  params_active: 2515488544
+  params_active_non_embedding: 2207993632
+  model_type: flint
+  layer_types:
+  - full_attention
+  - full_attention
+  - sliding_attention
+  - sliding_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - sliding_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - sliding_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - sliding_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - sliding_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - sliding_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - sliding_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - sliding_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - sliding_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - sliding_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - sliding_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - sliding_attention
+  - full_attention
+  decoder_type: MoE
+  rope:
+    rope_theta: 10000.0
+  dense_ffn_intermediate: 6144
+  activation: silu
+  released_weights_format: bfloat16
+  parameter_components:
+    moe_routed_experts: 37849399296
+    attention_or_linear_mixer: 924858144
+    embedding: 307494912
+    lm_head: 307494912
+    moe_shared_experts: 295698432
+    dense_ffn: 75497472
+    moe_router: 24641536
+    norms: 202752
+  weight_header_summary:
+    tensor_count: 36734
+    skipped_scale_tensors: 0
+    skipped_buffer_tensors: 0
+  block_shapes:
+    mixers:
+      full_attention:
+        layers: 14
+        tensors:
+          input_layernorm.weight:
+          - 2048
+          post_attention_layernorm.weight:
+          - 2048
+          self_attn.k_norm.weight:
+          - 128
+          self_attn.k_proj.weight:
+          - 512
+          - 2048
+          self_attn.o_proj.weight:
+          - 2048
+          - 4096
+          self_attn.q_norm.weight:
+          - 128
+          self_attn.q_proj.weight:
+          - 4096
+          - 2048
+          self_attn.softmax_offset:
+          - 32
+          self_attn.v_proj.weight:
+          - 512
+          - 2048
+      sliding_attention:
+        layers: 35
+        tensors:
+          input_layernorm.weight:
+          - 2048
+          post_attention_layernorm.weight:
+          - 2048
+          self_attn.k_norm.weight:
+          - 128
+          self_attn.k_proj.weight:
+          - 512
+          - 2048
+          self_attn.o_proj.weight:
+          - 2048
+          - 4096
+          self_attn.q_norm.weight:
+          - 128
+          self_attn.q_proj.weight:
+          - 4096
+          - 2048
+          self_attn.softmax_offset:
+          - 32
+          self_attn.v_proj.weight:
+          - 512
+          - 2048
+    ffns:
+    - layer_ranges:
+      - - 0
+        - 1
+      tensors:
+        mlp.down_proj.weight:
+        - 2048
+        - 6144
+        mlp.gate_proj.weight:
+        - 6144
+        - 2048
+        mlp.up_proj.weight:
+        - 6144
+        - 2048
+    - layer_ranges:
+      - - 2
+        - 48
+      tensors:
+        mlp.gate.weight:
+        - 256
+        - 2048
+        mlp.shared_expert.down_proj.weight:
+        - 2048
+        - 1024
+        mlp.shared_expert.gate_proj.weight:
+        - 1024
+        - 2048
+        mlp.shared_expert.up_proj.weight:
+        - 1024
+        - 2048
+    globals:
+      embed_tokens.weight:
+      - 150144
+      - 2048
+      lm_head.weight:
+      - 150144
+      - 2048
+      norm.weight:
+      - 2048
+review_queue:
+- field: dense_layers
+  candidates:
+  - value: 0
+    evidence: default:0
+  - value: 2
+    evidence: weights:layers without expert tensors
+unchecked_notes:
+- 'No modeling_*.py in the repo: mechanism details (layer internals, residual scheme,
+  activation) are read from config, card and tensor names only, not from code.'
+- 'Config keys not consumed by the extractor (including metadata/defaults): attention_bias,
+  attention_dropout, bos_token_id, decoder_sparse_step, eos_token_id, initializer_range,
+  mlp_only_layers, no_rope_layer_indices, norm_topk_prob, output_router_logits, pad_token_id,
+  rms_norm_eps, router_aux_loss_coef, router_score_function, shared_expert_intermediate_size,
+  softmax_type, transformers_version, use_cache, use_sliding_window'
