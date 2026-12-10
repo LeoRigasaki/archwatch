@@ -87,7 +87,7 @@
       "last_observed_commit": "b9d816ab510f9a28dca37cb182e9da8b0226e13c",
       "last_successful_commit": "b9d816ab510f9a28dca37cb182e9da8b0226e13c",
       "pool": "core",
-      "reason": "Hub base_model relation: finetune; excluded before processing",
+      "reason": "Hub base_model relation: finetune; historical derived record excluded",
       "status": "rejected"
     },
     "LiquidAI/LFM2.5-24B-A2B-Base": {
@@ -108,7 +108,7 @@
       "last_observed_commit": "f382538cba9c99c6706a608e91c567c7b530b751",
       "last_successful_commit": "1da06bec6a819da10b54c67e5c90972b46d81871",
       "pool": "core",
-      "reason": "Hub base_model relation: finetune; excluded before processing",
+      "reason": "Hub base_model relation: finetune; historical derived record excluded",
       "status": "rejected"
     },
     "LiquidAI/LFM3-1.7B-Base": {
@@ -711,14 +711,16 @@
       "status": "ready_for_diagram"
     },
     "openai/gpt-oss-20b": {
+      "architecture_hash": "573fe29981cf095bb8a2f5fd30ab9b65873967dee587a221ed183ac73fa802b4",
       "attempts": 1,
       "created_at": "2025-08-04T22:33:29+00:00",
       "family": "gpt-oss",
       "last_observed_commit": "6cee5e81ee83917806bbde320786a8fb61efebee",
-      "last_successful_commit": null,
+      "last_successful_commit": "6cee5e81ee83917806bbde320786a8fb61efebee",
       "pool": "outside",
-      "reason": "Required published inputs are unavailable: moe_expert_intermediate",
-      "status": "review"
+      "predecessor": null,
+      "reason": "No earlier same-org family release in the inspected catalog",
+      "status": "ready_for_diagram"
     },
     "openbmb/MiniCPM5-15B-A2.5B": {
       "architecture_hash": "abb8c081a6eee8baa40d555eff2227809bdbb92e60f92e2aba95e24a62db2883",

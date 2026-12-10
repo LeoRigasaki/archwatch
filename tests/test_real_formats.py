@@ -240,3 +240,34 @@ def test_a_config_without_any_dtype_leaves_released_weights_format_unpublished()
         {"dim": 64, "n_layers": 2, "n_heads": 4, "n_kv_heads": 2, "head_dim": 16, "hidden_dim": 128, "vocab_size": 100}
     )
     assert "released_weights_format" not in facts  # never the string "None"
+
+
+def test_mixtral_style_moe_reads_expert_width_from_intermediate_size_and_mxfp4_blocks_confirm_it():
+    from archwatch import extract, weights
+
+    cfg = dict(
+        model_type="gpt_oss",
+        hidden_size=2880,
+        intermediate_size=2880,
+        num_hidden_layers=1,
+        num_attention_heads=64,
+        num_key_value_heads=8,
+        head_dim=64,
+        vocab_size=201088,
+        num_local_experts=32,
+        num_experts_per_tok=4,
+    )
+    facts, _ = extract.extract_with_usage(cfg)
+    assert facts["moe_expert_intermediate"][0] == 2880
+    assert "per expert; no separate MoE key" in facts["moe_expert_intermediate"][1]
+    # A first_k_dense_replace config keeps intermediate_size for its dense layers only.
+    dense, _ = extract.extract_with_usage(dict(cfg, first_k_dense_replace=1))
+    assert "moe_expert_intermediate" not in dense
+    tensors = {
+        "model.layers.0.mlp.experts.gate_up_proj_blocks": {"dtype": "U8", "shape": [32, 5760, 90, 16]},
+        "model.layers.0.mlp.experts.down_proj_blocks": {"dtype": "U8", "shape": [32, 2880, 90, 16]},
+    }
+    shapes = weights.shape_facts(tensors, None, num_layers=1)
+    assert shapes["expert_intermediate"] == 2880 and shapes["expert_input_dim"] == 2880
+    tensors["model.layers.0.mlp.experts.down_proj_blocks"]["shape"] = [32, 2880, 45, 16]  # disagrees: no width
+    assert "expert_intermediate" not in weights.shape_facts(tensors, None, num_layers=1)
