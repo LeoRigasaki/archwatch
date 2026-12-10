@@ -1,0 +1,1991 @@
+{
+ "id": "tencent/Hy4-flash",
+ "source_commit": "1e3e4005da28b6ef7f53c1298b09c8e00bfc659e",
+ "hub_created_at": "2026-11-17T03:44:46+00:00",
+ "license": "tencent-hy-license",
+ "hub_metadata": {
+  "base_model": null,
+  "base_model_relation": null,
+  "tags": [
+   "conversational",
+   "endpoints_compatible",
+   "eval-results",
+   "hunyuan",
+   "hy4-flash",
+   "hy_v4_flash",
+   "image-text-to-text",
+   "instruct",
+   "license:other",
+   "moe",
+   "multimodal",
+   "region:us",
+   "safetensors",
+   "text-generation",
+   "transformers"
+  ]
+ },
+ "analyzed_at": "2026-12-10T10:23:16+00:00",
+ "config_file": "config.json",
+ "facts": {
+  "architecture_class": {
+   "value": "HYV4FlashForConditionalGeneration",
+   "evidence": "config:architectures"
+  },
+  "model_type": {
+   "value": "hy_v4_flash",
+   "evidence": "config:model_type"
+  },
+  "num_layers": {
+   "value": 42,
+   "evidence": "config:text_config.num_hidden_layers"
+  },
+  "hidden_size": {
+   "value": 3072,
+   "evidence": "config:text_config.hidden_size"
+  },
+  "ngram_layer_ids": {
+   "value": [
+    2,
+    12,
+    22,
+    32
+   ],
+   "evidence": "config:text_config.engram_layer_ids"
+  },
+  "hyper_connection_multiplier": {
+   "value": 4,
+   "evidence": "config:text_config.hc_mult"
+  },
+  "num_mtp_layers": {
+   "value": 0,
+   "evidence": "config:text_config.num_nextn_predict_layers"
+  },
+  "vocab_size": {
+   "value": 120832,
+   "evidence": "config:text_config.vocab_size"
+  },
+  "context_length": {
+   "value": 1048576,
+   "evidence": "config:text_config.max_position_embeddings"
+  },
+  "tied_embeddings": {
+   "value": false,
+   "evidence": "config:tie_word_embeddings"
+  },
+  "layer_types": {
+   "value": [
+    "deepseek_sparse_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention"
+   ],
+   "evidence": "config:text_config.layer_types"
+  },
+  "layer_index_base_in_config": {
+   "value": 0,
+   "evidence": "config:text_config.layer_types (inferred from index range)"
+  },
+  "layer_type_counts": {
+   "value": {
+    "deepseek_sparse_attention": 12,
+    "sliding_attention": 30
+   },
+   "evidence": "config:text_config.layer_types"
+  },
+  "num_attention_heads": {
+   "value": 32,
+   "evidence": "config:text_config.num_attention_heads"
+  },
+  "num_kv_heads": {
+   "value": 32,
+   "evidence": "config:text_config.num_key_value_heads"
+  },
+  "head_dim": {
+   "value": 256,
+   "evidence": "derived:text_config.qk_nope_head_dim + qk_rope_head_dim"
+  },
+  "v_head_dim": {
+   "value": 256,
+   "evidence": "config:text_config.v_head_dim"
+  },
+  "attention_type": {
+   "value": "MLA",
+   "evidence": "config:text_config.kv_lora_rank"
+  },
+  "mla_kv_lora_rank": {
+   "value": 512,
+   "evidence": "config:text_config.kv_lora_rank"
+  },
+  "mla_q_lora_rank": {
+   "value": 1024,
+   "evidence": "config:text_config.q_lora_rank"
+  },
+  "mla_qk_nope_head_dim": {
+   "value": 192,
+   "evidence": "config:text_config.qk_nope_head_dim"
+  },
+  "mla_qk_rope_head_dim": {
+   "value": 64,
+   "evidence": "config:text_config.qk_rope_head_dim"
+  },
+  "mla_v_head_dim": {
+   "value": 256,
+   "evidence": "config:text_config.v_head_dim"
+  },
+  "sliding_window": {
+   "value": 512,
+   "evidence": "config:text_config.sliding_window"
+  },
+  "decoder_type": {
+   "value": "MoE",
+   "evidence": "config:text_config.n_routed_experts"
+  },
+  "moe_num_experts": {
+   "value": 512,
+   "evidence": "config:text_config.n_routed_experts"
+  },
+  "moe_active_experts": {
+   "value": 16,
+   "evidence": "config:text_config.num_experts_per_tok"
+  },
+  "moe_shared_experts": {
+   "value": 1,
+   "evidence": "config:text_config.n_shared_experts"
+  },
+  "moe_expert_intermediate": {
+   "value": 1536,
+   "evidence": "config:text_config.moe_intermediate_size"
+  },
+  "moe_latent_dim": {
+   "value": 1536,
+   "evidence": "config:text_config.routed_expert_hidden_size"
+  },
+  "dense_layers": {
+   "value": 1,
+   "evidence": "config:text_config.first_k_dense_replace"
+  },
+  "dense_ffn_intermediate": {
+   "value": 13824,
+   "evidence": "config:text_config.intermediate_size"
+  },
+  "activation": {
+   "value": "silu",
+   "evidence": "config:text_config.hidden_act"
+  },
+  "rope": {
+   "value": {
+    "sliding_attention": {
+     "mrope_interleaved": true,
+     "mrope_section": [
+      12,
+      10,
+      10
+     ],
+     "rope_theta": 10000,
+     "rope_type": "default"
+    },
+    "deepseek_sparse_attention": {
+     "mrope_interleaved": true,
+     "mrope_section": [
+      12,
+      10,
+      10
+     ],
+     "rope_theta": 10000000,
+     "rope_type": "default"
+    }
+   },
+   "evidence": "config:text_config.rope_parameters"
+  },
+  "released_weights_format": {
+   "value": "bfloat16",
+   "evidence": "config:dtype"
+  },
+  "vision_encoder_layers": {
+   "value": 27,
+   "evidence": "config:vision_config"
+  },
+  "vision_hidden_size": {
+   "value": 1152,
+   "evidence": "config:vision_config"
+  }
+ },
+ "config_coverage": {
+  "consumed": [
+   "architectures",
+   "dtype",
+   "model_type",
+   "text_config.engram_layer_ids",
+   "text_config.first_k_dense_replace",
+   "text_config.hc_mult",
+   "text_config.hidden_act",
+   "text_config.hidden_size",
+   "text_config.indexer_types",
+   "text_config.intermediate_size",
+   "text_config.kv_lora_rank",
+   "text_config.layer_types",
+   "text_config.max_position_embeddings",
+   "text_config.model_type",
+   "text_config.moe_intermediate_size",
+   "text_config.n_routed_experts",
+   "text_config.n_shared_experts",
+   "text_config.num_attention_heads",
+   "text_config.num_experts_per_tok",
+   "text_config.num_hidden_layers",
+   "text_config.num_key_value_heads",
+   "text_config.num_nextn_predict_layers",
+   "text_config.q_lora_rank",
+   "text_config.qk_nope_head_dim",
+   "text_config.qk_rope_head_dim",
+   "text_config.rope_parameters.deepseek_sparse_attention.mrope_interleaved",
+   "text_config.rope_parameters.deepseek_sparse_attention.mrope_section",
+   "text_config.rope_parameters.deepseek_sparse_attention.rope_theta",
+   "text_config.rope_parameters.deepseek_sparse_attention.rope_type",
+   "text_config.rope_parameters.sliding_attention.mrope_interleaved",
+   "text_config.rope_parameters.sliding_attention.mrope_section",
+   "text_config.rope_parameters.sliding_attention.rope_theta",
+   "text_config.rope_parameters.sliding_attention.rope_type",
+   "text_config.routed_expert_hidden_size",
+   "text_config.sliding_window",
+   "text_config.tie_word_embeddings",
+   "text_config.v_head_dim",
+   "text_config.vocab_size",
+   "vision_config.hidden_size",
+   "vision_config.num_hidden_layers"
+  ],
+  "unconsumed": [
+   "dfly_block_size",
+   "dfly_context_local_window",
+   "dfly_enable_hidden_correction",
+   "dfly_mask_token_id",
+   "dfly_mtp_fusion",
+   "dfly_num_hidden_layers",
+   "dfly_target_index_layer",
+   "dfly_target_index_topk",
+   "dfly_target_kv_layers",
+   "image_end_token_id",
+   "image_newline_token_id",
+   "image_start_token_id",
+   "image_token_id",
+   "processor_class",
+   "spatial_merge_size",
+   "text_config.architectures",
+   "text_config.attention_bias",
+   "text_config.attention_dropout",
+   "text_config.bitwise_backward_align",
+   "text_config.bos_token_id",
+   "text_config.compressed_indexer_candidate_topk",
+   "text_config.compressed_indexer_compress_ratio",
+   "text_config.compressed_indexer_group_topk",
+   "text_config.compressed_indexer_head_dim",
+   "text_config.compressed_indexer_key_pooling",
+   "text_config.compressed_indexer_num_attention_heads",
+   "text_config.compressed_indexer_reuse_fine_indexer",
+   "text_config.compressed_indexer_skip_fine_select",
+   "text_config.compressed_indexer_stage2_query_block_size",
+   "text_config.compressed_indexer_teacher_pooling_type",
+   "text_config.compressed_indexer_triton_pooling_min_groups",
+   "text_config.compressed_indexer_use_triton_pooling",
+   "text_config.dsa_skip_attn_post_norm",
+   "text_config.enable_ihc",
+   "text_config.enable_lm_head_fp32",
+   "text_config.engram_embed_random_seed",
+   "text_config.engram_fp8_embedding",
+   "text_config.engram_isolate_fffd_namespace",
+   "text_config.engram_layer_head_vocab_sizes.12",
+   "text_config.engram_layer_head_vocab_sizes.2",
+   "text_config.engram_layer_head_vocab_sizes.22",
+   "text_config.engram_layer_head_vocab_sizes.32",
+   "text_config.engram_max_ngram_size",
+   "text_config.engram_n_embed_per_ngram",
+   "text_config.engram_n_head_per_ngram",
+   "text_config.engram_pad_id",
+   "text_config.engram_seed",
+   "text_config.engram_tokenizer_name_or_path",
+   "text_config.engram_vocab_map_path",
+   "text_config.engram_vocab_size",
+   "text_config.eos_token_id",
+   "text_config.fast_op_fp32_linear_gemm",
+   "text_config.full_nope",
+   "text_config.gate_groups",
+   "text_config.gate_lora_op",
+   "text_config.gate_lora_rank",
+   "text_config.gated_mla",
+   "text_config.gating_type",
+   "text_config.hc_eps",
+   "text_config.hc_magnitude",
+   "text_config.head_dim",
+   "text_config.ihc_kernel_backend",
+   "text_config.index_head_dim",
+   "text_config.index_n_heads",
+   "text_config.index_topk",
+   "text_config.initializer_range",
+   "text_config.learnable_sink",
+   "text_config.learnable_sink_init",
+   "text_config.mlp_layer_types",
+   "text_config.moe_aux_loss_coeff",
+   "text_config.moe_router_enable_expert_bias",
+   "text_config.moe_router_use_sigmoid",
+   "text_config.n_group",
+   "text_config.norm_topk_prob",
+   "text_config.o_groups",
+   "text_config.o_lora_op",
+   "text_config.o_lora_rank",
+   "text_config.output_router_logits",
+   "text_config.pad_token_id",
+   "text_config.qk_head_dim",
+   "text_config.qk_norm",
+   "text_config.return_bos_score",
+   "text_config.return_max_logit",
+   "text_config.rms_norm_eps",
+   "text_config.routed_scaling_factor",
+   "text_config.sandwich_norm",
+   "text_config.swa_num_attention_heads",
+   "text_config.swa_pattern",
+   "text_config.swa_qk_head_dim",
+   "text_config.swa_qk_nope_head_dim",
+   "text_config.swa_qk_rope_head_dim",
+   "text_config.swa_v_head_dim",
+   "text_config.swiglu_limit",
+   "text_config.topk_group",
+   "text_config.use_cache",
+   "text_config.use_compressed_indexer",
+   "text_config.use_dsa",
+   "text_config.use_grouped_mm",
+   "text_config.use_mla",
+   "text_config.window_size",
+   "transformers_version",
+   "video_end_token_id",
+   "video_start_token_id",
+   "video_token_id",
+   "vision_config.add_patchemb_bias",
+   "vision_config.anyres_vit_max_image_size",
+   "vision_config.attention_backend",
+   "vision_config.attention_dropout",
+   "vision_config.bias_activation_fusion",
+   "vision_config.cat_extra_token",
+   "vision_config.hidden_act",
+   "vision_config.hidden_dropout",
+   "vision_config.img_max_token_num",
+   "vision_config.intermediate_size",
+   "vision_config.interpolate_mode",
+   "vision_config.learnable_mlp_pooling_size",
+   "vision_config.max_image_size",
+   "vision_config.max_vit_seq_len",
+   "vision_config.min_image_size",
+   "vision_config.model_type",
+   "vision_config.num_attention_heads",
+   "vision_config.num_channels",
+   "vision_config.num_key_value_heads",
+   "vision_config.out_hidden_size",
+   "vision_config.packed_seq_alignment",
+   "vision_config.patch_size",
+   "vision_config.perceive_post_norm",
+   "vision_config.perceive_pre_norm",
+   "vision_config.projector_type",
+   "vision_config.remove_prenorm",
+   "vision_config.resize_resolution",
+   "vision_config.rms_norm_eps",
+   "vision_config.rope_2d_percent",
+   "vision_config.rope_2d_theta",
+   "vision_config.spatial_merge_size",
+   "vision_config.spatial_patch_size",
+   "vision_config.temporal_patch_size",
+   "vision_config.text_hidden_size",
+   "vision_config.video_max_image_size",
+   "vision_config.video_min_image_size",
+   "vision_config.video_spatial_compression",
+   "vision_config.video_temporal_compression",
+   "vision_config.vision_full_attention",
+   "vision_start_token_id"
+  ]
+ },
+ "source_files": [
+  "README.md",
+  "config.json",
+  "model-00001-of-00148.safetensors",
+  "model-00002-of-00148.safetensors",
+  "model-00003-of-00148.safetensors",
+  "model-00004-of-00148.safetensors",
+  "model-00005-of-00148.safetensors",
+  "model-00006-of-00148.safetensors",
+  "model-00007-of-00148.safetensors",
+  "model-00008-of-00148.safetensors",
+  "model-00009-of-00148.safetensors",
+  "model-00010-of-00148.safetensors",
+  "model-00011-of-00148.safetensors",
+  "model-00012-of-00148.safetensors",
+  "model-00013-of-00148.safetensors",
+  "model-00014-of-00148.safetensors",
+  "model-00015-of-00148.safetensors",
+  "model-00016-of-00148.safetensors",
+  "model-00017-of-00148.safetensors",
+  "model-00018-of-00148.safetensors",
+  "model-00019-of-00148.safetensors",
+  "model-00020-of-00148.safetensors",
+  "model-00021-of-00148.safetensors",
+  "model-00022-of-00148.safetensors",
+  "model-00023-of-00148.safetensors",
+  "model-00024-of-00148.safetensors",
+  "model-00025-of-00148.safetensors",
+  "model-00026-of-00148.safetensors",
+  "model-00027-of-00148.safetensors",
+  "model-00028-of-00148.safetensors",
+  "model-00029-of-00148.safetensors",
+  "model-00030-of-00148.safetensors",
+  "model-00031-of-00148.safetensors",
+  "model-00032-of-00148.safetensors",
+  "model-00033-of-00148.safetensors",
+  "model-00034-of-00148.safetensors",
+  "model-00035-of-00148.safetensors",
+  "model-00036-of-00148.safetensors",
+  "model-00037-of-00148.safetensors",
+  "model-00038-of-00148.safetensors",
+  "model-00039-of-00148.safetensors",
+  "model-00040-of-00148.safetensors",
+  "model-00041-of-00148.safetensors",
+  "model-00042-of-00148.safetensors",
+  "model-00043-of-00148.safetensors",
+  "model-00044-of-00148.safetensors",
+  "model-00045-of-00148.safetensors",
+  "model-00046-of-00148.safetensors",
+  "model-00047-of-00148.safetensors",
+  "model-00048-of-00148.safetensors",
+  "model-00049-of-00148.safetensors",
+  "model-00050-of-00148.safetensors",
+  "model-00051-of-00148.safetensors",
+  "model-00052-of-00148.safetensors",
+  "model-00053-of-00148.safetensors",
+  "model-00054-of-00148.safetensors",
+  "model-00055-of-00148.safetensors",
+  "model-00056-of-00148.safetensors",
+  "model-00057-of-00148.safetensors",
+  "model-00058-of-00148.safetensors",
+  "model-00059-of-00148.safetensors",
+  "model-00060-of-00148.safetensors",
+  "model-00061-of-00148.safetensors",
+  "model-00062-of-00148.safetensors",
+  "model-00063-of-00148.safetensors",
+  "model-00064-of-00148.safetensors",
+  "model-00065-of-00148.safetensors",
+  "model-00066-of-00148.safetensors",
+  "model-00067-of-00148.safetensors",
+  "model-00068-of-00148.safetensors",
+  "model-00069-of-00148.safetensors",
+  "model-00070-of-00148.safetensors",
+  "model-00071-of-00148.safetensors",
+  "model-00072-of-00148.safetensors",
+  "model-00073-of-00148.safetensors",
+  "model-00074-of-00148.safetensors",
+  "model-00075-of-00148.safetensors",
+  "model-00076-of-00148.safetensors",
+  "model-00077-of-00148.safetensors",
+  "model-00078-of-00148.safetensors",
+  "model-00079-of-00148.safetensors",
+  "model-00080-of-00148.safetensors",
+  "model-00081-of-00148.safetensors",
+  "model-00082-of-00148.safetensors",
+  "model-00083-of-00148.safetensors",
+  "model-00084-of-00148.safetensors",
+  "model-00085-of-00148.safetensors",
+  "model-00086-of-00148.safetensors",
+  "model-00087-of-00148.safetensors",
+  "model-00088-of-00148.safetensors",
+  "model-00089-of-00148.safetensors",
+  "model-00090-of-00148.safetensors",
+  "model-00091-of-00148.safetensors",
+  "model-00092-of-00148.safetensors",
+  "model-00093-of-00148.safetensors",
+  "model-00094-of-00148.safetensors",
+  "model-00095-of-00148.safetensors",
+  "model-00096-of-00148.safetensors",
+  "model-00097-of-00148.safetensors",
+  "model-00098-of-00148.safetensors",
+  "model-00099-of-00148.safetensors",
+  "model-00100-of-00148.safetensors",
+  "model-00101-of-00148.safetensors",
+  "model-00102-of-00148.safetensors",
+  "model-00103-of-00148.safetensors",
+  "model-00104-of-00148.safetensors",
+  "model-00105-of-00148.safetensors",
+  "model-00106-of-00148.safetensors",
+  "model-00107-of-00148.safetensors",
+  "model-00108-of-00148.safetensors",
+  "model-00109-of-00148.safetensors",
+  "model-00110-of-00148.safetensors",
+  "model-00111-of-00148.safetensors",
+  "model-00112-of-00148.safetensors",
+  "model-00113-of-00148.safetensors",
+  "model-00114-of-00148.safetensors",
+  "model-00115-of-00148.safetensors",
+  "model-00116-of-00148.safetensors",
+  "model-00117-of-00148.safetensors",
+  "model-00118-of-00148.safetensors",
+  "model-00119-of-00148.safetensors",
+  "model-00120-of-00148.safetensors",
+  "model-00121-of-00148.safetensors",
+  "model-00122-of-00148.safetensors",
+  "model-00123-of-00148.safetensors",
+  "model-00124-of-00148.safetensors",
+  "model-00125-of-00148.safetensors",
+  "model-00126-of-00148.safetensors",
+  "model-00127-of-00148.safetensors",
+  "model-00128-of-00148.safetensors",
+  "model-00129-of-00148.safetensors",
+  "model-00130-of-00148.safetensors",
+  "model-00131-of-00148.safetensors",
+  "model-00132-of-00148.safetensors",
+  "model-00133-of-00148.safetensors",
+  "model-00134-of-00148.safetensors",
+  "model-00135-of-00148.safetensors",
+  "model-00136-of-00148.safetensors",
+  "model-00137-of-00148.safetensors",
+  "model-00138-of-00148.safetensors",
+  "model-00139-of-00148.safetensors",
+  "model-00140-of-00148.safetensors",
+  "model-00141-of-00148.safetensors",
+  "model-00142-of-00148.safetensors",
+  "model-00143-of-00148.safetensors",
+  "model-00144-of-00148.safetensors",
+  "model-00145-of-00148.safetensors",
+  "model-00146-of-00148.safetensors",
+  "model-00147-of-00148.safetensors",
+  "model-00148-of-00148.safetensors",
+  "model.safetensors.index.json"
+ ],
+ "params": {
+  "counted_from_weights": {
+   "total": 220251201958,
+   "text_total": 220251201958,
+   "mtp_params": 18883584,
+   "headline_total": 220232318374,
+   "by_component": {
+    "moe_routed_experts": 148579024896,
+    "lookup_embedding": 63360615936,
+    "attention_or_linear_mixer": 5492203936,
+    "dense_ffn": 820094832,
+    "moe_shared_experts": 580386816,
+    "moe_latent_projection": 386924544,
+    "embedding": 371195904,
+    "lm_head": 371195904,
+    "other": 205636118,
+    "moe_router": 64508416,
+    "auxiliary": 18883584,
+    "norms": 531072
+   },
+   "routed_expert_params": 148579024896,
+   "moe_layers": 41,
+   "experts_per_moe_layer": [
+    512
+   ],
+   "layer_indices_in_weights": [
+    0,
+    41
+   ],
+   "tensor_count": 1964,
+   "skipped_scale_tensors": 0,
+   "skipped_buffer_tensors": 0
+  },
+  "active": {
+   "active": 12564576166,
+   "text_active": 12935772070,
+   "text_active_without_embeddings": 12564576166,
+   "text_active_non_embedding": 12193380262,
+   "with_vision": 12935772070
+  }
+ },
+ "cache": {
+  "grows_per_token_bytes": 0,
+  "grows_per_token_bytes_low": 0,
+  "constant_bytes": 503316480,
+  "constant_bytes_low": 503316480,
+  "naive_mha_per_token_bytes": 1376256,
+  "reduction_vs_naive_mha": null,
+  "memory_at_context": {
+   "8192": {
+    "bytes": 503316480,
+    "gib": 0.469
+   },
+   "32768": {
+    "bytes": 503316480,
+    "gib": 0.469
+   },
+   "131072": {
+    "bytes": 503316480,
+    "gib": 0.469
+   },
+   "262144": {
+    "bytes": 503316480,
+    "gib": 0.469
+   },
+   "1048576": {
+    "bytes": 503316480,
+    "gib": 0.469
+   }
+  },
+  "breakdown": [
+   {
+    "layer_type": "deepseek_sparse_attention",
+    "layers": 12,
+    "grows_per_token_bytes": null,
+    "constant_bytes": null,
+    "formula": "unknown layer type: not counted"
+   },
+   {
+    "layer_type": "sliding_attention",
+    "layers": 30,
+    "grows_per_token_bytes": 0,
+    "constant_bytes": 503316480,
+    "formula": "window 512 x 2 x 32 x 256 x 2 B x 30 layers (capped)"
+   }
+  ],
+  "assumptions": [
+   "cache values stored in bf16 (2 bytes) unless noted",
+   "layer type 'deepseek_sparse_attention' has no memory rule yet; sent to review"
+  ]
+ },
+ "code_scan": {
+  "files": [],
+  "classes": [],
+  "facts": {
+   "modeling_code_in_repo": {
+    "value": false,
+    "evidence": "repo file list"
+   }
+  }
+ },
+ "card_claims": {
+  "architecture": {
+   "raw": "Mixture-of-Experts (MoE)"
+  },
+  "context_length": {
+   "raw": "1M (1,048,576 tokens)",
+   "value": 1000000.0,
+   "tolerance": 500000.0,
+   "k_suffix": false
+  },
+  "hidden_size": {
+   "raw": "3,072",
+   "value": 3072.0,
+   "tolerance": 0,
+   "k_suffix": false
+  },
+  "vocab_size": {
+   "raw": "120,832",
+   "value": 120832.0,
+   "tolerance": 0,
+   "k_suffix": false
+  },
+  "vision_encoder": {
+   "raw": ""
+  }
+ },
+ "checks": [
+  {
+   "field": "num_layers",
+   "value": 42,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 42,
+     "evidence": "config:text_config.num_hidden_layers"
+    },
+    {
+     "value": 42,
+     "evidence": "weights:highest layer index + 1"
+    }
+   ]
+  },
+  {
+   "field": "hidden_size",
+   "value": 3072,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 3072,
+     "evidence": "config:text_config.hidden_size"
+    },
+    {
+     "value": 3072.0,
+     "evidence": "card:hidden_size",
+     "raw": "3,072"
+    },
+    {
+     "value": 3072,
+     "evidence": "weights:embed_tokens columns"
+    }
+   ]
+  },
+  {
+   "field": "vocab_size",
+   "value": 120832,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 120832,
+     "evidence": "config:text_config.vocab_size"
+    },
+    {
+     "value": 120832.0,
+     "evidence": "card:vocab_size",
+     "raw": "120,832"
+    },
+    {
+     "value": 120832,
+     "evidence": "weights:embed_tokens rows"
+    }
+   ]
+  },
+  {
+   "field": "context_length",
+   "value": 1048576,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 1048576,
+     "evidence": "config:text_config.max_position_embeddings"
+    },
+    {
+     "value": 1000000.0,
+     "evidence": "card:context_length",
+     "raw": "1M (1,048,576 tokens)"
+    }
+   ]
+  },
+  {
+   "field": "num_attention_heads",
+   "value": 32,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 32,
+     "evidence": "config:text_config.num_attention_heads"
+    }
+   ]
+  },
+  {
+   "field": "num_kv_heads",
+   "value": 32,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 32,
+     "evidence": "config:text_config.num_key_value_heads"
+    }
+   ]
+  },
+  {
+   "field": "head_dim",
+   "value": 256,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 256,
+     "evidence": "derived:text_config.qk_nope_head_dim + qk_rope_head_dim"
+    }
+   ]
+  },
+  {
+   "field": "attention_type",
+   "value": "MLA",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "MLA",
+     "evidence": "config:text_config.kv_lora_rank"
+    }
+   ]
+  },
+  {
+   "field": "ffn_gated",
+   "value": true,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": true,
+     "evidence": "weights:FFN gate/up/down tensor layout"
+    }
+   ]
+  },
+  {
+   "field": "tied_embeddings",
+   "value": false,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": false,
+     "evidence": "config:tie_word_embeddings"
+    },
+    {
+     "value": false,
+     "evidence": "weights:separate lm_head tensor present or absent"
+    }
+   ]
+  },
+  {
+   "field": "moe_num_experts",
+   "value": 512,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 512,
+     "evidence": "config:text_config.n_routed_experts"
+    },
+    {
+     "value": 512,
+     "evidence": "weights:expert tensors per MoE layer"
+    }
+   ]
+  },
+  {
+   "field": "moe_active_experts",
+   "value": 16,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 16,
+     "evidence": "config:text_config.num_experts_per_tok"
+    }
+   ]
+  },
+  {
+   "field": "moe_shared_experts",
+   "value": 1,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 1,
+     "evidence": "config:text_config.n_shared_experts"
+    }
+   ]
+  },
+  {
+   "field": "moe_shared_expert_intermediate",
+   "value": 1536,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 1536,
+     "evidence": "weights:shared expert gate rows"
+    }
+   ]
+  },
+  {
+   "field": "moe_expert_intermediate",
+   "value": 1536,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 1536,
+     "evidence": "config:text_config.moe_intermediate_size"
+    },
+    {
+     "value": 1536,
+     "evidence": "weights:experts.0.w1 rows"
+    }
+   ]
+  },
+  {
+   "field": "moe_latent_dim",
+   "value": 1536,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 1536,
+     "evidence": "config:text_config.routed_expert_hidden_size"
+    },
+    {
+     "value": 1536,
+     "evidence": "weights:routed_expert_up_proj shape"
+    },
+    {
+     "value": 1536,
+     "evidence": "weights:experts.0.w1 input width"
+    }
+   ]
+  },
+  {
+   "field": "dense_layers",
+   "value": 1,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 1,
+     "evidence": "config:text_config.first_k_dense_replace"
+    },
+    {
+     "value": 1,
+     "evidence": "weights:layers without expert tensors"
+    }
+   ]
+  },
+  {
+   "field": "sliding_window",
+   "value": 512,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 512,
+     "evidence": "config:text_config.sliding_window"
+    }
+   ]
+  },
+  {
+   "field": "layer_type_counts",
+   "value": {
+    "deepseek_sparse_attention": 12,
+    "sliding_attention": 30
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "deepseek_sparse_attention": 12,
+      "sliding_attention": 30
+     },
+     "evidence": "config:text_config.layer_types"
+    }
+   ]
+  },
+  {
+   "field": "layer_pattern_per_layer",
+   "value": [
+    "deepseek_sparse_attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention"
+   ],
+   "status": "conflict",
+   "confidence": 0.3,
+   "published": false,
+   "candidates": [
+    {
+     "value": [
+      "deepseek_sparse_attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention"
+     ],
+     "evidence": "config:text_config.layer_types (mapped to weight-level kinds)"
+    },
+    {
+     "value": [
+      "dsa_mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla"
+     ],
+     "evidence": "weights:tensor names per layer"
+    }
+   ]
+  },
+  {
+   "field": "mla_cached_width_per_token",
+   "value": 576,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 576,
+     "evidence": "derived:kv_lora_rank + qk_rope_head_dim"
+    },
+    {
+     "value": 576,
+     "evidence": "weights:kv_a_proj_with_mqa output rows"
+    }
+   ]
+  },
+  {
+   "field": "layer_index_base_in_config",
+   "value": 0,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 0,
+     "evidence": "config:text_config.layer_types (inferred from index range)"
+    }
+   ]
+  },
+  {
+   "field": "params_total",
+   "value": 220232318374,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 220232318374,
+     "evidence": "weights:sum of tensor shapes, MTP modules reported separately"
+    }
+   ]
+  },
+  {
+   "field": "params_mtp",
+   "value": 18883584,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 18883584,
+     "evidence": "weights:multi-token-prediction module tensors"
+    }
+   ]
+  },
+  {
+   "field": "params_active",
+   "value": 12564576166,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 12564576166,
+     "evidence": "weights:total - unselected routed experts - MTP - lookup tables - input embedding (head counted)"
+    }
+   ]
+  },
+  {
+   "field": "params_active_non_embedding",
+   "value": 12193380262,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 12193380262,
+     "evidence": "weights:active weights without input embedding and output head"
+    }
+   ]
+  },
+  {
+   "field": "model_type",
+   "value": "hy_v4_flash",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "hy_v4_flash",
+     "evidence": "config:model_type"
+    }
+   ]
+  },
+  {
+   "field": "ngram_layer_ids",
+   "value": [
+    2,
+    12,
+    22,
+    32
+   ],
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": [
+      2,
+      12,
+      22,
+      32
+     ],
+     "evidence": "config:text_config.engram_layer_ids"
+    }
+   ]
+  },
+  {
+   "field": "hyper_connection_multiplier",
+   "value": 4,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 4,
+     "evidence": "config:text_config.hc_mult"
+    }
+   ]
+  },
+  {
+   "field": "num_mtp_layers",
+   "value": 0,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 0,
+     "evidence": "config:text_config.num_nextn_predict_layers"
+    }
+   ]
+  },
+  {
+   "field": "layer_types",
+   "value": [
+    "deepseek_sparse_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "sliding_attention",
+    "deepseek_sparse_attention"
+   ],
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": [
+      "deepseek_sparse_attention",
+      "deepseek_sparse_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "deepseek_sparse_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "deepseek_sparse_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "deepseek_sparse_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "deepseek_sparse_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "deepseek_sparse_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "deepseek_sparse_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "deepseek_sparse_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "deepseek_sparse_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "deepseek_sparse_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "deepseek_sparse_attention"
+     ],
+     "evidence": "config:text_config.layer_types"
+    }
+   ]
+  },
+  {
+   "field": "decoder_type",
+   "value": "MoE",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "MoE",
+     "evidence": "config:text_config.n_routed_experts"
+    }
+   ]
+  },
+  {
+   "field": "rope",
+   "value": {
+    "sliding_attention": {
+     "mrope_interleaved": true,
+     "mrope_section": [
+      12,
+      10,
+      10
+     ],
+     "rope_theta": 10000,
+     "rope_type": "default"
+    },
+    "deepseek_sparse_attention": {
+     "mrope_interleaved": true,
+     "mrope_section": [
+      12,
+      10,
+      10
+     ],
+     "rope_theta": 10000000,
+     "rope_type": "default"
+    }
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "sliding_attention": {
+       "mrope_interleaved": true,
+       "mrope_section": [
+        12,
+        10,
+        10
+       ],
+       "rope_theta": 10000,
+       "rope_type": "default"
+      },
+      "deepseek_sparse_attention": {
+       "mrope_interleaved": true,
+       "mrope_section": [
+        12,
+        10,
+        10
+       ],
+       "rope_theta": 10000000,
+       "rope_type": "default"
+      }
+     },
+     "evidence": "config:text_config.rope_parameters"
+    }
+   ]
+  },
+  {
+   "field": "mla_kv_lora_rank",
+   "value": 512,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 512,
+     "evidence": "config:text_config.kv_lora_rank"
+    }
+   ]
+  },
+  {
+   "field": "mla_qk_rope_head_dim",
+   "value": 64,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 64,
+     "evidence": "config:text_config.qk_rope_head_dim"
+    }
+   ]
+  },
+  {
+   "field": "v_head_dim",
+   "value": 256,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 256,
+     "evidence": "config:text_config.v_head_dim"
+    }
+   ]
+  },
+  {
+   "field": "dense_ffn_intermediate",
+   "value": 13824,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 13824,
+     "evidence": "config:text_config.intermediate_size"
+    }
+   ]
+  },
+  {
+   "field": "vision_encoder_layers",
+   "value": 27,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 27,
+     "evidence": "config:vision_config"
+    }
+   ]
+  },
+  {
+   "field": "vision_hidden_size",
+   "value": 1152,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 1152,
+     "evidence": "config:vision_config"
+    }
+   ]
+  },
+  {
+   "field": "activation",
+   "value": "silu",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "silu",
+     "evidence": "config:text_config.hidden_act"
+    }
+   ]
+  },
+  {
+   "field": "released_weights_format",
+   "value": "bfloat16",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "bfloat16",
+     "evidence": "config:dtype"
+    }
+   ]
+  },
+  {
+   "field": "mla_q_lora_rank",
+   "value": 1024,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 1024,
+     "evidence": "config:text_config.q_lora_rank"
+    }
+   ]
+  },
+  {
+   "field": "parameter_components",
+   "value": {
+    "moe_routed_experts": 148579024896,
+    "lookup_embedding": 63360615936,
+    "attention_or_linear_mixer": 5492203936,
+    "dense_ffn": 820094832,
+    "moe_shared_experts": 580386816,
+    "moe_latent_projection": 386924544,
+    "embedding": 371195904,
+    "lm_head": 371195904,
+    "other": 205636118,
+    "moe_router": 64508416,
+    "auxiliary": 18883584,
+    "norms": 531072
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "moe_routed_experts": 148579024896,
+      "lookup_embedding": 63360615936,
+      "attention_or_linear_mixer": 5492203936,
+      "dense_ffn": 820094832,
+      "moe_shared_experts": 580386816,
+      "moe_latent_projection": 386924544,
+      "embedding": 371195904,
+      "lm_head": 371195904,
+      "other": 205636118,
+      "moe_router": 64508416,
+      "auxiliary": 18883584,
+      "norms": 531072
+     },
+     "evidence": "weights:parameter totals by tensor group"
+    }
+   ]
+  },
+  {
+   "field": "weight_header_summary",
+   "value": {
+    "tensor_count": 1964,
+    "skipped_scale_tensors": 0,
+    "skipped_buffer_tensors": 0
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "tensor_count": 1964,
+      "skipped_scale_tensors": 0,
+      "skipped_buffer_tensors": 0
+     },
+     "evidence": "weights:tensor header inventory"
+    }
+   ]
+  }
+ ],
+ "published": {
+  "num_layers": 42,
+  "hidden_size": 3072,
+  "vocab_size": 120832,
+  "context_length": 1048576,
+  "num_attention_heads": 32,
+  "num_kv_heads": 32,
+  "head_dim": 256,
+  "attention_type": "MLA",
+  "ffn_gated": true,
+  "tied_embeddings": false,
+  "moe_num_experts": 512,
+  "moe_active_experts": 16,
+  "moe_shared_experts": 1,
+  "moe_shared_expert_intermediate": 1536,
+  "moe_expert_intermediate": 1536,
+  "moe_latent_dim": 1536,
+  "dense_layers": 1,
+  "sliding_window": 512,
+  "layer_type_counts": {
+   "deepseek_sparse_attention": 12,
+   "sliding_attention": 30
+  },
+  "mla_cached_width_per_token": 576,
+  "layer_index_base_in_config": 0,
+  "params_total": 220232318374,
+  "params_mtp": 18883584,
+  "params_active": 12564576166,
+  "params_active_non_embedding": 12193380262,
+  "model_type": "hy_v4_flash",
+  "ngram_layer_ids": [
+   2,
+   12,
+   22,
+   32
+  ],
+  "hyper_connection_multiplier": 4,
+  "num_mtp_layers": 0,
+  "layer_types": [
+   "deepseek_sparse_attention",
+   "deepseek_sparse_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "deepseek_sparse_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "deepseek_sparse_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "deepseek_sparse_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "deepseek_sparse_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "deepseek_sparse_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "deepseek_sparse_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "deepseek_sparse_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "deepseek_sparse_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "deepseek_sparse_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "sliding_attention",
+   "deepseek_sparse_attention"
+  ],
+  "decoder_type": "MoE",
+  "rope": {
+   "sliding_attention": {
+    "mrope_interleaved": true,
+    "mrope_section": [
+     12,
+     10,
+     10
+    ],
+    "rope_theta": 10000,
+    "rope_type": "default"
+   },
+   "deepseek_sparse_attention": {
+    "mrope_interleaved": true,
+    "mrope_section": [
+     12,
+     10,
+     10
+    ],
+    "rope_theta": 10000000,
+    "rope_type": "default"
+   }
+  },
+  "mla_kv_lora_rank": 512,
+  "mla_qk_rope_head_dim": 64,
+  "v_head_dim": 256,
+  "dense_ffn_intermediate": 13824,
+  "vision_encoder_layers": 27,
+  "vision_hidden_size": 1152,
+  "activation": "silu",
+  "released_weights_format": "bfloat16",
+  "mla_q_lora_rank": 1024,
+  "parameter_components": {
+   "moe_routed_experts": 148579024896,
+   "lookup_embedding": 63360615936,
+   "attention_or_linear_mixer": 5492203936,
+   "dense_ffn": 820094832,
+   "moe_shared_experts": 580386816,
+   "moe_latent_projection": 386924544,
+   "embedding": 371195904,
+   "lm_head": 371195904,
+   "other": 205636118,
+   "moe_router": 64508416,
+   "auxiliary": 18883584,
+   "norms": 531072
+  },
+  "weight_header_summary": {
+   "tensor_count": 1964,
+   "skipped_scale_tensors": 0,
+   "skipped_buffer_tensors": 0
+  }
+ },
+ "review_queue": [
+  {
+   "field": "layer_pattern_per_layer",
+   "value": [
+    "deepseek_sparse_attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention",
+    "attention",
+    "attention",
+    "attention",
+    "deepseek_sparse_attention"
+   ],
+   "status": "conflict",
+   "confidence": 0.3,
+   "published": false,
+   "candidates": [
+    {
+     "value": [
+      "deepseek_sparse_attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention",
+      "attention",
+      "attention",
+      "attention",
+      "deepseek_sparse_attention"
+     ],
+     "evidence": "config:text_config.layer_types (mapped to weight-level kinds)"
+    },
+    {
+     "value": [
+      "dsa_mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla",
+      "mla",
+      "mla",
+      "mla",
+      "dsa_mla"
+     ],
+     "evidence": "weights:tensor names per layer"
+    }
+   ]
+  }
+ ],
+ "unchecked_notes": [
+  "No modeling_*.py in the repo: mechanism details (layer internals, residual scheme, activation) are read from config, card and tensor names only, not from code.",
+  "Config keys not consumed by the extractor (including metadata/defaults): dfly_block_size, dfly_context_local_window, dfly_enable_hidden_correction, dfly_mask_token_id, dfly_mtp_fusion, dfly_num_hidden_layers, dfly_target_index_layer, dfly_target_index_topk, dfly_target_kv_layers, image_end_token_id, image_newline_token_id, image_start_token_id, image_token_id, processor_class, spatial_merge_size, text_config.architectures, text_config.attention_bias, text_config.attention_dropout, text_config.bitwise_backward_align, text_config.bos_token_id, text_config.compressed_indexer_candidate_topk, text_config.compressed_indexer_compress_ratio, text_config.compressed_indexer_group_topk, text_config.compressed_indexer_head_dim, text_config.compressed_indexer_key_pooling, text_config.compressed_indexer_num_attention_heads, text_config.compressed_indexer_reuse_fine_indexer, text_config.compressed_indexer_skip_fine_select, text_config.compressed_indexer_stage2_query_block_size, text_config.compressed_indexer_teacher_pooling_type, text_config.compressed_indexer_triton_pooling_min_groups, text_config.compressed_indexer_use_triton_pooling, text_config.dsa_skip_attn_post_norm, text_config.enable_ihc, text_config.enable_lm_head_fp32, text_config.engram_embed_random_seed, text_config.engram_fp8_embedding, text_config.engram_isolate_fffd_namespace, text_config.engram_layer_head_vocab_sizes.12, text_config.engram_layer_head_vocab_sizes.2, text_config.engram_layer_head_vocab_sizes.22, text_config.engram_layer_head_vocab_sizes.32, text_config.engram_max_ngram_size, text_config.engram_n_embed_per_ngram, text_config.engram_n_head_per_ngram, text_config.engram_pad_id, text_config.engram_seed, text_config.engram_tokenizer_name_or_path, text_config.engram_vocab_map_path, text_config.engram_vocab_size, text_config.eos_token_id, text_config.fast_op_fp32_linear_gemm, text_config.full_nope, text_config.gate_groups, text_config.gate_lora_op, text_config.gate_lora_rank, text_config.gated_mla, text_config.gating_type, text_config.hc_eps, text_config.hc_magnitude, text_config.head_dim, text_config.ihc_kernel_backend, text_config.index_head_dim, text_config.index_n_heads, text_config.index_topk, text_config.initializer_range, text_config.learnable_sink, text_config.learnable_sink_init, text_config.mlp_layer_types, text_config.moe_aux_loss_coeff, text_config.moe_router_enable_expert_bias, text_config.moe_router_use_sigmoid, text_config.n_group, text_config.norm_topk_prob, text_config.o_groups, text_config.o_lora_op, text_config.o_lora_rank, text_config.output_router_logits, text_config.pad_token_id, text_config.qk_head_dim, text_config.qk_norm, text_config.return_bos_score, text_config.return_max_logit, text_config.rms_norm_eps, text_config.routed_scaling_factor, text_config.sandwich_norm, text_config.swa_num_attention_heads, text_config.swa_pattern, text_config.swa_qk_head_dim, text_config.swa_qk_nope_head_dim, text_config.swa_qk_rope_head_dim, text_config.swa_v_head_dim, text_config.swiglu_limit, text_config.topk_group, text_config.use_cache, text_config.use_compressed_indexer, text_config.use_dsa, text_config.use_grouped_mm, text_config.use_mla, text_config.window_size, transformers_version, video_end_token_id, video_start_token_id, video_token_id, vision_config.add_patchemb_bias, vision_config.anyres_vit_max_image_size, vision_config.attention_backend, vision_config.attention_dropout, vision_config.bias_activation_fusion, vision_config.cat_extra_token, vision_config.hidden_act, vision_config.hidden_dropout, vision_config.img_max_token_num, vision_config.intermediate_size, vision_config.interpolate_mode, vision_config.learnable_mlp_pooling_size, vision_config.max_image_size, vision_config.max_vit_seq_len, vision_config.min_image_size, vision_config.model_type, vision_config.num_attention_heads, vision_config.num_channels, vision_config.num_key_value_heads, vision_config.out_hidden_size, vision_config.packed_seq_alignment, vision_config.patch_size, vision_config.perceive_post_norm, vision_config.perceive_pre_norm, vision_config.projector_type, vision_config.remove_prenorm, vision_config.resize_resolution, vision_config.rms_norm_eps, vision_config.rope_2d_percent, vision_config.rope_2d_theta, vision_config.spatial_merge_size, vision_config.spatial_patch_size, vision_config.temporal_patch_size, vision_config.text_hidden_size, vision_config.video_max_image_size, vision_config.video_min_image_size, vision_config.video_spatial_compression, vision_config.video_temporal_compression, vision_config.vision_full_attention, vision_start_token_id"
+ ],
+ "weight_layer_kinds": [
+  "dsa_mla",
+  "dsa_mla",
+  "mla",
+  "mla",
+  "mla",
+  "dsa_mla",
+  "mla",
+  "mla",
+  "mla",
+  "dsa_mla",
+  "mla",
+  "mla",
+  "mla",
+  "dsa_mla",
+  "mla",
+  "mla",
+  "mla",
+  "dsa_mla",
+  "mla",
+  "mla",
+  "mla",
+  "dsa_mla",
+  "mla",
+  "mla",
+  "mla",
+  "dsa_mla",
+  "mla",
+  "mla",
+  "mla",
+  "dsa_mla",
+  "mla",
+  "mla",
+  "mla",
+  "dsa_mla",
+  "mla",
+  "mla",
+  "mla",
+  "dsa_mla",
+  "mla",
+  "mla",
+  "mla",
+  "dsa_mla"
+ ]
+}

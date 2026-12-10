@@ -1,0 +1,1744 @@
+{
+ "id": "allenai/olmicro-275m-base",
+ "source_commit": "04437a6ce781aa9fbd3063f74d372cf7e1999c06",
+ "hub_created_at": "2026-11-15T23:16:37+00:00",
+ "license": "apache-2.0",
+ "hub_metadata": {
+  "base_model": null,
+  "base_model_relation": null,
+  "tags": [
+   "custom_code",
+   "dataset:allenai/dolma3_dolmino_mix-100B-1025",
+   "dataset:allenai/dolma3_longmino_mix-50B-1025",
+   "dataset:allenai/dolma3_mix-6T",
+   "en",
+   "gated-deltanet",
+   "hybrid",
+   "license:apache-2.0",
+   "olmicro",
+   "olmo",
+   "region:us",
+   "safetensors",
+   "text-generation",
+   "transformers"
+  ]
+ },
+ "analyzed_at": "2026-12-10T10:21:59+00:00",
+ "config_file": "config.json",
+ "facts": {
+  "architecture_class": {
+   "value": "OlmicroForCausalLM",
+   "evidence": "config:architectures"
+  },
+  "model_type": {
+   "value": "olmicro",
+   "evidence": "config:model_type"
+  },
+  "num_layers": {
+   "value": 10,
+   "evidence": "config:num_hidden_layers"
+  },
+  "hidden_size": {
+   "value": 640,
+   "evidence": "config:hidden_size"
+  },
+  "linear_num_key_heads": {
+   "value": 8,
+   "evidence": "config:linear_num_key_heads"
+  },
+  "linear_num_value_heads": {
+   "value": 8,
+   "evidence": "config:linear_num_value_heads"
+  },
+  "linear_key_head_dim": {
+   "value": 128,
+   "evidence": "config:linear_key_head_dim"
+  },
+  "linear_value_head_dim": {
+   "value": 256,
+   "evidence": "config:linear_value_head_dim"
+  },
+  "linear_conv_kernel": {
+   "value": 4,
+   "evidence": "config:linear_conv_kernel_dim"
+  },
+  "vocab_size": {
+   "value": 100352,
+   "evidence": "config:vocab_size"
+  },
+  "context_length": {
+   "value": 65536,
+   "evidence": "config:max_position_embeddings"
+  },
+  "tied_embeddings": {
+   "value": false,
+   "evidence": "config:tie_word_embeddings"
+  },
+  "layer_types": {
+   "value": [
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "full_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "full_attention"
+   ],
+   "evidence": "config:layer_types"
+  },
+  "layer_index_base_in_config": {
+   "value": 0,
+   "evidence": "config:layer_types (inferred from index range)"
+  },
+  "layer_type_counts": {
+   "value": {
+    "linear_attention": 8,
+    "full_attention": 2
+   },
+   "evidence": "config:layer_types"
+  },
+  "num_attention_heads": {
+   "value": 8,
+   "evidence": "config:num_attention_heads"
+  },
+  "num_kv_heads": {
+   "value": 8,
+   "evidence": "config:num_key_value_heads"
+  },
+  "head_dim": {
+   "value": 128,
+   "evidence": "config:head_dim"
+  },
+  "attention_type": {
+   "value": "MHA",
+   "evidence": "derived:num_key_value_heads(8) vs num_attention_heads(8)"
+  },
+  "decoder_type": {
+   "value": "Hybrid (dense)",
+   "evidence": "config:layer_types"
+  },
+  "ffn_intermediate": {
+   "value": 5120,
+   "evidence": "config:intermediate_size"
+  },
+  "activation": {
+   "value": "silu",
+   "evidence": "config:hidden_act"
+  },
+  "rope": {
+   "value": {
+    "rope_theta": null
+   },
+   "evidence": "config:rope_parameters"
+  }
+ },
+ "config_coverage": {
+  "consumed": [
+   "architectures",
+   "head_dim",
+   "hidden_act",
+   "hidden_size",
+   "intermediate_size",
+   "layer_types",
+   "linear_conv_kernel_dim",
+   "linear_key_head_dim",
+   "linear_num_key_heads",
+   "linear_num_value_heads",
+   "linear_value_head_dim",
+   "max_position_embeddings",
+   "model_type",
+   "num_attention_heads",
+   "num_hidden_layers",
+   "num_key_value_heads",
+   "rope_parameters.rope_theta",
+   "tie_word_embeddings",
+   "vocab_size"
+  ],
+  "unconsumed": [
+   "attention_bias",
+   "attention_dropout",
+   "auto_map.AutoConfig",
+   "auto_map.AutoModel",
+   "auto_map.AutoModelForCausalLM",
+   "bos_token_id",
+   "embed_scale",
+   "embedding_norm_eps",
+   "eos_token_id",
+   "initializer_range",
+   "linear_a_log_max",
+   "linear_a_log_min",
+   "linear_allow_neg_eigval",
+   "linear_dt_init_floor",
+   "linear_dt_max",
+   "linear_dt_min",
+   "pad_token_id",
+   "rms_norm_eps",
+   "transformers_version",
+   "use_attention_gate",
+   "use_cache",
+   "use_head_qk_norm"
+  ]
+ },
+ "source_files": [
+  "README.md",
+  "config.json",
+  "configuration_olmicro.py",
+  "model.safetensors",
+  "modeling_olmicro.py"
+ ],
+ "params": {
+  "counted_from_weights": {
+   "total": 275493760,
+   "text_total": 275493760,
+   "mtp_params": 0,
+   "headline_total": 275493760,
+   "by_component": {
+    "dense_ffn": 98304000,
+    "embedding": 64225280,
+    "lm_head": 64225280,
+    "other": 42156160,
+    "attention_or_linear_mixer": 6554112,
+    "norms": 28928
+   },
+   "routed_expert_params": 0,
+   "moe_layers": 0,
+   "experts_per_moe_layer": [],
+   "layer_indices_in_weights": [
+    0,
+    9
+   ],
+   "tensor_count": 192,
+   "skipped_scale_tensors": 0,
+   "skipped_buffer_tensors": 0
+  },
+  "active": null
+ },
+ "cache": {
+  "grows_per_token_bytes": 8192,
+  "grows_per_token_bytes_low": 8192,
+  "constant_bytes": 0,
+  "constant_bytes_low": 0,
+  "naive_mha_per_token_bytes": 40960,
+  "reduction_vs_naive_mha": 5.0,
+  "memory_at_context": {
+   "8192": {
+    "bytes": 67108864,
+    "gib": 0.062
+   },
+   "32768": {
+    "bytes": 268435456,
+    "gib": 0.25
+   }
+  },
+  "breakdown": [
+   {
+    "layer_type": "full_attention",
+    "layers": 2,
+    "grows_per_token_bytes": 8192,
+    "constant_bytes": 0,
+    "formula": "2 x 8 KV heads x 128 head_dim x 2 B x 2 layers"
+   },
+   {
+    "layer_type": "linear_attention",
+    "layers": 8,
+    "grows_per_token_bytes": null,
+    "constant_bytes": null,
+    "formula": "unknown layer type: not counted"
+   }
+  ],
+  "assumptions": [
+   "cache values stored in bf16 (2 bytes) unless noted",
+   "layer type 'linear_attention' has no memory rule yet; sent to review"
+  ]
+ },
+ "code_scan": {
+  "files": [
+   "configuration_olmicro.py",
+   "modeling_olmicro.py"
+  ],
+  "classes": [
+   {
+    "name": "OlmicroConfig",
+    "file": "configuration_olmicro.py",
+    "line": 34,
+    "doc": "embed_scale (`float`, *optional*):"
+   },
+   {
+    "name": "OlmicroRMSNorm",
+    "file": "modeling_olmicro.py",
+    "line": 59,
+    "doc": ""
+   },
+   {
+    "name": "OlmicroRMSNormGated",
+    "file": "modeling_olmicro.py",
+    "line": 79,
+    "doc": ""
+   },
+   {
+    "name": "OlmicroMLP",
+    "file": "modeling_olmicro.py",
+    "line": 97,
+    "doc": ""
+   },
+   {
+    "name": "OlmicroDynamicCache",
+    "file": "modeling_olmicro.py",
+    "line": 113,
+    "doc": "Cache for hybrid model supporting both attention KV cache and linear attention state."
+   },
+   {
+    "name": "OlmicroShortConvolution",
+    "file": "modeling_olmicro.py",
+    "line": 221,
+    "doc": "",
+    "builds": []
+   },
+   {
+    "name": "OlmicroGatedDeltaNet",
+    "file": "modeling_olmicro.py",
+    "line": 429,
+    "doc": "GatedDeltaNet linear attention for OLMo Hybrid.",
+    "builds": [
+     "q_proj=Linear",
+     "k_proj=Linear",
+     "v_proj=Linear",
+     "a_proj=Linear",
+     "b_proj=Linear",
+     "g_proj=Linear",
+     "o_proj=Linear",
+     "q_conv1d=Conv1dClass",
+     "k_conv1d=Conv1dClass",
+     "v_conv1d=Conv1dClass"
+    ]
+   },
+   {
+    "name": "OlmicroAttention",
+    "file": "modeling_olmicro.py",
+    "line": 686,
+    "doc": "Full attention for Olmicro with:",
+    "builds": [
+     "q_proj=Linear",
+     "k_proj=Linear",
+     "v_proj=Linear",
+     "o_proj=Linear",
+     "q_norm=OlmicroRMSNorm",
+     "k_norm=OlmicroRMSNorm",
+     "q_norm=OlmicroRMSNorm",
+     "k_norm=OlmicroRMSNorm",
+     "attn_gate=Linear"
+    ]
+   },
+   {
+    "name": "OlmicroAttentionDecoderLayer",
+    "file": "modeling_olmicro.py",
+    "line": 788,
+    "doc": "Full attention decoder layer with peri-norm (pre+post norm on both sub-blocks).",
+    "builds": [
+     "post_attention_layernorm=OlmicroRMSNorm",
+     "post_feedforward_layernorm=OlmicroRMSNorm",
+     "input_layernorm=OlmicroRMSNorm",
+     "ffn_layernorm=OlmicroRMSNorm"
+    ]
+   },
+   {
+    "name": "OlmicroLinearAttentionDecoderLayer",
+    "file": "modeling_olmicro.py",
+    "line": 846,
+    "doc": "Linear attention (GatedDeltaNet) decoder layer with peri-norm.",
+    "builds": [
+     "input_layernorm=OlmicroRMSNorm",
+     "post_attention_layernorm=OlmicroRMSNorm",
+     "ffn_layernorm=OlmicroRMSNorm",
+     "post_feedforward_layernorm=OlmicroRMSNorm"
+    ]
+   },
+   {
+    "name": "OlmicroPreTrainedModel",
+    "file": "modeling_olmicro.py",
+    "line": 900,
+    "doc": ""
+   },
+   {
+    "name": "OlmicroModel",
+    "file": "modeling_olmicro.py",
+    "line": 944,
+    "doc": ""
+   },
+   {
+    "name": "OlmicroForCausalLM",
+    "file": "modeling_olmicro.py",
+    "line": 1042,
+    "doc": ""
+   }
+  ],
+  "facts": {
+   "qk_norm": {
+    "value": true,
+    "evidence": "code:modeling_olmicro.py#L722"
+   },
+   "normalization_type": {
+    "value": "RMSNorm",
+    "evidence": "code:modeling_olmicro.py#L72"
+   },
+   "normalization_modules": {
+    "value": [
+     {
+      "kind": "RMSNorm",
+      "scope": "decoder",
+      "module": "OlmicroAttentionDecoderLayer.ffn_layernorm",
+      "implementation": "OlmicroRMSNorm",
+      "formula_line": 72,
+      "call_line": 810
+     },
+     {
+      "kind": "RMSNorm",
+      "scope": "decoder",
+      "module": "OlmicroAttentionDecoderLayer.input_layernorm",
+      "implementation": "OlmicroRMSNorm",
+      "formula_line": 72,
+      "call_line": 808
+     },
+     {
+      "kind": "RMSNorm",
+      "scope": "decoder",
+      "module": "OlmicroAttentionDecoderLayer.post_attention_layernorm",
+      "implementation": "OlmicroRMSNorm",
+      "formula_line": 72,
+      "call_line": 804
+     },
+     {
+      "kind": "RMSNorm",
+      "scope": "decoder",
+      "module": "OlmicroAttentionDecoderLayer.post_feedforward_layernorm",
+      "implementation": "OlmicroRMSNorm",
+      "formula_line": 72,
+      "call_line": 805
+     },
+     {
+      "kind": "RMSNorm",
+      "scope": "decoder",
+      "module": "OlmicroLinearAttentionDecoderLayer.ffn_layernorm",
+      "implementation": "OlmicroRMSNorm",
+      "formula_line": 72,
+      "call_line": 865
+     },
+     {
+      "kind": "RMSNorm",
+      "scope": "decoder",
+      "module": "OlmicroLinearAttentionDecoderLayer.input_layernorm",
+      "implementation": "OlmicroRMSNorm",
+      "formula_line": 72,
+      "call_line": 861
+     },
+     {
+      "kind": "RMSNorm",
+      "scope": "decoder",
+      "module": "OlmicroLinearAttentionDecoderLayer.post_attention_layernorm",
+      "implementation": "OlmicroRMSNorm",
+      "formula_line": 72,
+      "call_line": 862
+     },
+     {
+      "kind": "RMSNorm",
+      "scope": "decoder",
+      "module": "OlmicroLinearAttentionDecoderLayer.post_feedforward_layernorm",
+      "implementation": "OlmicroRMSNorm",
+      "formula_line": 72,
+      "call_line": 866
+     }
+    ],
+    "evidence": "code:modeling_olmicro.py#L72"
+   },
+   "modeling_code_in_repo": {
+    "value": true,
+    "evidence": "repo file list"
+   }
+  }
+ },
+ "card_claims": {},
+ "checks": [
+  {
+   "field": "num_layers",
+   "value": 10,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 10,
+     "evidence": "config:num_hidden_layers"
+    },
+    {
+     "value": 10,
+     "evidence": "weights:highest layer index + 1"
+    }
+   ]
+  },
+  {
+   "field": "hidden_size",
+   "value": 640,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 640,
+     "evidence": "config:hidden_size"
+    },
+    {
+     "value": 640,
+     "evidence": "weights:embed_tokens columns"
+    }
+   ]
+  },
+  {
+   "field": "vocab_size",
+   "value": 100352,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 100352,
+     "evidence": "config:vocab_size"
+    },
+    {
+     "value": 100352,
+     "evidence": "weights:embed_tokens rows"
+    }
+   ]
+  },
+  {
+   "field": "context_length",
+   "value": 65536,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 65536,
+     "evidence": "config:max_position_embeddings"
+    }
+   ]
+  },
+  {
+   "field": "num_attention_heads",
+   "value": 8,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 8,
+     "evidence": "config:num_attention_heads"
+    }
+   ]
+  },
+  {
+   "field": "num_kv_heads",
+   "value": 8,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 8,
+     "evidence": "config:num_key_value_heads"
+    }
+   ]
+  },
+  {
+   "field": "head_dim",
+   "value": 128,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 128,
+     "evidence": "config:head_dim"
+    }
+   ]
+  },
+  {
+   "field": "attention_type",
+   "value": "MHA",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "MHA",
+     "evidence": "derived:num_key_value_heads(8) vs num_attention_heads(8)"
+    }
+   ]
+  },
+  {
+   "field": "ffn_gated",
+   "value": true,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": true,
+     "evidence": "weights:FFN gate/up/down tensor layout"
+    }
+   ]
+  },
+  {
+   "field": "tied_embeddings",
+   "value": false,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": false,
+     "evidence": "config:tie_word_embeddings"
+    },
+    {
+     "value": false,
+     "evidence": "weights:separate lm_head tensor present or absent"
+    }
+   ]
+  },
+  {
+   "field": "sandwich_norm",
+   "value": true,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": true,
+     "evidence": "weights:post-mixer/post-FFN norm tensors"
+    }
+   ]
+  },
+  {
+   "field": "ffn_intermediate",
+   "value": 5120,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 5120,
+     "evidence": "config:intermediate_size"
+    },
+    {
+     "value": 5120,
+     "evidence": "weights:feed_forward.w1 rows"
+    }
+   ]
+  },
+  {
+   "field": "layer_type_counts",
+   "value": {
+    "linear_attention": 8,
+    "full_attention": 2
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "linear_attention": 8,
+      "full_attention": 2
+     },
+     "evidence": "config:layer_types"
+    }
+   ]
+  },
+  {
+   "field": "layer_pattern_per_layer",
+   "value": [
+    "linear_delta",
+    "linear_delta",
+    "linear_delta",
+    "linear_delta",
+    "attention",
+    "linear_delta",
+    "linear_delta",
+    "linear_delta",
+    "linear_delta",
+    "attention"
+   ],
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": [
+      "linear_delta",
+      "linear_delta",
+      "linear_delta",
+      "linear_delta",
+      "attention",
+      "linear_delta",
+      "linear_delta",
+      "linear_delta",
+      "linear_delta",
+      "attention"
+     ],
+     "evidence": "config:layer_types (mapped to weight-level kinds)"
+    },
+    {
+     "value": [
+      "linear_delta",
+      "linear_delta",
+      "linear_delta",
+      "linear_delta",
+      "attention",
+      "linear_delta",
+      "linear_delta",
+      "linear_delta",
+      "linear_delta",
+      "attention"
+     ],
+     "evidence": "weights:tensor names per layer"
+    }
+   ]
+  },
+  {
+   "field": "layer_index_base_in_config",
+   "value": 0,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 0,
+     "evidence": "config:layer_types (inferred from index range)"
+    }
+   ]
+  },
+  {
+   "field": "qk_norm",
+   "value": true,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": true,
+     "evidence": "code:modeling_olmicro.py#L722"
+    },
+    {
+     "value": true,
+     "evidence": "weights:q_norm/k_norm tensors"
+    }
+   ]
+  },
+  {
+   "field": "params_total",
+   "value": 275493760,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 275493760,
+     "evidence": "weights:sum of tensor shapes, MTP modules reported separately"
+    }
+   ]
+  },
+  {
+   "field": "model_type",
+   "value": "olmicro",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "olmicro",
+     "evidence": "config:model_type"
+    }
+   ]
+  },
+  {
+   "field": "linear_num_key_heads",
+   "value": 8,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 8,
+     "evidence": "config:linear_num_key_heads"
+    }
+   ]
+  },
+  {
+   "field": "linear_num_value_heads",
+   "value": 8,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 8,
+     "evidence": "config:linear_num_value_heads"
+    }
+   ]
+  },
+  {
+   "field": "linear_key_head_dim",
+   "value": 128,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 128,
+     "evidence": "config:linear_key_head_dim"
+    }
+   ]
+  },
+  {
+   "field": "linear_value_head_dim",
+   "value": 256,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 256,
+     "evidence": "config:linear_value_head_dim"
+    }
+   ]
+  },
+  {
+   "field": "linear_conv_kernel",
+   "value": 4,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 4,
+     "evidence": "config:linear_conv_kernel_dim"
+    }
+   ]
+  },
+  {
+   "field": "layer_types",
+   "value": [
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "full_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "linear_attention",
+    "full_attention"
+   ],
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": [
+      "linear_attention",
+      "linear_attention",
+      "linear_attention",
+      "linear_attention",
+      "full_attention",
+      "linear_attention",
+      "linear_attention",
+      "linear_attention",
+      "linear_attention",
+      "full_attention"
+     ],
+     "evidence": "config:layer_types"
+    }
+   ]
+  },
+  {
+   "field": "decoder_type",
+   "value": "Hybrid (dense)",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "Hybrid (dense)",
+     "evidence": "config:layer_types"
+    }
+   ]
+  },
+  {
+   "field": "rope",
+   "value": {
+    "rope_theta": null
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "rope_theta": null
+     },
+     "evidence": "config:rope_parameters"
+    }
+   ]
+  },
+  {
+   "field": "activation",
+   "value": "silu",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "silu",
+     "evidence": "config:hidden_act"
+    }
+   ]
+  },
+  {
+   "field": "normalization_type",
+   "value": "RMSNorm",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "RMSNorm",
+     "evidence": "code:modeling_olmicro.py#L72"
+    }
+   ]
+  },
+  {
+   "field": "normalization_modules",
+   "value": [
+    {
+     "kind": "RMSNorm",
+     "scope": "decoder",
+     "module": "OlmicroAttentionDecoderLayer.ffn_layernorm",
+     "implementation": "OlmicroRMSNorm",
+     "formula_line": 72,
+     "call_line": 810
+    },
+    {
+     "kind": "RMSNorm",
+     "scope": "decoder",
+     "module": "OlmicroAttentionDecoderLayer.input_layernorm",
+     "implementation": "OlmicroRMSNorm",
+     "formula_line": 72,
+     "call_line": 808
+    },
+    {
+     "kind": "RMSNorm",
+     "scope": "decoder",
+     "module": "OlmicroAttentionDecoderLayer.post_attention_layernorm",
+     "implementation": "OlmicroRMSNorm",
+     "formula_line": 72,
+     "call_line": 804
+    },
+    {
+     "kind": "RMSNorm",
+     "scope": "decoder",
+     "module": "OlmicroAttentionDecoderLayer.post_feedforward_layernorm",
+     "implementation": "OlmicroRMSNorm",
+     "formula_line": 72,
+     "call_line": 805
+    },
+    {
+     "kind": "RMSNorm",
+     "scope": "decoder",
+     "module": "OlmicroLinearAttentionDecoderLayer.ffn_layernorm",
+     "implementation": "OlmicroRMSNorm",
+     "formula_line": 72,
+     "call_line": 865
+    },
+    {
+     "kind": "RMSNorm",
+     "scope": "decoder",
+     "module": "OlmicroLinearAttentionDecoderLayer.input_layernorm",
+     "implementation": "OlmicroRMSNorm",
+     "formula_line": 72,
+     "call_line": 861
+    },
+    {
+     "kind": "RMSNorm",
+     "scope": "decoder",
+     "module": "OlmicroLinearAttentionDecoderLayer.post_attention_layernorm",
+     "implementation": "OlmicroRMSNorm",
+     "formula_line": 72,
+     "call_line": 862
+    },
+    {
+     "kind": "RMSNorm",
+     "scope": "decoder",
+     "module": "OlmicroLinearAttentionDecoderLayer.post_feedforward_layernorm",
+     "implementation": "OlmicroRMSNorm",
+     "formula_line": 72,
+     "call_line": 866
+    }
+   ],
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": [
+      {
+       "kind": "RMSNorm",
+       "scope": "decoder",
+       "module": "OlmicroAttentionDecoderLayer.ffn_layernorm",
+       "implementation": "OlmicroRMSNorm",
+       "formula_line": 72,
+       "call_line": 810
+      },
+      {
+       "kind": "RMSNorm",
+       "scope": "decoder",
+       "module": "OlmicroAttentionDecoderLayer.input_layernorm",
+       "implementation": "OlmicroRMSNorm",
+       "formula_line": 72,
+       "call_line": 808
+      },
+      {
+       "kind": "RMSNorm",
+       "scope": "decoder",
+       "module": "OlmicroAttentionDecoderLayer.post_attention_layernorm",
+       "implementation": "OlmicroRMSNorm",
+       "formula_line": 72,
+       "call_line": 804
+      },
+      {
+       "kind": "RMSNorm",
+       "scope": "decoder",
+       "module": "OlmicroAttentionDecoderLayer.post_feedforward_layernorm",
+       "implementation": "OlmicroRMSNorm",
+       "formula_line": 72,
+       "call_line": 805
+      },
+      {
+       "kind": "RMSNorm",
+       "scope": "decoder",
+       "module": "OlmicroLinearAttentionDecoderLayer.ffn_layernorm",
+       "implementation": "OlmicroRMSNorm",
+       "formula_line": 72,
+       "call_line": 865
+      },
+      {
+       "kind": "RMSNorm",
+       "scope": "decoder",
+       "module": "OlmicroLinearAttentionDecoderLayer.input_layernorm",
+       "implementation": "OlmicroRMSNorm",
+       "formula_line": 72,
+       "call_line": 861
+      },
+      {
+       "kind": "RMSNorm",
+       "scope": "decoder",
+       "module": "OlmicroLinearAttentionDecoderLayer.post_attention_layernorm",
+       "implementation": "OlmicroRMSNorm",
+       "formula_line": 72,
+       "call_line": 862
+      },
+      {
+       "kind": "RMSNorm",
+       "scope": "decoder",
+       "module": "OlmicroLinearAttentionDecoderLayer.post_feedforward_layernorm",
+       "implementation": "OlmicroRMSNorm",
+       "formula_line": 72,
+       "call_line": 866
+      }
+     ],
+     "evidence": "code:modeling_olmicro.py#L72"
+    }
+   ]
+  },
+  {
+   "field": "parameter_components",
+   "value": {
+    "dense_ffn": 98304000,
+    "embedding": 64225280,
+    "lm_head": 64225280,
+    "other": 42156160,
+    "attention_or_linear_mixer": 6554112,
+    "norms": 28928
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "dense_ffn": 98304000,
+      "embedding": 64225280,
+      "lm_head": 64225280,
+      "other": 42156160,
+      "attention_or_linear_mixer": 6554112,
+      "norms": 28928
+     },
+     "evidence": "weights:parameter totals by tensor group"
+    }
+   ]
+  },
+  {
+   "field": "weight_header_summary",
+   "value": {
+    "tensor_count": 192,
+    "skipped_scale_tensors": 0,
+    "skipped_buffer_tensors": 0
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "tensor_count": 192,
+      "skipped_scale_tensors": 0,
+      "skipped_buffer_tensors": 0
+     },
+     "evidence": "weights:tensor header inventory"
+    }
+   ]
+  },
+  {
+   "field": "block_shapes",
+   "value": {
+    "mixers": {
+     "linear_attention": {
+      "layers": 8,
+      "tensors": {
+       "ffn_layernorm.weight": [
+        640
+       ],
+       "input_layernorm.weight": [
+        640
+       ],
+       "linear_attn.A_log": [
+        8
+       ],
+       "linear_attn.a_proj.weight": [
+        8,
+        640
+       ],
+       "linear_attn.b_proj.weight": [
+        8,
+        640
+       ],
+       "linear_attn.dt_bias": [
+        8
+       ],
+       "linear_attn.g_proj.weight": [
+        2048,
+        640
+       ],
+       "linear_attn.k_conv1d.weight": [
+        1024,
+        1,
+        4
+       ],
+       "linear_attn.k_proj.weight": [
+        1024,
+        640
+       ],
+       "linear_attn.o_norm.weight": [
+        256
+       ],
+       "linear_attn.o_proj.weight": [
+        640,
+        2048
+       ],
+       "linear_attn.q_conv1d.weight": [
+        1024,
+        1,
+        4
+       ],
+       "linear_attn.q_proj.weight": [
+        1024,
+        640
+       ],
+       "linear_attn.v_conv1d.weight": [
+        2048,
+        1,
+        4
+       ],
+       "linear_attn.v_proj.weight": [
+        2048,
+        640
+       ],
+       "post_attention_layernorm.weight": [
+        640
+       ],
+       "post_feedforward_layernorm.weight": [
+        640
+       ]
+      }
+     },
+     "full_attention": {
+      "layers": 2,
+      "tensors": {
+       "ffn_layernorm.weight": [
+        640
+       ],
+       "input_layernorm.weight": [
+        640
+       ],
+       "post_attention_layernorm.weight": [
+        640
+       ],
+       "post_feedforward_layernorm.weight": [
+        640
+       ],
+       "self_attn.attn_gate.weight": [
+        1024,
+        640
+       ],
+       "self_attn.k_norm.weight": [
+        128
+       ],
+       "self_attn.k_proj.weight": [
+        1024,
+        640
+       ],
+       "self_attn.o_proj.weight": [
+        640,
+        1024
+       ],
+       "self_attn.q_norm.weight": [
+        128
+       ],
+       "self_attn.q_proj.weight": [
+        1024,
+        640
+       ],
+       "self_attn.v_proj.weight": [
+        1024,
+        640
+       ]
+      }
+     }
+    },
+    "ffns": [
+     {
+      "layer_ranges": [
+       [
+        0,
+        9
+       ]
+      ],
+      "tensors": {
+       "mlp.down_proj.weight": [
+        640,
+        5120
+       ],
+       "mlp.gate_proj.weight": [
+        5120,
+        640
+       ],
+       "mlp.up_proj.weight": [
+        5120,
+        640
+       ]
+      }
+     }
+    ],
+    "globals": {
+     "embed_norm.weight": [
+      640
+     ],
+     "embed_tokens.weight": [
+      100352,
+      640
+     ],
+     "lm_head.weight": [
+      100352,
+      640
+     ],
+     "norm.weight": [
+      640
+     ]
+    }
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "mixers": {
+       "linear_attention": {
+        "layers": 8,
+        "tensors": {
+         "ffn_layernorm.weight": [
+          640
+         ],
+         "input_layernorm.weight": [
+          640
+         ],
+         "linear_attn.A_log": [
+          8
+         ],
+         "linear_attn.a_proj.weight": [
+          8,
+          640
+         ],
+         "linear_attn.b_proj.weight": [
+          8,
+          640
+         ],
+         "linear_attn.dt_bias": [
+          8
+         ],
+         "linear_attn.g_proj.weight": [
+          2048,
+          640
+         ],
+         "linear_attn.k_conv1d.weight": [
+          1024,
+          1,
+          4
+         ],
+         "linear_attn.k_proj.weight": [
+          1024,
+          640
+         ],
+         "linear_attn.o_norm.weight": [
+          256
+         ],
+         "linear_attn.o_proj.weight": [
+          640,
+          2048
+         ],
+         "linear_attn.q_conv1d.weight": [
+          1024,
+          1,
+          4
+         ],
+         "linear_attn.q_proj.weight": [
+          1024,
+          640
+         ],
+         "linear_attn.v_conv1d.weight": [
+          2048,
+          1,
+          4
+         ],
+         "linear_attn.v_proj.weight": [
+          2048,
+          640
+         ],
+         "post_attention_layernorm.weight": [
+          640
+         ],
+         "post_feedforward_layernorm.weight": [
+          640
+         ]
+        }
+       },
+       "full_attention": {
+        "layers": 2,
+        "tensors": {
+         "ffn_layernorm.weight": [
+          640
+         ],
+         "input_layernorm.weight": [
+          640
+         ],
+         "post_attention_layernorm.weight": [
+          640
+         ],
+         "post_feedforward_layernorm.weight": [
+          640
+         ],
+         "self_attn.attn_gate.weight": [
+          1024,
+          640
+         ],
+         "self_attn.k_norm.weight": [
+          128
+         ],
+         "self_attn.k_proj.weight": [
+          1024,
+          640
+         ],
+         "self_attn.o_proj.weight": [
+          640,
+          1024
+         ],
+         "self_attn.q_norm.weight": [
+          128
+         ],
+         "self_attn.q_proj.weight": [
+          1024,
+          640
+         ],
+         "self_attn.v_proj.weight": [
+          1024,
+          640
+         ]
+        }
+       }
+      },
+      "ffns": [
+       {
+        "layer_ranges": [
+         [
+          0,
+          9
+         ]
+        ],
+        "tensors": {
+         "mlp.down_proj.weight": [
+          640,
+          5120
+         ],
+         "mlp.gate_proj.weight": [
+          5120,
+          640
+         ],
+         "mlp.up_proj.weight": [
+          5120,
+          640
+         ]
+        }
+       }
+      ],
+      "globals": {
+       "embed_norm.weight": [
+        640
+       ],
+       "embed_tokens.weight": [
+        100352,
+        640
+       ],
+       "lm_head.weight": [
+        100352,
+        640
+       ],
+       "norm.weight": [
+        640
+       ]
+      }
+     },
+     "evidence": "weights:per-layer tensor shapes, identical within each config layer type"
+    }
+   ]
+  }
+ ],
+ "published": {
+  "num_layers": 10,
+  "hidden_size": 640,
+  "vocab_size": 100352,
+  "context_length": 65536,
+  "num_attention_heads": 8,
+  "num_kv_heads": 8,
+  "head_dim": 128,
+  "attention_type": "MHA",
+  "ffn_gated": true,
+  "tied_embeddings": false,
+  "sandwich_norm": true,
+  "ffn_intermediate": 5120,
+  "layer_type_counts": {
+   "linear_attention": 8,
+   "full_attention": 2
+  },
+  "layer_pattern_per_layer": [
+   "linear_delta",
+   "linear_delta",
+   "linear_delta",
+   "linear_delta",
+   "attention",
+   "linear_delta",
+   "linear_delta",
+   "linear_delta",
+   "linear_delta",
+   "attention"
+  ],
+  "layer_index_base_in_config": 0,
+  "qk_norm": true,
+  "params_total": 275493760,
+  "model_type": "olmicro",
+  "linear_num_key_heads": 8,
+  "linear_num_value_heads": 8,
+  "linear_key_head_dim": 128,
+  "linear_value_head_dim": 256,
+  "linear_conv_kernel": 4,
+  "layer_types": [
+   "linear_attention",
+   "linear_attention",
+   "linear_attention",
+   "linear_attention",
+   "full_attention",
+   "linear_attention",
+   "linear_attention",
+   "linear_attention",
+   "linear_attention",
+   "full_attention"
+  ],
+  "decoder_type": "Hybrid (dense)",
+  "rope": {
+   "rope_theta": null
+  },
+  "activation": "silu",
+  "normalization_type": "RMSNorm",
+  "normalization_modules": [
+   {
+    "kind": "RMSNorm",
+    "scope": "decoder",
+    "module": "OlmicroAttentionDecoderLayer.ffn_layernorm",
+    "implementation": "OlmicroRMSNorm",
+    "formula_line": 72,
+    "call_line": 810
+   },
+   {
+    "kind": "RMSNorm",
+    "scope": "decoder",
+    "module": "OlmicroAttentionDecoderLayer.input_layernorm",
+    "implementation": "OlmicroRMSNorm",
+    "formula_line": 72,
+    "call_line": 808
+   },
+   {
+    "kind": "RMSNorm",
+    "scope": "decoder",
+    "module": "OlmicroAttentionDecoderLayer.post_attention_layernorm",
+    "implementation": "OlmicroRMSNorm",
+    "formula_line": 72,
+    "call_line": 804
+   },
+   {
+    "kind": "RMSNorm",
+    "scope": "decoder",
+    "module": "OlmicroAttentionDecoderLayer.post_feedforward_layernorm",
+    "implementation": "OlmicroRMSNorm",
+    "formula_line": 72,
+    "call_line": 805
+   },
+   {
+    "kind": "RMSNorm",
+    "scope": "decoder",
+    "module": "OlmicroLinearAttentionDecoderLayer.ffn_layernorm",
+    "implementation": "OlmicroRMSNorm",
+    "formula_line": 72,
+    "call_line": 865
+   },
+   {
+    "kind": "RMSNorm",
+    "scope": "decoder",
+    "module": "OlmicroLinearAttentionDecoderLayer.input_layernorm",
+    "implementation": "OlmicroRMSNorm",
+    "formula_line": 72,
+    "call_line": 861
+   },
+   {
+    "kind": "RMSNorm",
+    "scope": "decoder",
+    "module": "OlmicroLinearAttentionDecoderLayer.post_attention_layernorm",
+    "implementation": "OlmicroRMSNorm",
+    "formula_line": 72,
+    "call_line": 862
+   },
+   {
+    "kind": "RMSNorm",
+    "scope": "decoder",
+    "module": "OlmicroLinearAttentionDecoderLayer.post_feedforward_layernorm",
+    "implementation": "OlmicroRMSNorm",
+    "formula_line": 72,
+    "call_line": 866
+   }
+  ],
+  "parameter_components": {
+   "dense_ffn": 98304000,
+   "embedding": 64225280,
+   "lm_head": 64225280,
+   "other": 42156160,
+   "attention_or_linear_mixer": 6554112,
+   "norms": 28928
+  },
+  "weight_header_summary": {
+   "tensor_count": 192,
+   "skipped_scale_tensors": 0,
+   "skipped_buffer_tensors": 0
+  },
+  "block_shapes": {
+   "mixers": {
+    "linear_attention": {
+     "layers": 8,
+     "tensors": {
+      "ffn_layernorm.weight": [
+       640
+      ],
+      "input_layernorm.weight": [
+       640
+      ],
+      "linear_attn.A_log": [
+       8
+      ],
+      "linear_attn.a_proj.weight": [
+       8,
+       640
+      ],
+      "linear_attn.b_proj.weight": [
+       8,
+       640
+      ],
+      "linear_attn.dt_bias": [
+       8
+      ],
+      "linear_attn.g_proj.weight": [
+       2048,
+       640
+      ],
+      "linear_attn.k_conv1d.weight": [
+       1024,
+       1,
+       4
+      ],
+      "linear_attn.k_proj.weight": [
+       1024,
+       640
+      ],
+      "linear_attn.o_norm.weight": [
+       256
+      ],
+      "linear_attn.o_proj.weight": [
+       640,
+       2048
+      ],
+      "linear_attn.q_conv1d.weight": [
+       1024,
+       1,
+       4
+      ],
+      "linear_attn.q_proj.weight": [
+       1024,
+       640
+      ],
+      "linear_attn.v_conv1d.weight": [
+       2048,
+       1,
+       4
+      ],
+      "linear_attn.v_proj.weight": [
+       2048,
+       640
+      ],
+      "post_attention_layernorm.weight": [
+       640
+      ],
+      "post_feedforward_layernorm.weight": [
+       640
+      ]
+     }
+    },
+    "full_attention": {
+     "layers": 2,
+     "tensors": {
+      "ffn_layernorm.weight": [
+       640
+      ],
+      "input_layernorm.weight": [
+       640
+      ],
+      "post_attention_layernorm.weight": [
+       640
+      ],
+      "post_feedforward_layernorm.weight": [
+       640
+      ],
+      "self_attn.attn_gate.weight": [
+       1024,
+       640
+      ],
+      "self_attn.k_norm.weight": [
+       128
+      ],
+      "self_attn.k_proj.weight": [
+       1024,
+       640
+      ],
+      "self_attn.o_proj.weight": [
+       640,
+       1024
+      ],
+      "self_attn.q_norm.weight": [
+       128
+      ],
+      "self_attn.q_proj.weight": [
+       1024,
+       640
+      ],
+      "self_attn.v_proj.weight": [
+       1024,
+       640
+      ]
+     }
+    }
+   },
+   "ffns": [
+    {
+     "layer_ranges": [
+      [
+       0,
+       9
+      ]
+     ],
+     "tensors": {
+      "mlp.down_proj.weight": [
+       640,
+       5120
+      ],
+      "mlp.gate_proj.weight": [
+       5120,
+       640
+      ],
+      "mlp.up_proj.weight": [
+       5120,
+       640
+      ]
+     }
+    }
+   ],
+   "globals": {
+    "embed_norm.weight": [
+     640
+    ],
+    "embed_tokens.weight": [
+     100352,
+     640
+    ],
+    "lm_head.weight": [
+     100352,
+     640
+    ],
+    "norm.weight": [
+     640
+    ]
+   }
+  }
+ },
+ "review_queue": [],
+ "unchecked_notes": [
+  "Config keys not consumed by the extractor (including metadata/defaults): attention_bias, attention_dropout, auto_map.AutoConfig, auto_map.AutoModel, auto_map.AutoModelForCausalLM, bos_token_id, embed_scale, embedding_norm_eps, eos_token_id, initializer_range, linear_a_log_max, linear_a_log_min, linear_allow_neg_eigval, linear_dt_init_floor, linear_dt_max, linear_dt_min, pad_token_id, rms_norm_eps, transformers_version, use_attention_gate, use_cache, use_head_qk_norm"
+ ],
+ "weight_layer_kinds": [
+  "linear_delta",
+  "linear_delta",
+  "linear_delta",
+  "linear_delta",
+  "attention",
+  "linear_delta",
+  "linear_delta",
+  "linear_delta",
+  "linear_delta",
+  "attention"
+ ]
+}

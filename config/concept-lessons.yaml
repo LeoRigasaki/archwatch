@@ -755,12 +755,15 @@ mtp:
     t: A sequence position.
     module: An extra prediction block, not another decoder layer.
   example:
-    setup: Take a 10-layer decoder with one MTP module of 5 parameter units.
+    model: MiniMaxAI/MiniMax-M3
+    compute: mtp
+    setup: '{model} sets {configured} MTP module in its config, next to a {layers}-layer decoder.'
     steps:
-    - The decoder still has 10 layers; the module is not an eleventh layer.
-    - 'Report the module''s 5 units separately: the stored total is the decoder plus 5.'
-    - A config that sets the module count to 0 ships no module.
-    result: The MTP module is its own number, next to the decoder total.
+    - An MTP module would not be layer {next}; it is a separate prediction block beside the decoder.
+    - 'Its {tensors} weight tensors hold {shipped} MTP parameters: the released checkpoint {state} the module.'
+    - So the stored total, {total}, is the decoder alone.
+    result: 'The config describes MTP; the weights decide whether it shipped. Here it did not.'
+
   pitfalls:
   - A training report can describe MTP that the released checkpoint does not include; check the weights.
   - 'Count MTP parameters once: either inside the total or separately, never both.'

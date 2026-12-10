@@ -271,3 +271,77 @@ def test_mixtral_style_moe_reads_expert_width_from_intermediate_size_and_mxfp4_b
     assert shapes["expert_intermediate"] == 2880 and shapes["expert_input_dim"] == 2880
     tensors["model.layers.0.mlp.experts.down_proj_blocks"]["shape"] = [32, 2880, 45, 16]  # disagrees: no width
     assert "expert_intermediate" not in weights.shape_facts(tensors, None, num_layers=1)
+
+
+def _types(cfg):
+    from archwatch import extract
+
+    return extract.extract_with_usage(cfg)[0]["layer_types"][0]
+
+
+BASE = dict(
+    hidden_size=64, num_attention_heads=4, num_key_value_heads=2, head_dim=16, vocab_size=100, intermediate_size=128
+)
+
+
+def test_indexer_types_split_indexed_mla_into_own_and_shared_index_layers():
+    cfg = dict(
+        BASE,
+        num_hidden_layers=6,
+        kv_lora_rank=32,
+        qk_rope_head_dim=8,
+        indexer_types=["full", "full", "shared", "shared", "full", "shared"],
+    )
+    assert _types(cfg) == [
+        "indexed_mla",
+        "indexed_mla",
+        "indexed_mla_shared_index",
+        "indexed_mla_shared_index",
+        "indexed_mla",
+        "indexed_mla_shared_index",
+    ]
+    cfg["indexer_types"] = ["full"] * 5  # wrong length: not applied
+    assert set(_types(cfg)) == {"full_attention_mla"}
+
+
+def test_layer_group_size_makes_the_last_layer_of_each_group_attention():
+    cfg = dict(BASE, num_hidden_layers=8, kv_lora_rank=32, qk_rope_head_dim=8, layer_group_size=4, linear_silu=True)
+    assert _types(cfg) == ["linear_attention"] * 3 + ["full_attention_mla"] + ["linear_attention"] * 3 + [
+        "full_attention_mla"
+    ]
+    del cfg["linear_silu"]  # no linear-attention keys: the group size alone proves nothing
+    assert set(_types(cfg)) == {"full_attention_mla"}
+
+
+def test_full_attention_with_an_indexer_is_sparse_attention_next_to_deltanet():
+    cfg = dict(BASE, num_hidden_layers=4, indexer_n_heads=4, layer_types=["linear_attention"] * 3 + ["full_attention"])
+    assert _types(cfg) == ["gated_delta_net"] * 3 + ["qwen_sparse_attention"]
+    del cfg["indexer_n_heads"]
+    assert _types(cfg) == ["linear_attention"] * 3 + ["full_attention"]
+
+
+def test_generic_linear_attention_must_show_deltanet_weights():
+    from archwatch.verify import TO_WEIGHT_KIND
+
+    assert TO_WEIGHT_KIND["linear_attention"] == "linear_delta"
+    assert TO_WEIGHT_KIND["indexed_mla_shared_index"] == "mla" and TO_WEIGHT_KIND["indexed_mla"] == "dsa_mla"
+
+
+def test_packed_fp4_expert_stacks_named_weight_with_underscore_count_two_values_per_byte():
+    from archwatch import weights
+
+    tensors = {
+        "model.llm.layers.0.mlp.experts.w13_weight": {"dtype": "U8", "shape": [128, 2304, 1152]},
+        "model.llm.layers.0.mlp.experts.w13_weight_scale": {"dtype": "F8_E4M3", "shape": [128, 2304, 144]},
+    }
+    weights.annotate_packed_fp4(tensors)
+    assert tensors["model.llm.layers.0.mlp.experts.w13_weight"].get("fp4_packed") is True
+    plain = {"x.experts.w13_weight": {"dtype": "U8", "shape": [4, 8, 8]}}  # no scale sibling: never assumed packed
+    assert not weights.annotate_packed_fp4(plain)["x.experts.w13_weight"].get("fp4_packed")
+
+
+def test_engram_multi_head_embedding_tables_are_lookups_not_active_weights():
+    from archwatch import weights
+
+    assert weights.LOOKUP_TABLE.search("model.layers.1.engram_layer.multi_head_embedding.embedding.weight")
+    assert not weights.LOOKUP_TABLE.search("model.layers.1.mlp.experts.gate_up_proj")

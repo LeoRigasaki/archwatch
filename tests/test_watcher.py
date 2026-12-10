@@ -17,6 +17,7 @@ BASE = json.loads((ROOT / "data/models/LiquidAI__LFM2.5-1.2B-Instruct.json").rea
 def policy():
     value = watcher.load_policy(ROOT / "config/watcher.yaml")
     value["core_publishers"] = ["lab"]
+    value["followed_publishers"] = []
     return value
 
 
@@ -509,3 +510,42 @@ def test_error_reasons_say_what_failed_but_never_echo_http_text():
     http = RuntimeError("GET https://huggingface.co/x?token=y failed")
     http.response = SimpleNamespace(status_code=500)
     assert watcher.error_reason(http) == "RuntimeError"
+
+
+def test_followed_publishers_are_listed_directly_but_are_not_gold_publishers():
+    configured = watcher.load_policy(ROOT / "config/watcher.yaml")
+    followed = configured["followed_publishers"]
+    assert {"tencent", "thinkingmachines", "MiniMaxAI"} <= set(followed)
+    assert not set(followed) & set(configured["core_publishers"])
+    pol = policy()
+    pol["followed_publishers"] = ["friend"]
+    source = Source([model("friend/Model1", "2026-01-01T00:00:00Z"), model("lab/Family1", "2025-01-01T00:00:00Z")])
+    candidates, errors = watcher.discover(source, pol)
+    assert not errors
+    assert {c["id"]: c["pool"] for c in candidates}["friend/Model1"] == "core"
+    assert any(q.get("author") == "friend" for q in source.lists)
+
+
+def test_a_model_held_by_the_publication_gate_keeps_a_diagnostic_record_without_public_files(tmp_path, monkeypatch):
+    rec = model("lab/Held1", "2026-01-01T00:00:00Z")
+    source = Source([rec])
+
+    def gate(values):
+        raise watcher.PublicationError("No cache rule yet for layer type(s): gated_delta_net")
+
+    monkeypatch.setattr(watcher, "render_values", gate)
+    result = watcher.run(tmp_path, policy(), source=source, repos=[rec["id"]], process=True)
+    assert result["outcomes"][rec["id"]] == "review"
+    assert state(tmp_path, rec["id"])["reason"].startswith("No cache rule yet")
+    assert (tmp_path / "data/models/lab__Held1.json").exists()  # facts kept for inspection
+    assert not (tmp_path / "data/models/lab__Held1.yaml").exists() and not (tmp_path / "diagrams").exists()
+
+
+def test_the_site_names_layer_kinds_that_have_no_cache_rule():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("site_builder", ROOT / "build_site.py")
+    site = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(site)
+    text = site.plain_reason("review: No cache rule yet for layer type(s): gated_delta_net, qwen_sparse_attention", {})
+    assert text == "Uses Gated DeltaNet, sparse-attention layers: no memory (cache) rule for them yet."

@@ -51,6 +51,30 @@ holds:
         hyper-connection layout is not qualified.
       plain: "Linear attention mixed with indexed MLA under hyper-connections: no drawing rule yet."  # shown on the site; no numbers
       records: [zai-org/GLM-5.3-Flash-BF16]
+    hy_v4_vl:
+      reason: >-
+        DeepSeek-style sparse attention on some layers and sliding-window MLA on the rest, under hyper-connection
+        residual streams, with engram n-gram memory layers; layout and cache rules for these are not qualified.
+      plain: "Sparse and sliding-window MLA under hyper-connections, with n-gram memory: no drawing or cache rule yet."  # shown on the site; no numbers
+      records: [tencent/Hy4, tencent/Hy4-base]
+    hy_v4_flash:
+      reason: >-
+        Same family as hy_v4_vl: sparse attention plus sliding-window MLA, hyper-connection residual streams and
+        engram n-gram memory layers; layout and cache rules for these are not qualified.
+      plain: "Sparse and sliding-window MLA under hyper-connections, with n-gram memory: no drawing or cache rule yet."  # shown on the site; no numbers
+      records: [tencent/Hy4-flash]
+    inkling2:
+      reason: >-
+        A new attention block (factored q/k/v projections, short convolutions on keys and values, relative logits,
+        attention sinks) with attention-residual blocks; the weight reader and the layout/cache rules do not cover it.
+      plain: "A new attention design with convolutions and attention-residual blocks: no drawing or cache rule yet."  # shown on the site; no numbers
+      records: [thinkingmachines/Inkling-2-Small]
+    inkling2_loop:
+      reason: >-
+        The inkling2 attention block plus a looped core (a middle span of layers run several passes); a flat layer
+        stack would misdraw the depth and the per-pass cache.
+      plain: "Reuses a span of layers in several passes, with a new attention design: no drawing or cache rule yet."  # shown on the site; no numbers
+      records: [thinkingmachines/Inkling-2-Mini]
     gemma4:
       reason: >-
         Global layers use their own head size and KV-head count (global_head_dim 512, 2 global KV heads)
