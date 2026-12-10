@@ -1,652 +1,1523 @@
 [
   {
-    "time": 1794650864.344037,
     "day": "2026-11-14",
+    "experiment": "diagram-gen-v1",
     "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v1"
+    "time": 1794650864.344037
   },
   {
-    "time": 1794651042.5153332,
     "day": "2026-11-14",
+    "experiment": "diagram-gen-v1",
     "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v1"
+    "time": 1794651042.5153332
   },
   {
-    "time": 1794651181.454719,
     "day": "2026-11-14",
+    "experiment": "diagram-gen-v1",
     "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v1"
+    "time": 1794651181.454719
   },
   {
-    "time": 1794651196.4599948,
     "day": "2026-11-14",
+    "experiment": "diagram-gen-v1",
     "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v1"
+    "time": 1794651196.4599948
   },
   {
-    "time": 1794651406.5753422,
     "day": "2026-11-14",
+    "experiment": "diagram-gen-v1",
     "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v1"
+    "time": 1794651406.5753422
   },
   {
-    "time": 1794651594.672866,
     "day": "2026-11-14",
+    "experiment": "diagram-gen-v1",
     "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v1"
+    "time": 1794651594.672866
   },
   {
-    "time": 1794651805.9403782,
     "day": "2026-11-14",
+    "experiment": "diagram-gen-v1",
     "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v1"
+    "time": 1794651805.9403782
   },
   {
-    "time": 1794651960.0164611,
     "day": "2026-11-14",
+    "experiment": "diagram-gen-v1",
     "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v1"
+    "time": 1794651960.0164611
   },
   {
-    "time": 1794652065.1515431,
     "day": "2026-11-14",
+    "experiment": "diagram-gen-v1",
     "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v1"
+    "time": 1794652065.1515431
   },
   {
-    "time": 1794671164.813293,
     "day": "2026-11-14",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2"
-  },
-  {
-    "time": 1794671313.537493,
-    "day": "2026-11-14",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2"
-  },
-  {
-    "time": 1794671328.542652,
-    "day": "2026-11-14",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2"
-  },
-  {
-    "time": 1794671465.965827,
-    "day": "2026-11-14",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2"
-  },
-  {
-    "time": 1794729524.195953,
-    "day": "2026-11-14",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2"
-  },
-  {
-    "time": 1794729667.8577652,
-    "day": "2026-11-15",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2"
-  },
-  {
-    "time": 1794729761.4279912,
-    "day": "2026-11-15",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2"
-  },
-  {
-    "time": 1794729836.271328,
-    "day": "2026-11-15",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2"
-  },
-  {
-    "time": 1794731434.8951092,
-    "day": "2026-11-15",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2"
-  },
-  {
-    "time": 1794732433.631619,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732439.63534,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732446.392705,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732452.397912,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732458.401957,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732504.661602,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732510.666826,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732516.668598,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732522.673748,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732528.678942,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732542.348913,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732548.354125,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732554.358325,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732560.3611,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732587.619848,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732593.625053,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732599.6302211,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732656.288617,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732662.293536,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732668.298736,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732674.303683,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732689.913891,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794732698.033421,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794736047.558315,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794736053.563554,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794736059.56669,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794736079.42686,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794736085.432144,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794736091.437232,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794736114.106313,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794736120.110681,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794736127.90956,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794736133.914742,
-    "day": "2026-11-15",
-    "model": "gemini-3.5-flash-lite",
-    "experiment": "explainer-v1"
-  },
-  {
-    "time": 1794737738.1529145,
-    "day": "2026-11-15",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2"
-  },
-  {
-    "time": 1794737830.5619347,
-    "day": "2026-11-15",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2"
-  },
-  {
-    "time": 1794737845.5621877,
-    "day": "2026-11-15",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2"
-  },
-  {
-    "time": 1794737975.0350425,
-    "day": "2026-11-15",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2"
-  },
-  {
-    "time": 1794737995.6391068,
-    "day": "2026-11-15",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2"
-  },
-  {
-    "time": 1794830402.0,
-    "day": "2026-11-16",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
-    "run_id": 43862589403,
+    "model": "gemini-4-hydrogen",
+    "time": 1794671164.813293
+  },
+  {
+    "day": "2026-11-14",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "time": 1794671313.537493
+  },
+  {
+    "day": "2026-11-14",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "time": 1794671328.542652
+  },
+  {
+    "day": "2026-11-14",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "time": 1794671465.965827
+  },
+  {
+    "day": "2026-11-14",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "time": 1794729524.195953
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "time": 1794729667.8577652
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "time": 1794729761.4279912
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "time": 1794729836.271328
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "time": 1794731434.8951092
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732433.631619
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732439.63534
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732446.392705
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732452.397912
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732458.401957
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732504.661602
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732510.666826
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732516.668598
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732522.673748
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732528.678942
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732542.348913
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732548.354125
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732554.358325
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732560.3611
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732587.619848
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732593.625053
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732599.6302211
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732656.288617
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732662.293536
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732668.298736
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732674.303683
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732689.913891
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794732698.033421
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794736047.558315
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794736053.563554
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794736059.56669
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794736079.42686
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794736085.432144
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794736091.437232
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794736114.106313
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794736120.110681
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794736127.90956
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "explainer-v1",
+    "model": "gemini-3.5-flash-lite",
+    "time": 1794736133.914742
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "time": 1794737738.1529145
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "time": 1794737830.5619347
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "time": 1794737845.5621877
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "time": 1794737975.0350425
+  },
+  {
+    "day": "2026-11-15",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "time": 1794737995.6391068
+  },
+  {
+    "day": "2026-11-16",
+    "experiment": "diagram-gen-v2",
     "for": "deepseek-ai/DeepSeek-V2-Lite",
+    "model": "gemini-4-hydrogen",
+    "note": "Recorded after the fact: the run's test step failed before its PR step, so the diagram (PASS) and ledger update were discarded.",
     "outputs_lost": true,
-    "time_approximate": true,
-    "note": "Recorded after the fact: the run's test step failed before its PR step, so the diagram (PASS) and ledger update were discarded."
+    "run_id": 43862589403,
+    "time": 1794830402.0,
+    "time_approximate": true
   },
   {
-    "time": 1794830507.4,
     "day": "2026-11-16",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
-    "run_id": 43862589403,
     "for": "microsoft/phi-2",
+    "model": "gemini-4-hydrogen",
+    "note": "Recorded after the fact: the run's test step failed before its PR step, so the diagram (PASS) and ledger update were discarded.",
     "outputs_lost": true,
-    "time_approximate": true,
-    "note": "Recorded after the fact: the run's test step failed before its PR step, so the diagram (PASS) and ledger update were discarded."
+    "run_id": 43862589403,
+    "time": 1794830507.4,
+    "time_approximate": true
   },
   {
+    "day": "2026-11-16",
+    "experiment": "diagram-gen-v2",
+    "for": "mistralai/Mistral-7B-v0.1",
+    "model": "gemini-4-hydrogen",
+    "note": "Recorded after the fact: the run's test step failed before its PR step, so the diagram (PASS) and ledger update were discarded.",
+    "outputs_lost": true,
+    "run_id": 43862589403,
     "time": 1794830612.8,
-    "day": "2026-11-16",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2",
-    "run_id": 43862589403,
-    "for": "mistralai/Mistral-7B-v0.1",
-    "outputs_lost": true,
-    "time_approximate": true,
-    "note": "Recorded after the fact: the run's test step failed before its PR step, so the diagram (PASS) and ledger update were discarded."
+    "time_approximate": true
   },
   {
-    "time": 1794830718.2,
     "day": "2026-11-16",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
-    "run_id": 43862589403,
     "for": "moonshotai/Kimi-K3",
-    "outputs_lost": true,
-    "time_approximate": true,
-    "note": "Recorded after the fact: the run's test step failed before its PR step, so the diagram (PASS) and ledger update were discarded."
-  },
-  {
-    "time": 1794830823.6,
-    "day": "2026-11-16",
     "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2",
+    "note": "Recorded after the fact: the run's test step failed before its PR step, so the diagram (PASS) and ledger update were discarded.",
+    "outputs_lost": true,
     "run_id": 43862589403,
+    "time": 1794830718.2,
+    "time_approximate": true
+  },
+  {
+    "day": "2026-11-16",
+    "experiment": "diagram-gen-v2",
     "for": "zai-org/GLM-4-9B-0414",
+    "model": "gemini-4-hydrogen",
+    "note": "Recorded after the fact: the run's test step failed before its PR step, so the diagram (PASS) and ledger update were discarded.",
     "outputs_lost": true,
+    "run_id": 43862589403,
+    "time": 1794830823.6,
+    "time_approximate": true
+  },
+  {
+    "day": "2026-11-18",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
+    "run_id": 44301688691,
+    "time": 1795003950.0949228
+  },
+  {
+    "day": "2026-11-18",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
+    "run_id": 44301688691,
+    "time": 1795004068.3134868
+  },
+  {
+    "day": "2026-11-18",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
+    "run_id": 44301688691,
+    "time": 1795004172.9768493
+  },
+  {
+    "day": "2026-11-18",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
+    "run_id": 44301688691,
+    "time": 1795004235.0913868
+  },
+  {
+    "day": "2026-11-18",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
+    "run_id": 44301688691,
+    "time": 1795004250.091551
+  },
+  {
+    "day": "2026-11-18",
+    "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
+    "run_id": 44301688691,
+    "time": 1795004422.990906
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "73abfb4ef46973cc50c8d71007ee51c4edf8b1cbcb854c3cda4d35e06e50fd5f",
+    "repo": "Motif-Technologies/Motif-3-Base",
+    "run_id": "local",
+    "time": 1795101899.1210299
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "eb05df0052c8d732ae61032249b43552b5b907e82bd82a04e7331237d33013da",
+    "repo": "meituan-longcat/LongCat-Flash-Lite",
+    "run_id": "local",
+    "time": 1795102102.0738728
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "21783a169f3011a7f7e0adc5ee9213105f58f706048c962c8677e07eea73d2ab",
+    "repo": "NX-AI/xLSTM-7b",
+    "run_id": "local",
+    "time": 1795102225.5497642
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "c0e2803be2e40791bbbd7951278c4588e5e297ed01b3e76b7edb3dd5102a0153",
+    "repo": "Motif-Technologies/Motif-3-Base",
+    "run_id": "local",
+    "time": 1795102324.789267
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "4f8f62985c2c79a5c76eaf7d33d217dde4e22c348d9da99c6326da2186c70670",
+    "repo": "meituan-longcat/LongCat-Flash-Lite",
+    "run_id": "local",
+    "time": 1795102339.7944582
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "316b3f4374549f5d51a70b4f96f03bace5122bdcf04ee632da8b4862c2a097cd",
+    "repo": "NX-AI/xLSTM-7b",
+    "run_id": "local",
+    "time": 1795102479.0446222
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "5cbff030c7ae9aadf8be3fa969062d327ab1be740511fe67b1b4064d02da95a7",
+    "repo": "Motif-Technologies/Motif-3-Base",
+    "run_id": "local",
+    "time": 1795102645.132757
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "b4db2d282b23cbf7fe77dac261646a39232ca721cfde10d70fc69373f8ff53e2",
+    "repo": "meituan-longcat/LongCat-Flash-Lite",
+    "run_id": "local",
+    "time": 1795102752.1353338
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "80957162384d2dcf86a33e6f9bb38a5288c46160557e2c935904a3e6720656b6",
+    "repo": "NX-AI/xLSTM-7b",
+    "run_id": "local",
+    "time": 1795102961.7099361
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "b4db2d282b23cbf7fe77dac261646a39232ca721cfde10d70fc69373f8ff53e2",
+    "repo": "meituan-longcat/LongCat-Flash-Lite",
+    "run_id": "local",
+    "time": 1795103050.387379
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "7e1e5289c21ad305556fa9808fc66d5054c0c82f0f4037437ccb94791990537e",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "meta-llama/Llama-3.1-8B",
+    "run_id": "local",
+    "time": 1795104734.036066
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "a291cd3947036e2fabe8aa81d85b53102317a42f8e9d02d81012045ce5696e9b",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "Qwen/Qwen3-0.6B-Base",
+    "run_id": "local",
+    "time": 1795104869.614963
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "493a4a139345fc4cdc9bdfb58494e6e3ef1524b5c8118cf809c8ab10ada19d10",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "deepseek-ai/DeepSeek-V2-Lite",
+    "run_id": "local",
+    "time": 1795105070.9933581
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "b48a8904be336d37563224482f8968339723aa8d1705d86580dcaf6a969df6a4",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "LiquidAI/LFM3-1.7B-Base",
+    "run_id": "local",
+    "time": 1795105153.058201
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "bb5bba3165388441ec538a6336f8e6ff1308a22f8925ba2734c2dfdc7ee28510",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "nvidia/Nemotron-H-8B-Base-8K",
+    "run_id": "local",
+    "time": 1795105219.815261
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "prompt_sha256": "7e1e5289c21ad305556fa9808fc66d5054c0c82f0f4037437ccb94791990537e",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "meta-llama/Llama-3.1-8B",
+    "run_id": "local",
+    "time": 1795105335.20139
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "prompt_sha256": "a291cd3947036e2fabe8aa81d85b53102317a42f8e9d02d81012045ce5696e9b",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "Qwen/Qwen3-0.6B-Base",
+    "run_id": "local",
+    "time": 1795105472.617646
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "prompt_sha256": "493a4a139345fc4cdc9bdfb58494e6e3ef1524b5c8118cf809c8ab10ada19d10",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "deepseek-ai/DeepSeek-V2-Lite",
+    "run_id": "local",
+    "time": 1795105613.873302
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "prompt_sha256": "b48a8904be336d37563224482f8968339723aa8d1705d86580dcaf6a969df6a4",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "LiquidAI/LFM3-1.7B-Base",
+    "run_id": "local",
+    "time": 1795106358.797854
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "prompt_sha256": "bb5bba3165388441ec538a6336f8e6ff1308a22f8925ba2734c2dfdc7ee28510",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "nvidia/Nemotron-H-8B-Base-8K",
+    "run_id": "local",
+    "time": 1795107053.054442
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_sha256": "a291cd3947036e2fabe8aa81d85b53102317a42f8e9d02d81012045ce5696e9b",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "Qwen/Qwen3-0.6B-Base",
+    "run_id": "local",
+    "time": 1795108010.5822122
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "prompt_sha256": "7e1e5289c21ad305556fa9808fc66d5054c0c82f0f4037437ccb94791990537e",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "meta-llama/Llama-3.1-8B",
+    "run_id": "local",
+    "time": 1795108179.92644
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
     "time_approximate": true,
-    "note": "Recorded after the fact: the run's test step failed before its PR step, so the diagram (PASS) and ledger update were discarded."
+    "untracked_retry": true
   },
   {
-    "time": 1795003950.0949228,
-    "day": "2026-11-18",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2",
-    "run_id": 44301688691,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
   },
   {
-    "time": 1795004068.3134868,
-    "day": "2026-11-18",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2",
-    "run_id": 44301688691,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
   },
   {
-    "time": 1795004172.9768493,
-    "day": "2026-11-18",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2",
-    "run_id": 44301688691,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
   },
   {
-    "time": 1795004235.0913868,
-    "day": "2026-11-18",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2",
-    "run_id": 44301688691,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
   },
   {
-    "time": 1795004250.091551,
-    "day": "2026-11-18",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2",
-    "run_id": 44301688691,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
   },
   {
-    "time": 1795004422.990906,
-    "day": "2026-11-18",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2",
-    "run_id": 44301688691,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
   },
   {
-    "time": 1795176486.6023324,
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.5-flash-lite",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
+    "day": "2026-11-19",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "note": "SDK automatic retry, sent but never reserved; count taken from the AI Studio rate-limit dashboard (flash 20/20, flash-lite 46/500 on 2026-11-19). Retries are now disabled.",
+    "time": 1795109607.776769,
+    "time_approximate": true,
+    "untracked_retry": true
+  },
+  {
     "day": "2026-11-20",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 44733223773,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795176486.6023324
   },
   {
-    "time": 1795176578.4003823,
     "day": "2026-11-20",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 44733223773,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795176578.4003823
   },
   {
-    "time": 1795176826.244632,
     "day": "2026-11-20",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 44733223773,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795176826.244632
   },
   {
-    "time": 1795177042.7392282,
     "day": "2026-11-20",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 44733223773,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795177042.7392282
   },
   {
-    "time": 1795177057.7394629,
     "day": "2026-11-20",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 44733223773,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795177057.7394629
   },
   {
-    "time": 1795177120.5474653,
     "day": "2026-11-20",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 44733223773,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795177120.5474653
   },
   {
-    "time": 1795441004.224895,
     "day": "2026-11-23",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 45185607805,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795441004.224895
   },
   {
-    "time": 1795441019.2250936,
     "day": "2026-11-23",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 45185607805,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795441019.2250936
   },
   {
-    "time": 1795441034.2252817,
     "day": "2026-11-23",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 45185607805,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795441034.2252817
   },
   {
-    "time": 1795441049.2255063,
     "day": "2026-11-23",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 45185607805,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795441049.2255063
   },
   {
-    "time": 1795441100.8027518,
     "day": "2026-11-23",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 45185607805,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795441100.8027518
   },
   {
-    "time": 1795613264.3005247,
     "day": "2026-11-25",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 45623762927,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795613264.3005247
   },
   {
-    "time": 1795613279.300701,
     "day": "2026-11-25",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 45623762927,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795613279.300701
   },
   {
-    "time": 1795613294.3008697,
     "day": "2026-11-25",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 45623762927,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795613294.3008697
   },
   {
-    "time": 1795613309.3010619,
     "day": "2026-11-25",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 45623762927,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795613309.3010619
   },
   {
-    "time": 1795613324.3012218,
     "day": "2026-11-25",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
+    "model": "gemini-4-hydrogen",
+    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main",
     "run_id": 45623762927,
-    "note": "carried from the run's artifact: create-pull-request rebuilt the diagram PR branch from main on the next run, so this entry never reached main"
+    "time": 1795613324.3012218
   },
   {
-    "time": 1795681637.8667657,
     "day": "2026-11-26",
-    "model": "gemini-4-hydrogen",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "prompt_sha256": "7e1e5289c21ad305556fa9808fc66d5054c0c82f0f4037437ccb94791990537e",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "meta-llama/Llama-3.1-8B",
+    "run_id": "local",
+    "time": 1795680781.985334
+  },
+  {
+    "day": "2026-11-26",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "prompt_sha256": "7e1e5289c21ad305556fa9808fc66d5054c0c82f0f4037437ccb94791990537e",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval: retry after a server error",
+    "repo": "meta-llama/Llama-3.1-8B",
+    "run_id": "local",
+    "time": 1795680796.99091
+  },
+  {
+    "day": "2026-11-26",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "prompt_sha256": "a291cd3947036e2fabe8aa81d85b53102317a42f8e9d02d81012045ce5696e9b",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "Qwen/Qwen3-0.6B-Base",
+    "run_id": "local",
+    "time": 1795680811.9965172
+  },
+  {
+    "day": "2026-11-26",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "prompt_sha256": "a291cd3947036e2fabe8aa81d85b53102317a42f8e9d02d81012045ce5696e9b",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval: retry after a server error",
+    "repo": "Qwen/Qwen3-0.6B-Base",
+    "run_id": "local",
+    "time": 1795680827.000063
+  },
+  {
+    "day": "2026-11-26",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "prompt_sha256": "493a4a139345fc4cdc9bdfb58494e6e3ef1524b5c8118cf809c8ab10ada19d10",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "deepseek-ai/DeepSeek-V2-Lite",
+    "run_id": "local",
+    "time": 1795680842.005504
+  },
+  {
+    "day": "2026-11-26",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "prompt_sha256": "493a4a139345fc4cdc9bdfb58494e6e3ef1524b5c8118cf809c8ab10ada19d10",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval: retry after a server error",
+    "repo": "deepseek-ai/DeepSeek-V2-Lite",
+    "run_id": "local",
+    "time": 1795680857.010922
+  },
+  {
+    "day": "2026-11-26",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "prompt_sha256": "bb5bba3165388441ec538a6336f8e6ff1308a22f8925ba2734c2dfdc7ee28510",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval",
+    "repo": "nvidia/Nemotron-H-8B-Base-8K",
+    "run_id": "local",
+    "time": 1795680872.0133839
+  },
+  {
+    "day": "2026-11-26",
+    "experiment": "code-reader-v1",
+    "model": "gemini-3.8-flash",
+    "prompt_sha256": "bb5bba3165388441ec538a6336f8e6ff1308a22f8925ba2734c2dfdc7ee28510",
+    "prompt_version": "code_reader_v1",
+    "purpose": "eval: retry after a server error",
+    "repo": "nvidia/Nemotron-H-8B-Base-8K",
+    "run_id": "local",
+    "time": 1795680887.014891
+  },
+  {
+    "day": "2026-11-26",
     "experiment": "diagram-gen-v2",
     "for": "mistralai/Mistral-7B-v0.1",
+    "model": "gemini-4-hydrogen",
+    "time": 1795681637.8667657,
     "version": 1
   },
   {
-    "time": 1795784651.1966681,
     "day": "2026-11-27",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
     "for": "Qwen/Qwen3-0.6B-Base",
+    "model": "gemini-4-hydrogen",
+    "time": 1795784651.1966681,
     "version": 1
   },
   {
+    "day": "2026-11-27",
+    "experiment": "diagram-gen-v2",
+    "for": "google/gemma-3-1b-pt",
+    "model": "gemini-4-hydrogen",
     "time": 1795784766.628262,
-    "day": "2026-11-27",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2",
-    "for": "google/gemma-3-1b-pt",
     "version": 1
   },
   {
+    "day": "2026-11-27",
+    "experiment": "diagram-gen-v2",
+    "for": "google/gemma-3-1b-pt",
+    "model": "gemini-4-hydrogen",
+    "retry": "after HTTP 503",
     "time": 1795784847.165846,
-    "day": "2026-11-27",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2",
-    "for": "google/gemma-3-1b-pt",
-    "version": 1,
-    "retry": "after HTTP 503"
+    "version": 1
   },
   {
+    "day": "2026-11-30",
+    "experiment": "diagram-gen-v2",
+    "for": "mistralai/Mistral-7B-v0.1",
+    "model": "gemini-4-hydrogen",
     "time": 1796048568.7746153,
-    "day": "2026-11-30",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2",
-    "for": "mistralai/Mistral-7B-v0.1",
     "version": 1
   },
   {
+    "day": "2026-11-30",
+    "experiment": "diagram-gen-v2",
+    "for": "mistralai/Mistral-7B-v0.1",
+    "model": "gemini-4-hydrogen",
+    "retry": "after HTTP 503",
     "time": 1796048636.1587164,
-    "day": "2026-11-30",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2",
-    "for": "mistralai/Mistral-7B-v0.1",
-    "version": 1,
-    "retry": "after HTTP 503"
-  },
-  {
-    "time": 1796048871.2809052,
-    "day": "2026-11-30",
-    "model": "gemini-4-hydrogen",
-    "experiment": "diagram-gen-v2",
-    "for": "zai-org/GLM-4-9B-0414",
     "version": 1
   },
   {
-    "time": 1796048938.4798384,
     "day": "2026-11-30",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
     "for": "zai-org/GLM-4-9B-0414",
-    "version": 1,
-    "retry": "after HTTP 503"
+    "model": "gemini-4-hydrogen",
+    "time": 1796048871.2809052,
+    "version": 1
   },
   {
-    "time": 1796267013.6975164,
-    "day": "2026-12-02",
+    "day": "2026-11-30",
+    "experiment": "diagram-gen-v2",
+    "for": "zai-org/GLM-4-9B-0414",
     "model": "gemini-4-hydrogen",
+    "retry": "after HTTP 503",
+    "time": 1796048938.4798384,
+    "version": 1
+  },
+  {
+    "day": "2026-12-02",
     "experiment": "diagram-gen-v2",
     "for": "google/gemma-3-1b-pt",
+    "model": "gemini-4-hydrogen",
+    "time": 1796267013.6975164,
     "version": 1
   },
   {
-    "time": 1796267108.3215055,
     "day": "2026-12-02",
-    "model": "gemini-4-hydrogen",
     "experiment": "diagram-gen-v2",
     "for": "zai-org/GLM-4-9B-0414",
+    "model": "gemini-4-hydrogen",
+    "time": 1796267108.3215055,
     "version": 1
+  },
+  {
+    "time": 1796575642.465364,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "meta-llama/Llama-3.1-8B",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "7e1e5289c21ad305556fa9808fc66d5054c0c82f0f4037437ccb94791990537e",
+    "purpose": "eval",
+    "run_id": "local"
+  },
+  {
+    "time": 1796575657.470958,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "meta-llama/Llama-3.1-8B",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "7e1e5289c21ad305556fa9808fc66d5054c0c82f0f4037437ccb94791990537e",
+    "purpose": "eval: retry after a server error",
+    "run_id": "local"
+  },
+  {
+    "time": 1796576049.8516412,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "meta-llama/Llama-3.1-8B",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "7e1e5289c21ad305556fa9808fc66d5054c0c82f0f4037437ccb94791990537e",
+    "purpose": "eval",
+    "run_id": "local"
+  },
+  {
+    "time": 1796576064.853227,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "meta-llama/Llama-3.1-8B",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "7e1e5289c21ad305556fa9808fc66d5054c0c82f0f4037437ccb94791990537e",
+    "purpose": "eval: retry after a server error",
+    "run_id": "local"
+  },
+  {
+    "time": 1796576325.2168782,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "Qwen/Qwen3-0.6B-Base",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "a291cd3947036e2fabe8aa81d85b53102317a42f8e9d02d81012045ce5696e9b",
+    "purpose": "eval",
+    "run_id": "local"
+  },
+  {
+    "time": 1796576545.4972339,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "deepseek-ai/DeepSeek-V2-Lite",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "493a4a139345fc4cdc9bdfb58494e6e3ef1524b5c8118cf809c8ab10ada19d10",
+    "purpose": "eval",
+    "run_id": "local"
+  },
+  {
+    "time": 1796576560.506201,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "deepseek-ai/DeepSeek-V2-Lite",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "493a4a139345fc4cdc9bdfb58494e6e3ef1524b5c8118cf809c8ab10ada19d10",
+    "purpose": "eval: retry after a server error",
+    "run_id": "local"
+  },
+  {
+    "time": 1796576575.511643,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "nvidia/Nemotron-H-8B-Base-8K",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "bb5bba3165388441ec538a6336f8e6ff1308a22f8925ba2734c2dfdc7ee28510",
+    "purpose": "eval",
+    "run_id": "local"
+  },
+  {
+    "time": 1796576789.450732,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "meta-llama/Llama-3.1-8B",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "7e1e5289c21ad305556fa9808fc66d5054c0c82f0f4037437ccb94791990537e",
+    "purpose": "eval",
+    "run_id": "local"
+  },
+  {
+    "time": 1796576804.4562979,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "meta-llama/Llama-3.1-8B",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "7e1e5289c21ad305556fa9808fc66d5054c0c82f0f4037437ccb94791990537e",
+    "purpose": "eval: retry after a server error",
+    "run_id": "local"
+  },
+  {
+    "time": 1796577015.466775,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "deepseek-ai/DeepSeek-V2-Lite",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "493a4a139345fc4cdc9bdfb58494e6e3ef1524b5c8118cf809c8ab10ada19d10",
+    "purpose": "eval",
+    "run_id": "local"
+  },
+  {
+    "time": 1796577188.7722251,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "Motif-Technologies/Motif-3-Base",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "c1bf7492368b9fc6ec652b0630c6af76bfad77d7602d5c96566c48d7a0a5af81",
+    "purpose": "read",
+    "run_id": "local"
+  },
+  {
+    "time": 1796577315.092382,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "meituan-longcat/LongCat-Flash-Lite",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "5c1fa0be05c602bf78dd3495e00a602c1b074ae845f522942f51ce1e1445cf9e",
+    "purpose": "read",
+    "run_id": "local"
+  },
+  {
+    "time": 1796577362.637584,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "NX-AI/xLSTM-7b",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "e3d93b2f1cef115bc26ec96e4fd3bbd09742c339add1c80de5bbe3956a2f80f4",
+    "purpose": "read",
+    "run_id": "local"
+  },
+  {
+    "time": 1796577377.6431859,
+    "day": "2026-12-06",
+    "model": "gemini-3.8-flash",
+    "experiment": "code-reader-v1",
+    "repo": "NX-AI/xLSTM-7b",
+    "prompt_version": "code_reader_v1",
+    "prompt_sha256": "e3d93b2f1cef115bc26ec96e4fd3bbd09742c339add1c80de5bbe3956a2f80f4",
+    "purpose": "read: retry after a server error",
+    "run_id": "local"
   }
 ]

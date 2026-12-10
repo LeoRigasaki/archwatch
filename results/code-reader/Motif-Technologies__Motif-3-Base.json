@@ -1,0 +1,559 @@
+{
+ "repo": "Motif-Technologies/Motif-3-Base",
+ "commit": "7f7531c7f2b0259b527477c72715ed1805dd95ce",
+ "code_source": "repo",
+ "prompt_version": "code_reader_v1",
+ "code_origin": {
+  "modeling_motif.py": "https://huggingface.co/Motif-Technologies/Motif-3-Base/blob/7f7531c7f2b0259b527477c72715ed1805dd95ce/modeling_motif.py"
+ },
+ "flags": [],
+ "claims": [
+  {
+   "field": "num_layers",
+   "value": 53,
+   "file": "modeling_motif.py",
+   "line_start": 1313,
+   "line_end": 1315,
+   "quote": "        self.layers = nn.ModuleList(\n            [MotifDecoderLayer(config, layer_idx) for layer_idx in range(config.num_hidden_layers)]\n        )",
+   "config_keys": [
+    "num_hidden_layers"
+   ],
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "passed",
+   "module_paths": [
+    "model.layers.N"
+   ],
+   "tensors": 2214,
+   "conflicts": [],
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "hidden_size",
+   "value": 4096,
+   "file": "modeling_motif.py",
+   "line_start": 1059,
+   "line_end": 1059,
+   "quote": "        self.hidden_size = config.hidden_size",
+   "config_keys": [
+    "hidden_size"
+   ],
+   "problems": [
+    "the cited lines build no module that reaches the model's state dict"
+   ],
+   "citation": [],
+   "agreement": [],
+   "weights": [
+    "the cited lines build no module that reaches the model's state dict"
+   ],
+   "weight_status": "failed",
+   "module_paths": [],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "vocab_size",
+   "value": 220160,
+   "file": "modeling_motif.py",
+   "line_start": 1312,
+   "line_end": 1312,
+   "quote": "        self.embed_tokens = nn.Embedding(config.vocab_size, config.hidden_size, self.padding_idx)",
+   "config_keys": [
+    "vocab_size",
+    "hidden_size"
+   ],
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "passed",
+   "module_paths": [
+    "model.embed_tokens"
+   ],
+   "tensors": 1,
+   "conflicts": [],
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "context_length",
+   "value": 262144,
+   "file": "modeling_motif.py",
+   "line_start": 319,
+   "line_end": 319,
+   "quote": "        self.max_seq_len_cached = config.max_position_embeddings",
+   "config_keys": [
+    "max_position_embeddings"
+   ],
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "n/a",
+   "module_paths": [],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "num_attention_heads",
+   "value": 80,
+   "file": "modeling_motif.py",
+   "line_start": 548,
+   "line_end": 548,
+   "quote": "        self.num_heads = config.num_attention_heads",
+   "config_keys": [
+    "num_attention_heads"
+   ],
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "passed",
+   "module_paths": [],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "num_kv_heads",
+   "value": 16,
+   "file": "modeling_motif.py",
+   "line_start": 549,
+   "line_end": 549,
+   "quote": "        self.num_key_value_heads = config.num_key_value_heads",
+   "config_keys": [
+    "num_key_value_heads"
+   ],
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "passed",
+   "module_paths": [],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "head_dim",
+   "value": 192,
+   "file": "modeling_motif.py",
+   "line_start": 550,
+   "line_end": 550,
+   "quote": "        self.head_dim = config.head_dim if config.head_dim is not None else self.hidden_size // self.num_heads",
+   "config_keys": [
+    "head_dim",
+    "hidden_size",
+    "num_attention_heads"
+   ],
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "passed",
+   "module_paths": [],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "v_head_dim",
+   "value": 128,
+   "file": "modeling_motif.py",
+   "line_start": 564,
+   "line_end": 564,
+   "quote": "        self.v_head_dim = config.v_head_dim if config.v_head_dim is not None else self.head_dim",
+   "config_keys": [
+    "v_head_dim"
+   ],
+   "problems": [
+    "the cited lines build no module that reaches the model's state dict"
+   ],
+   "citation": [],
+   "agreement": [],
+   "weights": [
+    "the cited lines build no module that reaches the model's state dict"
+   ],
+   "weight_status": "failed",
+   "module_paths": [],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "mla_q_lora_rank",
+   "value": 1024,
+   "file": "modeling_motif.py",
+   "line_start": 560,
+   "line_end": 560,
+   "quote": "        self.q_lora_rank = config.q_lora_rank",
+   "config_keys": [
+    "q_lora_rank"
+   ],
+   "problems": [
+    "the cited lines build no module that reaches the model's state dict"
+   ],
+   "citation": [],
+   "agreement": [],
+   "weights": [
+    "the cited lines build no module that reaches the model's state dict"
+   ],
+   "weight_status": "failed",
+   "module_paths": [],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "mla_kv_lora_rank",
+   "value": 512,
+   "file": "modeling_motif.py",
+   "line_start": 561,
+   "line_end": 561,
+   "quote": "        self.kv_lora_rank = config.kv_lora_rank",
+   "config_keys": [
+    "kv_lora_rank"
+   ],
+   "problems": [
+    "the cited lines build no module that reaches the model's state dict"
+   ],
+   "citation": [],
+   "agreement": [],
+   "weights": [
+    "the cited lines build no module that reaches the model's state dict"
+   ],
+   "weight_status": "failed",
+   "module_paths": [],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "mla_qk_rope_head_dim",
+   "value": 64,
+   "file": "modeling_motif.py",
+   "line_start": 562,
+   "line_end": 562,
+   "quote": "        self.qk_rope_head_dim = config.qk_rope_head_dim if config.qk_rope_head_dim is not None else self.head_dim // 2",
+   "config_keys": [
+    "qk_rope_head_dim"
+   ],
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "n/a",
+   "module_paths": [],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "moe_num_experts",
+   "value": 384,
+   "file": "modeling_motif.py",
+   "line_start": 893,
+   "line_end": 893,
+   "quote": "        self.num_experts = config.num_experts",
+   "config_keys": [
+    "num_experts"
+   ],
+   "problems": [
+    "the cited lines build no module that reaches the model's state dict"
+   ],
+   "citation": [],
+   "agreement": [],
+   "weights": [
+    "the cited lines build no module that reaches the model's state dict"
+   ],
+   "weight_status": "failed",
+   "module_paths": [],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "moe_active_experts",
+   "value": 8,
+   "file": "modeling_motif.py",
+   "line_start": 959,
+   "line_end": 959,
+   "quote": "        self.experts_top_k = config.experts_top_k",
+   "config_keys": [
+    "experts_top_k"
+   ],
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "n/a",
+   "module_paths": [],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "moe_shared_experts",
+   "value": 1,
+   "file": "modeling_motif.py",
+   "line_start": 974,
+   "line_end": 977,
+   "quote": "        moe_intermediate = getattr(config, \"moe_intermediate_size\", config.intermediate_size)\n        self.shared_experts = (\n            MotifMLP(config, intermediate_size=moe_intermediate) if config.num_shared_experts > 0 else None\n        )",
+   "config_keys": [
+    "moe_intermediate_size",
+    "intermediate_size",
+    "num_shared_experts"
+   ],
+   "problems": [
+    "quote does not equal the cited lines"
+   ],
+   "citation": [
+    "quote does not equal the cited lines"
+   ],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "n/a",
+   "module_paths": [
+    "model.layers.N.moe.shared_experts"
+   ],
+   "tensors": 255,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "moe_expert_intermediate",
+   "value": 1280,
+   "file": "modeling_motif.py",
+   "line_start": 895,
+   "line_end": 896,
+   "quote": "        moe_intermediate = getattr(config, \"moe_intermediate_size\", config.intermediate_size)\n        self.intermediate_dim = moe_intermediate",
+   "config_keys": [
+    "moe_intermediate_size",
+    "intermediate_size"
+   ],
+   "problems": [
+    "the cited lines build no module that reaches the model's state dict"
+   ],
+   "citation": [],
+   "agreement": [],
+   "weights": [
+    "the cited lines build no module that reaches the model's state dict"
+   ],
+   "weight_status": "failed",
+   "module_paths": [],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "ffn_intermediate",
+   "value": 12288,
+   "file": "modeling_motif.py",
+   "line_start": 477,
+   "line_end": 477,
+   "quote": "        self.intermediate_size = intermediate_size if intermediate_size is not None else config.intermediate_size",
+   "config_keys": [
+    "intermediate_size"
+   ],
+   "problems": [
+    "the cited lines build no module that reaches the model's state dict"
+   ],
+   "citation": [],
+   "agreement": [],
+   "weights": [
+    "the cited lines build no module that reaches the model's state dict"
+   ],
+   "weight_status": "failed",
+   "module_paths": [],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "activation",
+   "value": "poly_norm",
+   "file": "modeling_motif.py",
+   "line_start": 482,
+   "line_end": 485,
+   "quote": "        if config.hidden_act == \"poly_norm\":\n            self.act_fn = PolyNormTorch(sigmoid_weight=getattr(config, \"polynorm_sigmoid_weight\", True))\n        else:\n            self.act_fn = ACT2FN[config.hidden_act]",
+   "config_keys": [
+    "hidden_act"
+   ],
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "n/a",
+   "module_paths": [
+    "model.layers.N.mlp.act_fn",
+    "model.layers.N.moe.shared_experts.act_fn"
+   ],
+   "tensors": 106,
+   "conflicts": [],
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "normalization_type",
+   "value": "RMSNorm",
+   "file": "modeling_motif.py",
+   "line_start": 1317,
+   "line_end": 1318,
+   "quote": "        RMSNorm = kernelRMSNorm if kernelRMSNorm is not None else MotifRMSNorm\n        self.norm = RMSNorm(config.hidden_size, eps=config.rms_norm_eps)",
+   "config_keys": [
+    "hidden_size",
+    "rms_norm_eps"
+   ],
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "n/a",
+   "module_paths": [
+    "model.norm"
+   ],
+   "tensors": 1,
+   "conflicts": [],
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "tied_embeddings",
+   "value": false,
+   "file": "modeling_motif.py",
+   "line_start": 1601,
+   "line_end": 1602,
+   "quote": "        if config.tie_word_embeddings:\n            self.tie_weights()",
+   "config_keys": [
+    "tie_word_embeddings"
+   ],
+   "problems": [],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "n/a",
+   "module_paths": [],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "verified",
+   "model": "gemini-3.8-flash"
+  }
+ ],
+ "fields": {
+  "activation": {
+   "verdict": "verified",
+   "value": "poly_norm",
+   "why": "verified"
+  },
+  "context_length": {
+   "verdict": "verified",
+   "value": 262144,
+   "why": "verified"
+  },
+  "ffn_intermediate": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  },
+  "head_dim": {
+   "verdict": "verified",
+   "value": 192,
+   "why": "verified"
+  },
+  "hidden_size": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  },
+  "mla_kv_lora_rank": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  },
+  "mla_q_lora_rank": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  },
+  "mla_qk_rope_head_dim": {
+   "verdict": "verified",
+   "value": 64,
+   "why": "verified"
+  },
+  "moe_active_experts": {
+   "verdict": "verified",
+   "value": 8,
+   "why": "verified"
+  },
+  "moe_expert_intermediate": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  },
+  "moe_num_experts": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  },
+  "moe_shared_experts": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  },
+  "normalization_type": {
+   "verdict": "verified",
+   "value": "RMSNorm",
+   "why": "verified"
+  },
+  "num_attention_heads": {
+   "verdict": "verified",
+   "value": 80,
+   "why": "verified"
+  },
+  "num_kv_heads": {
+   "verdict": "verified",
+   "value": 16,
+   "why": "verified"
+  },
+  "num_layers": {
+   "verdict": "verified",
+   "value": 53,
+   "why": "verified"
+  },
+  "tied_embeddings": {
+   "verdict": "verified",
+   "value": false,
+   "why": "verified"
+  },
+  "v_head_dim": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  },
+  "vocab_size": {
+   "verdict": "verified",
+   "value": 220160,
+   "why": "verified"
+  }
+ },
+ "published": false
+}
