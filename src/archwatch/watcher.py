@@ -63,6 +63,15 @@ ARCH_FIELDS |= {
 DONE = {"recorded", "duplicate", "ready_for_diagram", "rejected", "review"}
 
 
+def error_reason(error) -> str:
+    """Exception name plus what it says when that is a local, non-HTTP error (e.g. which config key is missing).
+    HTTP errors keep only their status: their text can echo request URLs."""
+    if error_status(error) is not None:
+        return type(error).__name__
+    detail = str(error).strip()
+    return f"{type(error).__name__}: {detail[:160]}" if detail else type(error).__name__
+
+
 def error_status(error):
     return getattr(getattr(error, "response", None), "status_code", getattr(error, "code", None))
 
@@ -492,7 +501,7 @@ def run(
                 else "review"
                 if status in (401, 403) or attempts >= policy["max_attempts_per_commit"]
                 else "error",
-                reason=f"{type(error).__name__}" + (f" (HTTP {status})" if status is not None else ""),
+                reason=error_reason(error) + (f" (HTTP {status})" if status is not None else ""),
                 attempts=attempts,
             )
             delay = retry_seconds(error, datetime.now(timezone.utc))
@@ -627,7 +636,7 @@ def run(
             except PublicationError as error:
                 entry.update(status="review", reason=str(error))
             except Exception as error:
-                entry.update(status="error", reason=type(error).__name__)
+                entry.update(status="error", reason=error_reason(error))
                 delay = retry_seconds(error, datetime.now(timezone.utc))
                 if delay is not None:
                     entry["retry_after"] = (datetime.now(timezone.utc) + timedelta(seconds=delay)).isoformat()

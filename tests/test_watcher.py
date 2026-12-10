@@ -502,3 +502,10 @@ def test_hub_source_config_falls_back_to_params_json(monkeypatch):
     assert source.config("lab/Native1", "a" * 40) == {"dim": 8}
     files["config.json"] = {"hidden_size": 8}
     assert source.config("lab/Native1", "a" * 40) == {"hidden_size": 8}
+
+
+def test_error_reasons_say_what_failed_but_never_echo_http_text():
+    assert watcher.error_reason(KeyError("num_hidden_layers")) == "KeyError: 'num_hidden_layers'"
+    http = RuntimeError("GET https://huggingface.co/x?token=y failed")
+    http.response = SimpleNamespace(status_code=500)
+    assert watcher.error_reason(http) == "RuntimeError"
