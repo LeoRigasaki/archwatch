@@ -689,6 +689,27 @@ def latent_moe(record):
     return out, used, checks
 
 
+def mtp(record):
+    """Configured MTP modules against the modules the released weights actually hold."""
+    v, used = approved(record, ["num_mtp_layers", "num_layers", "params_total"])
+    counted = record["params"]["counted_from_weights"]
+    shipped = counted["mtp_params"]
+    out = dict(
+        configured=v["num_mtp_layers"],
+        layers=v["num_layers"],
+        next=v["num_layers"] + 1,
+        tensors=f"{counted['tensor_count']:,}",
+        shipped=f"{shipped:,}",
+        total=params(v["params_total"]),
+        state="ships" if shipped else "does not ship",
+    )
+    checks = [
+        ("MTP parameters in the weights", shipped, render_values(record).get("params_mtp", 0)),
+        ("stored total without MTP", counted["total"] - shipped, v["params_total"]),
+    ]
+    return out, used, checks
+
+
 def lab_preset(record):
     """Starting values for an attention-cache calculator, from the same approved fields."""
     values = render_values(record)
@@ -729,6 +750,7 @@ COMPUTE = {
     "gated_attention": gated_attention,
     "attention_residuals": attention_residuals,
     "latent_moe": latent_moe,
+    "mtp": mtp,
 }
 
 

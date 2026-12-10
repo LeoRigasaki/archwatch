@@ -1,6 +1,6 @@
 # Versioned parameter-counting conventions. Gold labels are frozen under the version that was current when
 # they were written and are never edited; an evaluation maps a record back to the label's version instead.
-current: 2
+current: 3
 versions:
   1:
     adopted: 2026-11-13
@@ -12,6 +12,12 @@ versions:
     params_active: per-token count; unselected experts, MTP, lookup tables and the input embedding excluded; output head counted
     to_version_1:
       params_total: params_total + params_mtp   # exact: both are published
+  3:
+    adopted: 2026-12-10
+    layer_types: indexed MLA layers that reuse an earlier layer's top-k indices (config indexer_types "shared")
+      are their own kind, indexed_mla_shared_index; earlier versions counted them as indexed_mla
+    to_version_2:
+      layer_type_counts: indexed_mla_shared_index merged back into indexed_mla   # exact: a relabel of the same layers
 gold_sets:
   evals/gold: 1
   evals/heldout/newest-2026-11-14: 1

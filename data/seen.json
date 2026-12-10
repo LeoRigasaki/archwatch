@@ -142,6 +142,30 @@
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
+    "MiniMaxAI/MiniMax-M3": {
+      "architecture_hash": "9905d1dbca822564873f2abeff1132c8fba33a0f2baa72cc88b587677b641a97",
+      "attempts": 1,
+      "created_at": "2026-06-02T07:49:31+00:00",
+      "family": "minimax-m",
+      "last_observed_commit": "8f11016727d9e05be3ca12d45ce8ad88ccb2bafe",
+      "last_successful_commit": "8f11016727d9e05be3ca12d45ce8ad88ccb2bafe",
+      "pool": "core",
+      "predecessor": null,
+      "reason": "No earlier same-org family release in the inspected catalog",
+      "status": "ready_for_diagram"
+    },
+    "MiniMaxAI/MiniMax-M3.1-Flash": {
+      "architecture_hash": "f912deb8435af63222e064490891daa046f04d61df07df2055d9dd8eef5a5736",
+      "attempts": 1,
+      "created_at": "2026-10-17T06:37:50+00:00",
+      "family": "minimax-m",
+      "last_observed_commit": "ce7f4df87d2e05262f5775f373dac4772f134041",
+      "last_successful_commit": "ce7f4df87d2e05262f5775f373dac4772f134041",
+      "pool": "core",
+      "predecessor": "MiniMaxAI/MiniMax-M3",
+      "reason": "Latest earlier same-family release of the same size class (2x total, dense/MoE kind)",
+      "status": "ready_for_diagram"
+    },
     "MinimaLabs/KLM-1.6-Chat": {
       "last_observed_commit": "8fb7672abf4334913d92627c1bd2b568e0c7e5c1",
       "last_successful_commit": null,
@@ -214,12 +238,13 @@
     },
     "Qwen/Qwen3.8-2.4T-A95B": {
       "analyzed_commit": "4f885e51d6bbfee5866446d56d3f96f336c39723",
+      "attempts": 1,
       "created_at": "2026-08-08T01:50:52+00:00",
       "family": "qwen",
       "last_observed_commit": "4f885e51d6bbfee5866446d56d3f96f336c39723",
       "last_successful_commit": null,
       "pool": "core",
-      "reason": "Layer pattern is not verified; architecture rendering is withheld",
+      "reason": "No cache rule yet for layer type(s): linear_attention",
       "status": "review"
     },
     "Qwen/Qwen3.8-Flash-Next": {
@@ -239,7 +264,7 @@
       "last_observed_commit": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
       "last_successful_commit": null,
       "pool": "core",
-      "reason": "Layer pattern is not verified; architecture rendering is withheld",
+      "reason": "No cache rule yet for layer type(s): gated_delta_net, qwen_sparse_attention",
       "status": "review"
     },
     "RadixArk/Qwen4-35B-A3B-Dflash2": {
@@ -321,7 +346,7 @@
       "last_observed_commit": "04437a6ce781aa9fbd3063f74d372cf7e1999c06",
       "last_successful_commit": null,
       "pool": "outside",
-      "reason": "Layer pattern is not verified; architecture rendering is withheld",
+      "reason": "No cache rule yet for layer type(s): linear_attention",
       "status": "review"
     },
     "baidu/Unlimited-SVG": {
@@ -484,7 +509,7 @@
       "last_observed_commit": "fd356b3ba21ab6835db85b5d834d96e5f0ab6f5f",
       "last_successful_commit": null,
       "pool": "outside",
-      "reason": "Layer pattern is not verified; architecture rendering is withheld",
+      "reason": "Required published inputs are unavailable: params_total",
       "status": "review"
     },
     "inclusionAI/Qwen3.8-27B-UBTree": {
@@ -814,15 +839,55 @@
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
+    "tencent/Hy4": {
+      "attempts": 1,
+      "created_at": "2026-10-29T08:29:16+00:00",
+      "family": "hy",
+      "last_observed_commit": "d5189e504c89ca3bcf58a2d1b58e5a9f2ecdbe3d",
+      "last_successful_commit": null,
+      "pool": "core",
+      "reason": "Architecture layout/cache sharing is not qualified for this generation; source facts retained for review (model_type hy_v4_vl: DeepSeek-style sparse attention on some layers and sliding-window MLA on the rest, under hyper-connection residual streams, with engram n-gram memory layers; layout and cache rules for these are not qualified.)",
+      "status": "review"
+    },
+    "tencent/Hy4-base": {
+      "attempts": 1,
+      "created_at": "2026-11-18T07:01:12+00:00",
+      "family": "hy",
+      "last_observed_commit": "675c0473ce606f8f8f1e9c079de1caa79eb1db40",
+      "last_successful_commit": null,
+      "pool": "core",
+      "reason": "Architecture layout/cache sharing is not qualified for this generation; source facts retained for review (model_type hy_v4_vl: DeepSeek-style sparse attention on some layers and sliding-window MLA on the rest, under hyper-connection residual streams, with engram n-gram memory layers; layout and cache rules for these are not qualified.)",
+      "status": "review"
+    },
+    "tencent/Hy4-flash": {
+      "attempts": 1,
+      "created_at": "2026-11-17T03:44:46+00:00",
+      "family": "hy",
+      "last_observed_commit": "1e3e4005da28b6ef7f53c1298b09c8e00bfc659e",
+      "last_successful_commit": null,
+      "pool": "core",
+      "reason": "Architecture layout/cache sharing is not qualified for this generation; source facts retained for review (model_type hy_v4_flash: Same family as hy_v4_vl: sparse attention plus sliding-window MLA, hyper-connection residual streams and engram n-gram memory layers; layout and cache rules for these are not qualified.)",
+      "status": "review"
+    },
     "thinkingmachines/Inkling-2-Mini": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-11-17T00:26:57+00:00",
       "family": "inkling",
       "last_observed_commit": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
       "last_successful_commit": null,
-      "pool": "outside",
-      "reason": "Hub existence, config and safetensors checked",
-      "status": "pending"
+      "pool": "core",
+      "reason": "Architecture layout/cache sharing is not qualified for this generation; source facts retained for review (model_type inkling2_loop: The inkling2 attention block plus a looped core (a middle span of layers run several passes); a flat layer stack would misdraw the depth and the per-pass cache.)",
+      "status": "review"
+    },
+    "thinkingmachines/Inkling-2-Small": {
+      "attempts": 1,
+      "created_at": "2026-11-04T19:51:05+00:00",
+      "family": "inkling",
+      "last_observed_commit": "885d78bfca61a7e9a498e33cfa7ad35850533b8c",
+      "last_successful_commit": null,
+      "pool": "core",
+      "reason": "Architecture layout/cache sharing is not qualified for this generation; source facts retained for review (model_type inkling2: A new attention block (factored q/k/v projections, short convolutions on keys and values, relative logits, attention sinks) with attention-residual blocks; the weight reader and the layout/cache rules do not cover it.)",
+      "status": "review"
     },
     "ukisai/Swift-Inkling-2-GSQ-RCO-GGUF": {
       "last_observed_commit": "18f6d0acf40fe8c1e69e5f3e42d7c8d9b52834dc",
@@ -874,12 +939,13 @@
     },
     "zai-org/GLM-5.2": {
       "analyzed_commit": "cf457fa734ab149ffef225f80893eb38c6ff5cdc",
+      "attempts": 1,
       "created_at": "2026-06-16T07:39:20+00:00",
       "family": "glm",
       "last_observed_commit": "cf457fa734ab149ffef225f80893eb38c6ff5cdc",
       "last_successful_commit": null,
       "pool": "core",
-      "reason": "Layer pattern is not verified; architecture rendering is withheld",
+      "reason": "No cache rule yet for layer type(s): indexed_mla, indexed_mla_shared_index",
       "status": "review"
     },
     "zai-org/GLM-5.3": {
@@ -889,7 +955,7 @@
       "last_observed_commit": "ba32f8c19c8738e2c57c71798c601d477a7bf844",
       "last_successful_commit": null,
       "pool": "core",
-      "reason": "Layer pattern is not verified; architecture rendering is withheld",
+      "reason": "No cache rule yet for layer type(s): indexed_mla, indexed_mla_shared_index",
       "status": "review"
     },
     "zai-org/GLM-5.3-Flash-BF16": {
