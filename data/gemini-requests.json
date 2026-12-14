@@ -682,5 +682,22 @@
     "for": "openbmb/MiniCPM5-15B-A2.5B",
     "version": 1,
     "retry": "after HTTP 503"
+  },
+  {
+    "time": 1797019450.5041575,
+    "day": "2026-12-11",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "PaddlePaddle/PaddleOCR-VL-1.8",
+    "version": 1
+  },
+  {
+    "time": 1797019512.1672788,
+    "day": "2026-12-11",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "PaddlePaddle/PaddleOCR-VL-1.8",
+    "version": 1,
+    "retry": "after HTTP 503"
   }
 ]

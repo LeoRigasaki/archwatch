@@ -523,7 +523,7 @@ def _moe_panel(title, t, v):
     hidden, inter = v["hidden_size"], v["moe_expert_intermediate"]
     experts, top = v["moe_num_experts"], v["moe_active_experts"]
     inp, out = _io(g, hidden)
-    router = _need(t, "gate.weight")
+    router = _need(t, "gate.weight", "router.weight")  # gpt-oss names its router mlp.router
     if router[0] != experts:
         raise SpecError("Router width disagrees with the published expert count")
     total = g.node("sum", "sum")

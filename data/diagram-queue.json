@@ -96,6 +96,15 @@
       "folder": "data/generated-diagrams/openbmb__MiniCPM5-15B-A2.5B/a41903fd271e",
       "calls": 2,
       "updated": "2026-12-09"
+    },
+    "PaddlePaddle/PaddleOCR-VL-1.8": {
+      "spec_sha256": "091d612803aa368f2f921173cf51449d88a165660b12c52755b71ea471b5d7b6",
+      "template": "v2",
+      "status": "error",
+      "version": null,
+      "folder": "data/generated-diagrams/PaddlePaddle__PaddleOCR-VL-1.8/091d612803aa",
+      "calls": 2,
+      "updated": "2026-12-11"
     }
   },
   "runs": [
@@ -298,6 +307,40 @@
       "queued": 2,
       "stopped": "provider error: Gemini request failed (HTTP 503); no fallback attempted",
       "waiting": []
+    },
+    {
+      "date": "2026-12-11",
+      "processed": [
+        {
+          "model": "PaddlePaddle/PaddleOCR-VL-1.8",
+          "status": "error",
+          "calls": 2,
+          "responses": 0
+        }
+      ],
+      "skipped": [
+        {
+          "model": "LiquidAI/LFM2.5-24B-A2B-Base",
+          "reason": "Published tensor shapes lack self_attn.o_proj.weight / self_attn.dense.weight"
+        },
+        {
+          "model": "mistralai/Mistral-Large-3-675B-Base-2512",
+          "reason": "Record has no published tensor shapes (block_shapes); reprocess it first"
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "reason": "Published tensor shapes lack gate.weight"
+        }
+      ],
+      "calls": 2,
+      "responses": 0,
+      "queued": 4,
+      "stopped": "provider error: Gemini request failed (HTTP 503); no fallback attempted",
+      "waiting": [
+        "RecursiveSI/flint-v1.1",
+        "microsoft/Aion-1.0-Instruct-2.3B",
+        "openbmb/MiniCPM5-15B-A2.5B"
+      ]
     }
   ]
 }
