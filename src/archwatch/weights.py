@@ -301,6 +301,16 @@ def shape_facts(tensors: dict[str, dict], quant_bits: int | None, *, native_expe
                     out.setdefault("expert_intermediate", b)
                     out.setdefault("expert_input_dim", a)
                 out["ffn_gated"] = True
+        if name.endswith("experts.gate_up_proj_blocks") and len(t["shape"]) == 4 and t["dtype"] == "U8":
+            # MXFP4 (gpt-oss): [expert, 2 x intermediate, blocks, 16 bytes]; a block is 32 4-bit values.
+            down = tensors.get(name.removesuffix("gate_up_proj_blocks") + "down_proj_blocks")
+            _, two_i, blocks, width = t["shape"]
+            hidden = blocks * width * 2
+            if down and len(down["shape"]) == 4 and down["shape"][1] == hidden:
+                if down["shape"][2] * down["shape"][3] * 2 == two_i // 2:  # down reads back the same expert width
+                    out.setdefault("expert_intermediate", two_i // 2)
+                    out.setdefault("expert_input_dim", hidden)
+                    out["ffn_gated"] = True
         if name.endswith(
             ("shared_expert.gate_proj.weight", "shared_experts.gate_proj.weight", "shared_experts.w1.weight")
         ):

@@ -62,7 +62,8 @@ def test_every_source_links_to_its_file_at_the_pinned_commit():
         for href in re.findall(r'<a href="(https://huggingface.co/[^"]+)">', page):
             if href.startswith(base + "blob/"):
                 assert f"/blob/{rec['source_commit']}/" in href, href  # pinned, never a branch
-        assert f'href="{base}blob/{rec["source_commit"]}/config.json">config.json</a>' in page
+        config_file = rec.get("config_file", "config.json")  # params.json for Mistral-native releases
+        assert f'href="{base}blob/{rec["source_commit"]}/{config_file}">' in page
     lfm = (SITE / "models/LiquidAI__LFM3-1.7B-Base.html").read_text()
     assert re.search(r'blob/[0-9a-f]{40}/modeling_lfm3\.py#L\d+">modeling_lfm3\.py line \d+</a>', lfm)
     assert site.source_url({"id": "o/m", "source_commit": "c" * 40, "source_files": []}, "derived:x") is None

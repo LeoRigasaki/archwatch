@@ -1,0 +1,191 @@
+id: openai/gpt-oss-20b
+source_commit: 6cee5e81ee83917806bbde320786a8fb61efebee
+hub_created_at: '2025-08-04T22:33:29+00:00'
+license: apache-2.0
+analyzed_at: '2026-12-10T08:01:48+00:00'
+published:
+  num_layers: 24
+  hidden_size: 2880
+  vocab_size: 201088
+  context_length: 131072
+  num_attention_heads: 64
+  num_kv_heads: 8
+  head_dim: 64
+  attention_type: GQA
+  ffn_gated: true
+  tied_embeddings: false
+  moe_num_experts: 32
+  moe_active_experts: 4
+  moe_shared_experts: 0
+  moe_expert_intermediate: 2880
+  dense_layers: 0
+  sliding_window: 128
+  layer_type_counts:
+    sliding_attention: 12
+    full_attention: 12
+  layer_pattern_per_layer:
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  layer_index_base_in_config: 0
+  params_total: 20914757184
+  params_active: 3608307264
+  params_active_non_embedding: 3029173824
+  model_type: gpt_oss
+  layer_types:
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - full_attention
+  - sliding_attention
+  - full_attention
+  decoder_type: MoE
+  rope:
+    rope_theta: 150000
+    scaling:
+      beta_fast: 32.0
+      beta_slow: 1.0
+      factor: 32.0
+      original_max_position_embeddings: 4096
+      rope_type: yarn
+      truncate: false
+  dense_ffn_intermediate: 2880
+  activation: silu
+  released_weights_format: mxfp4
+  parameter_components:
+    moe_routed_experts: 19116933120
+    attention_or_linear_mixer: 637203456
+    embedding: 579133440
+    lm_head: 579133440
+    moe_router: 2212608
+    norms: 141120
+  weight_header_summary:
+    tensor_count: 459
+    skipped_scale_tensors: 48
+    skipped_buffer_tensors: 0
+  block_shapes:
+    mixers:
+      sliding_attention:
+        layers: 12
+        tensors:
+          input_layernorm.weight:
+          - 2880
+          post_attention_layernorm.weight:
+          - 2880
+          self_attn.k_proj.bias:
+          - 512
+          self_attn.k_proj.weight:
+          - 512
+          - 2880
+          self_attn.o_proj.bias:
+          - 2880
+          self_attn.o_proj.weight:
+          - 2880
+          - 4096
+          self_attn.q_proj.bias:
+          - 4096
+          self_attn.q_proj.weight:
+          - 4096
+          - 2880
+          self_attn.sinks:
+          - 64
+          self_attn.v_proj.bias:
+          - 512
+          self_attn.v_proj.weight:
+          - 512
+          - 2880
+      full_attention:
+        layers: 12
+        tensors:
+          input_layernorm.weight:
+          - 2880
+          post_attention_layernorm.weight:
+          - 2880
+          self_attn.k_proj.bias:
+          - 512
+          self_attn.k_proj.weight:
+          - 512
+          - 2880
+          self_attn.o_proj.bias:
+          - 2880
+          self_attn.o_proj.weight:
+          - 2880
+          - 4096
+          self_attn.q_proj.bias:
+          - 4096
+          self_attn.q_proj.weight:
+          - 4096
+          - 2880
+          self_attn.sinks:
+          - 64
+          self_attn.v_proj.bias:
+          - 512
+          self_attn.v_proj.weight:
+          - 512
+          - 2880
+    ffns:
+    - layer_ranges:
+      - - 0
+        - 23
+      tensors:
+        mlp.router.bias:
+        - 32
+        mlp.router.weight:
+        - 32
+        - 2880
+    globals:
+      embed_tokens.weight:
+      - 201088
+      - 2880
+      lm_head.weight:
+      - 201088
+      - 2880
+      norm.weight:
+      - 2880
+review_queue: []
+unchecked_notes:
+- 'No modeling_*.py in the repo: mechanism details (layer internals, residual scheme,
+  activation) are read from config, card and tensor names only, not from code.'
+- 'Config keys not consumed by the extractor (including metadata/defaults): attention_bias,
+  attention_dropout, eos_token_id, experts_per_token, initial_context_length, initializer_range,
+  output_router_logits, pad_token_id, quantization_config.modules_to_not_convert,
+  rms_norm_eps, router_aux_loss_coef, swiglu_limit, transformers_version, use_cache'

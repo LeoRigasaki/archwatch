@@ -337,3 +337,92 @@ def test_bot_prs_use_bot_pat_only_for_create_pull_request():
     for path in (ROOT / ".github/workflows").glob("*.yml"):
         if path.name not in ("daily.yml", "diagrams.yml"):
             assert "BOT_PAT" not in path.read_text(), path.name
+
+
+def test_daily_carry_continues_from_the_open_pr_without_losing_newer_main_records(tmp_path):
+    ours, theirs = tmp_path / "ours", tmp_path / "theirs"
+    for root in (ours, theirs):
+        (root / "data/models").mkdir(parents=True)
+        (root / "diagrams").mkdir()
+
+    def record(root, stem, analyzed, **extra):
+        (root / f"data/models/{stem}.json").write_text(json.dumps(dict(id=stem, analyzed_at=analyzed, **extra)))
+        (root / f"data/models/{stem}.yaml").write_text(f"id: {stem}\n")
+        (root / f"diagrams/{stem}.svg").write_text(f"<svg>{analyzed}</svg>")
+
+    record(theirs, "new", "2026-12-05")  # processed by the last run, not on main
+    record(ours, "same", "2026-11-01")
+    record(theirs, "same", "2026-12-05", source_commit="b")  # re-analyzed at a newer commit in the PR
+    record(ours, "main_newer", "2026-12-06", source_commit="m")  # merged to main after the PR's run
+    record(theirs, "main_newer", "2026-12-01", source_commit="p")
+    (ours / "data/seen.json").write_text(
+        json.dumps(dict(schema_version=1, models=dict(same={"status": "pending"}, main_newer={"status": "recorded"})))
+    )
+    (theirs / "data/seen.json").write_text(
+        json.dumps(
+            dict(
+                schema_version=1,
+                discovery_errors=["stale"],
+                models=dict(
+                    new={"status": "ready_for_diagram"},
+                    same={"status": "recorded"},
+                    main_newer={"status": "review"},
+                    waiting={"status": "pending", "attempts": 1},
+                ),
+            )
+        )
+    )
+    record(ours, "retried", "2026-12-06")  # merged to main from another PR; the open PR has no record of it
+    seen = json.loads((ours / "data/seen.json").read_text())
+    seen["models"]["retried"] = {"status": "ready_for_diagram"}
+    (ours / "data/seen.json").write_text(json.dumps(seen))
+    pr_seen = json.loads((theirs / "data/seen.json").read_text())
+    pr_seen["models"]["retried"] = {"status": "review"}  # stale: from before that record existed
+    (theirs / "data/seen.json").write_text(json.dumps(pr_seen))
+    result = carry.carry_daily(theirs, ours)
+    assert result == dict(
+        records_taken=2, records_kept_from_main=1, records_only_on_main=1, seen_added=2, seen_updated=1
+    )
+    assert json.loads((ours / "data/models/new.json").read_text())["analyzed_at"] == "2026-12-05"
+    assert (ours / "diagrams/new.svg").exists() and (ours / "data/models/new.yaml").exists()
+    assert json.loads((ours / "data/models/same.json").read_text())["source_commit"] == "b"
+    assert json.loads((ours / "data/models/main_newer.json").read_text())["source_commit"] == "m"
+    seen = json.loads((ours / "data/seen.json").read_text())
+    assert seen["models"] == dict(
+        new={"status": "ready_for_diagram"},
+        same={"status": "recorded"},
+        main_newer={"status": "recorded"},  # main's record is newer, so main's state stays
+        waiting={"status": "pending", "attempts": 1},
+        retried={"status": "ready_for_diagram"},
+    )
+    assert "discovery_errors" not in seen  # the run recomputes these
+
+
+def test_daily_workflow_carries_the_open_pr_before_the_watcher_runs():
+    steps = yaml.safe_load((ROOT / ".github/workflows/daily.yml").read_text())["jobs"]["run"]["steps"]
+    names = [s.get("name", "") for s in steps]
+    carry_step = names.index("Carry its unmerged state")
+    assert "--kind daily" in steps[carry_step]["run"]
+    assert carry_step < names.index("Analyze watched models")
+    assert carry_step < names.index("Discover or process Hub candidates")
+    checkout = steps[carry_step - 1]
+    assert checkout["with"]["ref"] == "daily-update" and checkout["with"]["persist-credentials"] is False
+
+
+def test_ledger_merge_never_collapses_identical_entries():
+    a, b = dict(time=1, model="m"), dict(time=2, model="m", note="correction")
+    assert carry.merge_ledger([a, b, b, b], [a, b]) == [a, b, b, b]  # three identical corrections stay three
+    assert carry.merge_ledger([a], [a, b, b]) == [a, b, b]
+    assert carry.merge_ledger([], []) == []
+
+
+def test_a_run_that_changed_nothing_opens_no_pr():
+    steps = yaml.safe_load((ROOT / ".github/workflows/diagrams.yml").read_text())["jobs"]
+    steps = [s for job in steps.values() for s in job["steps"]]
+    names = [s.get("name", "") for s in steps]
+    work = steps[names.index("Anything to propose")]
+    pr = next(s for s in steps if "create-pull-request" in s.get("uses", ""))
+    assert steps.index(work) < steps.index(pr)
+    assert "steps.work.outputs.changed == 'true'" in pr["if"]
+    for path in ("data/gemini-requests.json", "data/generated-diagrams", "diagrams/generated", '.get("models")'):
+        assert path in work["run"]  # calls, outputs or model state; the run log alone does not count

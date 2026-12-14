@@ -339,6 +339,10 @@ def _extract(config: dict) -> dict[str, Fact]:
         mi = _first(text, ["moe_intermediate_size", "expert_intermediate_size"], prefix)
         if mi is None and text.get("model_type") == "llama4_text":
             mi = _first(text, ["intermediate_size"], prefix)
+        elif mi is None and not _first(text, ["first_k_dense_replace"], prefix) and text.get("intermediate_size"):
+            # Mixtral-style configs (e.g. gpt_oss) have one FFN width and every layer is MoE, so intermediate_size is
+            # the expert width. The weight check (expert rows) confirms it or sends it to review.
+            mi = (text["intermediate_size"], f"config:{prefix}intermediate_size (per expert; no separate MoE key)")
         if mi:
             f["moe_expert_intermediate"] = mi
         lat = _first(text, ["routed_expert_hidden_size", "moe_latent_size"], prefix)
@@ -430,11 +434,9 @@ def _extract(config: dict) -> dict[str, Fact]:
             f"config:{q_where}quantization_config",
         )
         f["_quant_bits"] = (bits, f"config:{q_where}quantization_config")
-    else:
-        f["released_weights_format"] = (
-            str(config.get("dtype") or config.get("torch_dtype") or text.get("dtype")),
-            "config:dtype",
-        )
+    elif dtype := config.get("dtype") or config.get("torch_dtype") or text.get("dtype"):
+        # No dtype in the config (e.g. a Mistral-native params.json): the field stays unpublished, never "None".
+        f["released_weights_format"] = (str(dtype), "config:dtype")
 
     vc = config.get("vision_config")
     if vc:

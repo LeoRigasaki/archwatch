@@ -1,0 +1,195 @@
+id: mistralai/Mistral-Large-3-675B-Base-2512
+source_commit: 3123f82420d99a7fc9313b2d69f9a0ab6cb6ab4d
+hub_created_at: '2025-11-30T13:05:40+00:00'
+license: apache-2.0
+analyzed_at: '2026-12-06T16:41:01+00:00'
+published:
+  num_layers: 61
+  hidden_size: 7168
+  vocab_size: 131072
+  context_length: 262144
+  num_attention_heads: 128
+  num_kv_heads: 128
+  head_dim: 192
+  attention_type: MLA
+  ffn_gated: true
+  tied_embeddings: false
+  moe_num_experts: 128
+  moe_active_experts: 4
+  moe_shared_experts: 1
+  moe_shared_expert_intermediate: 4096
+  moe_expert_intermediate: 4096
+  dense_layers: 3
+  layer_type_counts:
+    full_attention_mla: 61
+  layer_pattern_per_layer:
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  - mla
+  mla_cached_width_per_token: 576
+  params_total: 675991176960
+  params_active: 39007443968
+  params_active_non_embedding: 38067919872
+  layer_types:
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  - full_attention_mla
+  decoder_type: MoE
+  rope:
+    rope_theta: 10000.0
+    scaling:
+      original_max_position_embeddings: 8192
+      factor: 36
+      apply_scale: false
+      beta: 32
+      alpha: 1
+  mla_kv_lora_rank: 512
+  mla_qk_rope_head_dim: 64
+  v_head_dim: 128
+  dense_ffn_intermediate: 16384
+  vision_encoder_layers: 48
+  vision_hidden_size: 1664
+  mla_q_lora_rank: 1536
+  parameter_components:
+    moe_routed_experts: 653908770816
+    attention_or_linear_mixer: 11413422080
+    moe_shared_experts: 5108662272
+    vision: 2495702144
+    dense_ffn: 1056964608
+    embedding: 939524096
+    lm_head: 939524096
+    vision_projector: 74385024
+    moe_router: 53215232
+    norms: 1006592
+  weight_header_summary:
+    tensor_count: 23503
+    skipped_scale_tensors: 0
+    skipped_buffer_tensors: 0
+review_queue: []
+unchecked_notes:
+- 'No modeling_*.py in the repo: mechanism details (layer internals, residual scheme,
+  activation) are read from config, card and tensor names only, not from code.'
+- 'Config keys not consumed by the extractor (including metadata/defaults): head_dim,
+  llama_4_scaling.beta, llama_4_scaling.original_max_position_embeddings, max_position_embeddings,
+  moe.expert_model_parallel, moe.expert_parallel, moe.num_expert_groups, moe.num_expert_groups_per_tok,
+  moe.route_every_n, moe.routed_scale, norm_eps, vision_encoder.adapter_bias, vision_encoder.add_pre_mm_projector_layer_norm,
+  vision_encoder.image_break_token_id, vision_encoder.image_end_token_id, vision_encoder.image_size,
+  vision_encoder.image_token_id, vision_encoder.intermediate_size, vision_encoder.max_image_size,
+  vision_encoder.mm_projector_id, vision_encoder.num_attention_heads, vision_encoder.num_channels,
+  vision_encoder.patch_size, vision_encoder.rope_theta, vision_encoder.spatial_merge_size'

@@ -8,6 +8,8 @@ def source_url(rec, evidence):
     blob = f"https://huggingface.co/{rec['id']}/blob/{rec['source_commit']}/"
     if src == "config":
         return blob + "config.json"
+    if src == "params.json":  # Mistral-native release: its config file
+        return blob + "params.json"
     if src == "card":
         return blob + "README.md"
     if src == "code":
@@ -15,8 +17,9 @@ def source_url(rec, evidence):
         return blob + match.group(1) + (match.group(2) or "") if match else None
     if src == "weights":
         files = rec.get("source_files", [])
-        if "model.safetensors.index.json" in files:
-            return blob + "model.safetensors.index.json"
+        for index in ("model.safetensors.index.json", "consolidated.safetensors.index.json"):
+            if index in files:
+                return blob + index
         weights = sorted(f for f in files if f.endswith(".safetensors"))
         if len(weights) == 1:
             return blob + weights[0]
