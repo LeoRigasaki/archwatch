@@ -74,7 +74,7 @@ holds:
         The inkling2 attention block plus a looped core (a middle span of layers run several passes); a flat layer
         stack would misdraw the depth and the per-pass cache.
       plain: "Reuses a span of layers in several passes, with a new attention design: no drawing or cache rule yet."  # shown on the site; no numbers
-      records: [thinkingmachines/Inkling-2-Mini]
+      records: [thinkingmachines/Inkling-2-Mini-Base]  # Inkling-2-Mini is its fine-tune (Hub base_model)
     gemma4:
       reason: >-
         Global layers use their own head size and KV-head count (global_head_dim 512, 2 global KV heads)

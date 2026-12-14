@@ -1,16 +1,14 @@
 {
- "id": "thinkingmachines/Inkling-2-Mini",
- "source_commit": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
- "hub_created_at": "2026-11-17T00:26:57+00:00",
+ "id": "thinkingmachines/Inkling-2-Mini-Base",
+ "source_commit": "b733a3f3232b24bf3f8015d80ca16705d972d40a",
+ "hub_created_at": "2026-12-09T21:59:57+00:00",
  "license": "apache-2.0",
  "hub_metadata": {
   "base_model": null,
   "base_model_relation": null,
   "tags": [
    "8-bit",
-   "conversational",
    "endpoints_compatible",
-   "eval-results",
    "image-text-to-text",
    "inkling2_loop",
    "license:apache-2.0",
@@ -21,7 +19,7 @@
    "transformers"
   ]
  },
- "analyzed_at": "2026-12-10T10:23:16+00:00",
+ "analyzed_at": "2026-12-14T17:54:19+00:00",
  "config_file": "config.json",
  "facts": {
   "architecture_class": {
@@ -158,24 +156,6 @@
   "unconsumed": [
    "dtype",
    "eos_token_id",
-   "mtp_config.block_size",
-   "mtp_config.head_dim",
-   "mtp_config.hidden_size",
-   "mtp_config.intermediate_size",
-   "mtp_config.local_layer_ids",
-   "mtp_config.markov_head_type",
-   "mtp_config.markov_rank",
-   "mtp_config.max_position_embeddings",
-   "mtp_config.num_attention_heads",
-   "mtp_config.num_hidden_layers",
-   "mtp_config.num_key_value_heads",
-   "mtp_config.o_bias",
-   "mtp_config.q_bias",
-   "mtp_config.rms_norm_eps",
-   "mtp_config.rope_theta",
-   "mtp_config.sliding_window_size",
-   "mtp_config.target_layer_ids",
-   "mtp_config.torch_dtype",
    "quantization_config.quant_algo",
    "text_config.attn_res_normalize_values",
    "text_config.d_rel",
@@ -225,25 +205,23 @@
   "README.md",
   "config.json",
   "model-00001-of-00001.safetensors",
-  "model.safetensors.index.json",
-  "mtp.safetensors"
+  "model.safetensors.index.json"
  ],
  "params": {
   "counted_from_weights": {
-   "total": 26706544312,
-   "text_total": 26388288184,
+   "total": 26388646440,
+   "text_total": 26070390312,
    "mtp_params": 0,
-   "headline_total": 26706544312,
+   "headline_total": 26388646440,
    "by_component": {
     "moe_routed_experts": 24461186088,
-    "other": 724582672,
+    "other": 668593152,
     "embedding": 463159296,
     "lm_head": 463159296,
     "vision": 318256128,
-    "dense_ffn": 198180864,
-    "attention_or_linear_mixer": 70780032,
     "moe_router": 7080960,
-    "norms": 158976
+    "dense_ffn": 7077888,
+    "norms": 133632
    },
    "routed_expert_params": 24461186088,
    "moe_layers": 24,
@@ -254,16 +232,16 @@
     0,
     23
    ],
-   "tensor_count": 1298,
+   "tensor_count": 1244,
    "skipped_scale_tensors": 48,
    "skipped_buffer_tensors": 0
   },
   "active": {
-   "active": 2992766930,
-   "text_active": 3455926226,
-   "text_active_without_embeddings": 2992766930,
-   "text_active_non_embedding": 2529607634,
-   "with_vision": 3774182354
+   "active": 2674869058,
+   "text_active": 3138028354,
+   "text_active_without_embeddings": 2674869058,
+   "text_active_non_embedding": 2211709762,
+   "with_vision": 3456284482
   }
  },
  "cache": {
@@ -396,19 +374,6 @@
     {
      "value": "GQA",
      "evidence": "derived:num_key_value_heads(8) vs num_attention_heads(24)"
-    }
-   ]
-  },
-  {
-   "field": "ffn_gated",
-   "value": true,
-   "status": "single source",
-   "confidence": 0.7,
-   "published": true,
-   "candidates": [
-    {
-     "value": true,
-     "evidence": "weights:FFN gate/up/down tensor layout"
     }
    ]
   },
@@ -578,9 +543,9 @@
     },
     {
      "value": [
-      "attention",
-      "attention",
-      "attention",
+      "unknown",
+      "unknown",
+      "unknown",
       "unknown",
       "unknown",
       "unknown",
@@ -608,53 +573,40 @@
    ]
   },
   {
-   "field": "qk_norm",
-   "value": true,
-   "status": "single source",
-   "confidence": 0.7,
-   "published": true,
-   "candidates": [
-    {
-     "value": true,
-     "evidence": "weights:q_norm/k_norm tensors"
-    }
-   ]
-  },
-  {
    "field": "params_total",
-   "value": 26706544312,
+   "value": 26388646440,
    "status": "single source",
    "confidence": 0.7,
    "published": true,
    "candidates": [
     {
-     "value": 26706544312,
+     "value": 26388646440,
      "evidence": "weights:sum of tensor shapes, MTP modules reported separately"
     }
    ]
   },
   {
    "field": "params_active",
-   "value": 2992766930,
+   "value": 2674869058,
    "status": "single source",
    "confidence": 0.7,
    "published": true,
    "candidates": [
     {
-     "value": 2992766930,
+     "value": 2674869058,
      "evidence": "weights:total - unselected routed experts - MTP - lookup tables - input embedding (head counted)"
     }
    ]
   },
   {
    "field": "params_active_non_embedding",
-   "value": 2529607634,
+   "value": 2211709762,
    "status": "single source",
    "confidence": 0.7,
    "published": true,
    "candidates": [
     {
-     "value": 2529607634,
+     "value": 2211709762,
      "evidence": "weights:active weights without input embedding and output head"
     }
    ]
@@ -804,14 +756,13 @@
    "field": "parameter_components",
    "value": {
     "moe_routed_experts": 24461186088,
-    "other": 724582672,
+    "other": 668593152,
     "embedding": 463159296,
     "lm_head": 463159296,
     "vision": 318256128,
-    "dense_ffn": 198180864,
-    "attention_or_linear_mixer": 70780032,
     "moe_router": 7080960,
-    "norms": 158976
+    "dense_ffn": 7077888,
+    "norms": 133632
    },
    "status": "single source",
    "confidence": 0.7,
@@ -820,14 +771,13 @@
     {
      "value": {
       "moe_routed_experts": 24461186088,
-      "other": 724582672,
+      "other": 668593152,
       "embedding": 463159296,
       "lm_head": 463159296,
       "vision": 318256128,
-      "dense_ffn": 198180864,
-      "attention_or_linear_mixer": 70780032,
       "moe_router": 7080960,
-      "norms": 158976
+      "dense_ffn": 7077888,
+      "norms": 133632
      },
      "evidence": "weights:parameter totals by tensor group"
     }
@@ -836,7 +786,7 @@
   {
    "field": "weight_header_summary",
    "value": {
-    "tensor_count": 1298,
+    "tensor_count": 1244,
     "skipped_scale_tensors": 48,
     "skipped_buffer_tensors": 0
    },
@@ -846,7 +796,7 @@
    "candidates": [
     {
      "value": {
-      "tensor_count": 1298,
+      "tensor_count": 1244,
       "skipped_scale_tensors": 48,
       "skipped_buffer_tensors": 0
      },
@@ -863,7 +813,6 @@
   "num_kv_heads": 8,
   "head_dim": 128,
   "attention_type": "GQA",
-  "ffn_gated": true,
   "tied_embeddings": false,
   "moe_num_experts": 128,
   "moe_active_experts": 8,
@@ -873,10 +822,9 @@
   "layer_type_counts": {
    "full_attention": 24
   },
-  "qk_norm": true,
-  "params_total": 26706544312,
-  "params_active": 2992766930,
-  "params_active_non_embedding": 2529607634,
+  "params_total": 26388646440,
+  "params_active": 2674869058,
+  "params_active_non_embedding": 2211709762,
   "model_type": "inkling2_loop",
   "layer_types": [
    "full_attention",
@@ -911,17 +859,16 @@
   "released_weights_format": "modelopt",
   "parameter_components": {
    "moe_routed_experts": 24461186088,
-   "other": 724582672,
+   "other": 668593152,
    "embedding": 463159296,
    "lm_head": 463159296,
    "vision": 318256128,
-   "dense_ffn": 198180864,
-   "attention_or_linear_mixer": 70780032,
    "moe_router": 7080960,
-   "norms": 158976
+   "dense_ffn": 7077888,
+   "norms": 133632
   },
   "weight_header_summary": {
-   "tensor_count": 1298,
+   "tensor_count": 1244,
    "skipped_scale_tensors": 48,
    "skipped_buffer_tensors": 0
   }
@@ -990,9 +937,9 @@
     },
     {
      "value": [
-      "attention",
-      "attention",
-      "attention",
+      "unknown",
+      "unknown",
+      "unknown",
       "unknown",
       "unknown",
       "unknown",
@@ -1022,12 +969,12 @@
  ],
  "unchecked_notes": [
   "No modeling_*.py in the repo: mechanism details (layer internals, residual scheme, activation) are read from config, card and tensor names only, not from code.",
-  "Config keys not consumed by the extractor (including metadata/defaults): dtype, eos_token_id, mtp_config.block_size, mtp_config.head_dim, mtp_config.hidden_size, mtp_config.intermediate_size, mtp_config.local_layer_ids, mtp_config.markov_head_type, mtp_config.markov_rank, mtp_config.max_position_embeddings, mtp_config.num_attention_heads, mtp_config.num_hidden_layers, mtp_config.num_key_value_heads, mtp_config.o_bias, mtp_config.q_bias, mtp_config.rms_norm_eps, mtp_config.rope_theta, mtp_config.sliding_window_size, mtp_config.target_layer_ids, mtp_config.torch_dtype, quantization_config.quant_algo, text_config.attn_res_normalize_values, text_config.d_rel, text_config.final_logit_softcapping, text_config.local_layer_ids, text_config.log_scaling_alpha, text_config.log_scaling_n_floor, text_config.loop_config.core_end, text_config.loop_config.core_start, text_config.loop_config.gate_rank, text_config.loop_config.is_varloop, text_config.loop_config.num_passes, text_config.mlp_gate_softcap, text_config.mlp_up_softcap, text_config.model_max_length, text_config.n_layers_per_attn_res_block, text_config.o_bias, text_config.q_bias, text_config.qk_l2_clip_threshold, text_config.rel_extent, text_config.rel_l2_clip_threshold, text_config.rms_norm_eps, text_config.route_scale, text_config.sconv_kernel_size, text_config.sliding_window_size, text_config.swa_head_dim, text_config.swa_num_attention_heads, text_config.swa_num_key_value_heads, text_config.torch_dtype, text_config.unpadded_vocab_size, text_config.use_gate_bias, text_config.use_value_norm_no_gamma, vision_config.adapter_merge_size, vision_config.layer_norm_eps, vision_config.mlp_ratio, vision_config.model_type, vision_config.native_patch_size, vision_config.num_attention_heads, vision_config.posemb_grid_size, vision_config.projection_hidden_dim, vision_config.projector_bias, vision_config.temporal_patch_size, vision_config.text_hidden_size"
+  "Config keys not consumed by the extractor (including metadata/defaults): dtype, eos_token_id, quantization_config.quant_algo, text_config.attn_res_normalize_values, text_config.d_rel, text_config.final_logit_softcapping, text_config.local_layer_ids, text_config.log_scaling_alpha, text_config.log_scaling_n_floor, text_config.loop_config.core_end, text_config.loop_config.core_start, text_config.loop_config.gate_rank, text_config.loop_config.is_varloop, text_config.loop_config.num_passes, text_config.mlp_gate_softcap, text_config.mlp_up_softcap, text_config.model_max_length, text_config.n_layers_per_attn_res_block, text_config.o_bias, text_config.q_bias, text_config.qk_l2_clip_threshold, text_config.rel_extent, text_config.rel_l2_clip_threshold, text_config.rms_norm_eps, text_config.route_scale, text_config.sconv_kernel_size, text_config.sliding_window_size, text_config.swa_head_dim, text_config.swa_num_attention_heads, text_config.swa_num_key_value_heads, text_config.torch_dtype, text_config.unpadded_vocab_size, text_config.use_gate_bias, text_config.use_value_norm_no_gamma, vision_config.adapter_merge_size, vision_config.layer_norm_eps, vision_config.mlp_ratio, vision_config.model_type, vision_config.native_patch_size, vision_config.num_attention_heads, vision_config.posemb_grid_size, vision_config.projection_hidden_dim, vision_config.projector_bias, vision_config.temporal_patch_size, vision_config.text_hidden_size"
  ],
  "weight_layer_kinds": [
-  "attention",
-  "attention",
-  "attention",
+  "unknown",
+  "unknown",
+  "unknown",
   "unknown",
   "unknown",
   "unknown",

@@ -143,7 +143,7 @@
       "last_observed_commit": "f382538cba9c99c6706a608e91c567c7b530b751",
       "last_successful_commit": "1da06bec6a819da10b54c67e5c90972b46d81871",
       "pool": "core",
-      "reason": "Hub base_model relation: finetune; excluded before processing",
+      "reason": "Hub base_model relation: finetune; historical derived record excluded",
       "status": "rejected"
     },
     "LiquidAI/LFM3-1.7B-Base": {
@@ -1004,11 +1004,11 @@
       "attempts": 1,
       "created_at": "2026-11-17T00:26:57+00:00",
       "family": "inkling",
-      "last_observed_commit": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+      "last_observed_commit": "5703cc202c340ac1bfcaa761345d5fd4cfc1d21c",
       "last_successful_commit": null,
-      "pool": "core",
-      "reason": "Architecture layout/cache sharing is not qualified for this generation; source facts retained for review (model_type inkling2_loop: The inkling2 attention block plus a looped core (a middle span of layers run several passes); a flat layer stack would misdraw the depth and the per-pass cache.)",
-      "status": "review"
+      "pool": "outside",
+      "reason": "Hub base_model relation: finetune; excluded before processing",
+      "status": "rejected"
     },
     "thinkingmachines/Inkling-2-Mini-Base": {
       "attempts": 1,
@@ -1016,8 +1016,8 @@
       "family": "inkling",
       "last_observed_commit": "b733a3f3232b24bf3f8015d80ca16705d972d40a",
       "last_successful_commit": null,
-      "pool": "outside",
-      "reason": "Layer pattern is not verified; architecture rendering is withheld",
+      "pool": "core",
+      "reason": "Architecture layout/cache sharing is not qualified for this generation; source facts retained for review (model_type inkling2_loop: The inkling2 attention block plus a looped core (a middle span of layers run several passes); a flat layer stack would misdraw the depth and the per-pass cache.)",
       "status": "review"
     },
     "thinkingmachines/Inkling-2-Small": {
