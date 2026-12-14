@@ -8,9 +8,9 @@ Commit `7f7531c7f2b0259b527477c72715ed1805dd95ce`. Code: repo.
 | hidden_size | `4096` | review | gemini-3.8-flash | modeling_motif.py:1059-1059 | the cited lines build no module that reaches the model's state dict |
 | vocab_size | `220160` | verified | gemini-3.8-flash | modeling_motif.py:1312-1312 | none |
 | context_length | `262144` | verified | gemini-3.8-flash | modeling_motif.py:319-319 | none |
-| num_attention_heads | `80` | verified | gemini-3.8-flash | modeling_motif.py:548-548 | none |
-| num_kv_heads | `16` | verified | gemini-3.8-flash | modeling_motif.py:549-549 | none |
-| head_dim | `192` | verified | gemini-3.8-flash | modeling_motif.py:550-550 | none |
+| num_attention_heads | `80` | review | gemini-3.8-flash | modeling_motif.py:548-548 | no heads x head_dim check against the projection rows was possible |
+| num_kv_heads | `16` | review | gemini-3.8-flash | modeling_motif.py:549-549 | no heads x head_dim check against the projection rows was possible |
+| head_dim | `192` | review | gemini-3.8-flash | modeling_motif.py:550-550 | no heads x head_dim check against the projection rows was possible |
 | v_head_dim | `128` | review | gemini-3.8-flash | modeling_motif.py:564-564 | the cited lines build no module that reaches the model's state dict |
 | mla_q_lora_rank | `1024` | review | gemini-3.8-flash | modeling_motif.py:560-560 | the cited lines build no module that reaches the model's state dict |
 | mla_kv_lora_rank | `512` | review | gemini-3.8-flash | modeling_motif.py:561-561 | the cited lines build no module that reaches the model's state dict |
@@ -29,7 +29,7 @@ Field decisions:
 - activation: **verified** "poly_norm" (verified)
 - context_length: **verified** 262144 (verified)
 - ffn_intermediate: **review**  (failed a check or conflicts)
-- head_dim: **verified** 192 (verified)
+- head_dim: **review**  (failed a check or conflicts)
 - hidden_size: **review**  (failed a check or conflicts)
 - mla_kv_lora_rank: **review**  (failed a check or conflicts)
 - mla_q_lora_rank: **review**  (failed a check or conflicts)
@@ -39,8 +39,8 @@ Field decisions:
 - moe_num_experts: **review**  (failed a check or conflicts)
 - moe_shared_experts: **review**  (failed a check or conflicts)
 - normalization_type: **verified** "RMSNorm" (verified)
-- num_attention_heads: **verified** 80 (verified)
-- num_kv_heads: **verified** 16 (verified)
+- num_attention_heads: **review**  (failed a check or conflicts)
+- num_kv_heads: **review**  (failed a check or conflicts)
 - num_layers: **verified** 53 (verified)
 - tied_embeddings: **verified** false (verified)
 - v_head_dim: **review**  (failed a check or conflicts)

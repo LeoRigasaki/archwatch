@@ -142,7 +142,7 @@ def test_heads_times_head_dim_must_match_the_projection_rows():
 
 def test_code_from_another_revision_is_capped_at_review():
     rows = cr.verdicts([claim()], dict(CODE_INFO, version_matches=False), CONFIG, TENSORS, {})
-    assert rows[0]["verdict"] == "review" and "capped at review" in rows[0]["problems"][-1]
+    assert rows[0]["verdict"] == "review" and any("capped at review" in p for p in rows[0]["problems"])
 
 
 def test_dev_versions_are_flagged_and_a_later_release_is_marked_as_a_mismatch(monkeypatch):
@@ -304,8 +304,11 @@ def test_head_dim_from_a_plain_line_is_checked_through_the_projection_rows():
     assert PATHS.get(("modeling_toy.py", 4)) is None  # self.head_dim = config.head_dim builds nothing
     rows = cr.verdicts([claim(), plain], CODE_INFO, CONFIG, TENSORS, {})
     assert rows[1]["weight_status"] == "passed" and rows[1]["verdict"] == "verified"
-    alone = cr.verdicts([plain], CODE_INFO, CONFIG, TENSORS, {})[0]
-    assert alone["weight_status"] == "failed" and "no heads x head_dim check" in alone["problems"][-1]
+    alone = cr.verdicts([plain], CODE_INFO, CONFIG, TENSORS, {})[0]  # config heads 4 x 8 = q_proj rows 32
+    assert alone["weight_status"] == "passed" and alone["verdict"] == "verified"
+    no_heads = {k: v for k, v in CONFIG.items() if k != "num_attention_heads"}
+    alone = cr.verdicts([plain], CODE_INFO, no_heads, TENSORS, {})[0]
+    assert alone["weight_status"] == "failed" and any("no heads x head_dim check" in p for p in alone["problems"])
 
 
 def test_getattr_and_builtins_do_not_build_modules():
@@ -338,3 +341,31 @@ def test_truncated_output_is_kept_and_reported_never_cached_or_crashing(tmp_path
     with pytest.raises(cr.ProviderError):  # no cached answer: a later read calls again
         r.read("org/m", "c" * 40, prompt, "text", purpose="eval")
     assert len(fake.requests) == 2
+
+
+def test_a_head_count_is_never_verified_without_the_projection_check():
+    """Codex review on #46: 4 heads with head_dim 16 against a [32, 16] q_proj must not pass."""
+    config = dict(CONFIG, head_dim=16)
+    rows = cr.verdicts([claim()], CODE_INFO, config, TENSORS, {})  # 4 x 16 = 64, q_proj rows are 32
+    assert rows[0]["verdict"] == "review" and rows[0]["weight_status"] == "failed"
+    no_dims = {k: v for k, v in CONFIG.items() if k not in ("head_dim", "hidden_size")}
+    rows = cr.verdicts([claim()], CODE_INFO, no_dims, TENSORS, {})  # no head size anywhere: cannot be checked
+    assert rows[0]["verdict"] == "review"
+    assert any("no heads x head_dim check" in p for p in rows[0]["problems"])
+    assert cr.verdicts([claim()], CODE_INFO, CONFIG, TENSORS, {})[0]["verdict"] == "verified"  # 4 x 8 = 32
+
+
+def test_a_claimed_layer_list_must_equal_the_cited_config_list():
+    """Codex review on #46: an internally consistent but reordered layer list must not pass."""
+    config = dict(CONFIG, layer_types=["attention", "mamba"])
+    base = dict(field="layer_types", file="modeling_toy.py", line_start=4, line_end=4, quote=LINES[3])
+    reordered = cr.Claim(**base, value='["mamba", "attention"]', config_keys=["layer_types"])
+    row = cr.verdicts([reordered], CODE_INFO, config, TENSORS, {})[0]
+    assert row["verdict"] == "review"
+    assert any("holds a different list" in p for p in row["problems"])
+    uncited = cr.Claim(**base, value='["attention", "mamba"]', config_keys=[])
+    row = cr.verdicts([uncited], CODE_INFO, config, TENSORS, {})[0]
+    assert any("needs a cited config key holding the same structure" in p for p in row["problems"])
+    same = cr.Claim(**base, value='["attention", "mamba"]', config_keys=["layer_types"])
+    row = cr.verdicts([same], CODE_INFO, config, TENSORS, {})[0]
+    assert not any("config" in p and "list" in p for p in row["problems"])

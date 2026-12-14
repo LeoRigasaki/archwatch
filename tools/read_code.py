@@ -38,24 +38,20 @@ def inputs(repo, section, prompt):
     return info, config, code, tensors, rule_facts, cr.prompt_text(prompt, code["files"], config)
 
 
-def decide(first: list[dict], second: list[dict] | None) -> dict:
-    """Per field: verified only when one value survives every check (and, if asked, both models agree)."""
+def decide(rows: list[dict]) -> dict:
+    """Per field: verified only when exactly one value survives every check and no claim conflicts.
+
+    One reader (code_reader.reader); there is no second opinion, so a conflict always leaves the field in review."""
     fields = {}
-    for name in sorted({r["field"] for r in first + (second or [])}):
-        ok1 = {
-            json.dumps(r["value"], sort_keys=True) for r in first if r["field"] == name and r["verdict"] == "verified"
-        }
-        rows2 = [r for r in second or [] if r["field"] == name]
-        ok2 = {json.dumps(r["value"], sort_keys=True) for r in rows2 if r["verdict"] == "verified"}
-        conflicted = any(r["field"] == name and r["conflicts"] for r in first)
-        if second is not None and conflicted:
-            good = len(ok1 | ok2) == 1 and ok1 and ok2
-            why = "both models verified the same value" if good else "models disagree or a claim failed its checks"
-        else:
-            good = len(ok1) == 1 and not conflicted
-            why = "verified" if good else "failed a check or conflicts"
-        value = json.loads(next(iter(ok1 | ok2))) if good else None
-        fields[name] = dict(verdict="verified" if good else "review", value=value, why=why)
+    for name in sorted({r["field"] for r in rows}):
+        ok = {json.dumps(r["value"], sort_keys=True) for r in rows if r["field"] == name and r["verdict"] == "verified"}
+        conflicted = any(r["field"] == name and r["conflicts"] for r in rows)
+        good = len(ok) == 1 and not conflicted
+        fields[name] = dict(
+            verdict="verified" if good else "review",
+            value=json.loads(next(iter(ok))) if good else None,
+            why="verified" if good else "failed a check or conflicts",
+        )
     return fields
 
 
@@ -100,7 +96,7 @@ def main():
         )
         if args.plan or not code["files"]:
             continue
-        rows, second = [], None
+        rows = []
         try:
             reader = cr.CodeReader(config, role=section["reader"], run_id=run_id)
             if calls >= section["max_calls_per_run"]:
@@ -121,8 +117,8 @@ def main():
             prompt_version=prompt["version"],
             code_origin=code["origin"],
             flags=code["flags"],
-            claims=rows + (second or []),
-            fields=decide(rows, second),
+            claims=rows,
+            fields=decide(rows),
             published=False,  # never published from here; a person reviews first
         )
         out.mkdir(parents=True, exist_ok=True)

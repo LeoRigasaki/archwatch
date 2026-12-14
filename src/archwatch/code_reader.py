@@ -454,6 +454,16 @@ def assess(claim: Claim, code: dict, config: dict, tensors: dict[str, dict], pat
             agreement.append(f"config key {key} does not exist")
         elif not isinstance(found, (dict, list)):
             scalars.append((key, found))
+    if isinstance(value, (dict, list)):
+        # A list or map (e.g. layer_types) is only certified against the same structure in config.json: internal
+        # consistency alone cannot tell a reordered or relabelled list from the real one.
+        structured = [
+            (k, found) for k in claim.config_keys if isinstance(found := _resolve_key(config, k), type(value))
+        ]
+        if not structured:
+            agreement.append("a list or map value needs a cited config key holding the same structure")
+        elif all(json.dumps(found, sort_keys=True) != json.dumps(value, sort_keys=True) for _, found in structured):
+            agreement.append(f"config {structured[0][0]} holds a different {type(value).__name__} than the claim")
     # only same-kind values can contradict each other: "RMSNorm" is not refuted by rms_norm_eps = 1e-05
     scalars = [(k, v) for k, v in scalars if isinstance(v, str) == isinstance(value, str)]
     if not isinstance(value, (dict, list)) and len(scalars) == 1 and value != scalars[0][1]:
@@ -522,15 +532,42 @@ def _pattern_problems(kinds: list, tensors: dict[str, dict]) -> list[str]:
     return sorted(set(problems))
 
 
-def cross_checks(values: dict, tensors: dict[str, dict]) -> dict[str, list[str]]:
-    """heads x head_dim must equal the query/key projection widths in the headers."""
-    out: dict[str, list[str]] = {}
+def companion_head_dim(values: dict, config: dict):
+    """head_dim from a passing claim, else from config.json (head_dim, or hidden_size / num_attention_heads)."""
     hd = values.get("head_dim")
+    if isinstance(hd, int) and not isinstance(hd, bool):
+        return hd
+    hd = _resolve_key(config, "head_dim")
+    if isinstance(hd, int) and not isinstance(hd, bool):
+        return hd
+    hidden, heads = _resolve_key(config, "hidden_size"), _resolve_key(config, "num_attention_heads")
+    if isinstance(hidden, int) and isinstance(heads, int) and heads and hidden % heads == 0:
+        return hidden // heads
+    return None
+
+
+def cross_checks(
+    values: dict, tensors: dict[str, dict], hd=None, config_heads: dict | None = None
+) -> tuple[dict[str, list[str]], set[str]]:
+    """heads x head_dim must equal the query/key projection widths in the headers.
+
+    Returns the problems per field and the fields for which that comparison was actually made."""
+    out: dict[str, list[str]] = {}
+    checked: set[str] = set()
+    config_heads = config_heads or {}
+    hd = values.get("head_dim") if hd is None else hd
     for field, regex in (("num_attention_heads", Q_PROJ), ("num_kv_heads", K_PROJ)):
         heads = values.get(field)
-        if not (isinstance(heads, int) and isinstance(hd, int)):
+        if heads is None and "head_dim" in values:
+            heads = config_heads.get(field)  # a lone head_dim claim is checked against the config's head count
+        if not (isinstance(heads, int) and not isinstance(heads, bool) and isinstance(hd, int)):
             continue
         widths = {tensors[n]["shape"][0] for n in tensors if regex.search(n) and len(tensors[n]["shape"]) == 2}
+        if widths:
+            if field in values:
+                checked.add(field)
+            if "head_dim" in values:
+                checked.add("head_dim")
         if widths and heads * hd not in widths:
             out.setdefault(field, []).append(
                 f"{field} {heads} x head_dim {hd} = {heads * hd}; projection rows {sorted(widths)}"
@@ -538,7 +575,7 @@ def cross_checks(values: dict, tensors: dict[str, dict]) -> dict[str, list[str]]
             out.setdefault("head_dim", []).append(
                 f"head_dim {hd} x {field} {heads} does not match projection rows {sorted(widths)}"
             )
-    return out
+    return out, checked
 
 
 def verdicts(claims: list[Claim], code: dict, config: dict, tensors: dict, rule_facts: dict) -> list[dict]:
@@ -556,23 +593,26 @@ def verdicts(claims: list[Claim], code: dict, config: dict, tensors: dict, rule_
             problems.append("code was not read at the model's own revision (see flags); capped at review")
         rows.append(dict(claim.model_dump(), value=value, problems=problems, **a))
     values = {r["field"]: r["value"] for r in rows if not r["problems"]}
-    for field, issues in cross_checks(values, tensors).items():
+    config_heads = {
+        "num_attention_heads": _resolve_key(config, "num_attention_heads"),
+        "num_kv_heads": _resolve_key(config, "num_key_value_heads"),
+    }
+    issues_by_field, checked = cross_checks(values, tensors, companion_head_dim(values, config), config_heads)
+    for field, issues in issues_by_field.items():
         for r in rows:
             if r["field"] == field:
                 r["problems"] = r["problems"] + issues
                 r["weights"] = r["weights"] + issues
                 r["weight_status"] = "failed"
-    checkable = isinstance(values.get("head_dim"), int) and any(
-        isinstance(values.get(f), int) for f in ("num_attention_heads", "num_kv_heads")
-    )
     for r in rows:
-        if r["weight_status"] == "cross-check":
-            if checkable and not r["weights"]:
+        # A head count or head size is never confirmed by citing a module alone: the projection rows decide.
+        if r["field"] in CROSS_CHECKED and r["weight_status"] in ("cross-check", "passed") and not r["weights"]:
+            if r["field"] in checked:
                 r["weight_status"] = "passed"
             else:
-                issue = "no module cited and no heads x head_dim check against the projection rows was possible"
-                r["weights"] = r["weights"] + ([] if r["weights"] else [issue])
-                r["problems"] = r["problems"] + ([] if r["weights"] != [issue] else [issue])
+                issue = "no heads x head_dim check against the projection rows was possible"
+                r["weights"] = r["weights"] + [issue]
+                r["problems"] = r["problems"] + [issue]
                 r["weight_status"] = "failed"
     by_field: dict[str, set] = {}
     for r in rows:

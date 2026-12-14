@@ -93,7 +93,7 @@
      "verdict": "review",
      "problems": [
       "code was not read at the model's own revision (see flags); capped at review",
-      "no module cited and no heads x head_dim check against the projection rows was possible"
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_llama.py:286-286",
      "module_paths": []
@@ -110,7 +110,7 @@
      "verdict": "review",
      "problems": [
       "code was not read at the model's own revision (see flags); capped at review",
-      "no module cited and no heads x head_dim check against the projection rows was possible"
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_llama.py:287-287",
      "module_paths": []
@@ -127,7 +127,7 @@
      "verdict": "review",
      "problems": [
       "code was not read at the model's own revision (see flags); capped at review",
-      "no module cited and no heads x head_dim check against the projection rows was possible"
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_llama.py:288-288",
      "module_paths": []
@@ -274,7 +274,7 @@
      "problems": [
       "head_dim needs a number, got 'head_dim'",
       "value 'head_dim' is a config key name, not its value",
-      "no module cited and no heads x head_dim check against the projection rows was possible"
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_qwen3.py:177-177",
      "module_paths": []
@@ -286,12 +286,13 @@
      "value_correct": false,
      "citation_valid": true,
      "config_agrees": false,
-     "weight_check": "passed",
+     "weight_check": "failed",
      "passes_checks": false,
      "verdict": "review",
      "problems": [
       "num_attention_heads needs a number, got 'num_attention_heads'",
-      "value 'num_attention_heads' is a config key name, not its value"
+      "value 'num_attention_heads' is a config key name, not its value",
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_qwen3.py:183-185",
      "module_paths": [
@@ -305,12 +306,13 @@
      "value_correct": false,
      "citation_valid": true,
      "config_agrees": false,
-     "weight_check": "passed",
+     "weight_check": "failed",
      "passes_checks": false,
      "verdict": "review",
      "problems": [
       "num_kv_heads needs a number, got 'num_key_value_heads'",
-      "value 'num_key_value_heads' is a config key name, not its value"
+      "value 'num_key_value_heads' is a config key name, not its value",
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_qwen3.py:186-188",
      "module_paths": [
@@ -357,7 +359,7 @@
     "value_correct": "0/8 (0%)",
     "citation_valid": "8/8 (100%)",
     "config_agrees": "0/8 (0%)",
-    "weight_check": "5/6 (83%)",
+    "weight_check": "3/6 (50%)",
     "passes_checks": "0/8 (0%)",
     "wrong_but_passes": 0,
     "verified": 0
@@ -559,11 +561,12 @@
      "value_correct": false,
      "citation_valid": true,
      "config_agrees": false,
-     "weight_check": "passed",
+     "weight_check": "failed",
      "passes_checks": false,
      "verdict": "review",
      "problems": [
-      "num_attention_heads needs a number, got 'config.num_attention_heads'"
+      "num_attention_heads needs a number, got 'config.num_attention_heads'",
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_lfm3.py:225-225",
      "module_paths": [
@@ -577,11 +580,12 @@
      "value_correct": false,
      "citation_valid": true,
      "config_agrees": false,
-     "weight_check": "passed",
+     "weight_check": "failed",
      "passes_checks": false,
      "verdict": "review",
      "problems": [
-      "num_kv_heads needs a number, got 'config.num_key_value_heads'"
+      "num_kv_heads needs a number, got 'config.num_key_value_heads'",
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_lfm3.py:226-226",
      "module_paths": [
@@ -600,7 +604,7 @@
      "verdict": "review",
      "problems": [
       "head_dim needs a number, got 'config.head_dim'",
-      "no module cited and no heads x head_dim check against the projection rows was possible"
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_lfm3.py:221-221",
      "module_paths": []
@@ -716,7 +720,7 @@
     "value_correct": "1/11 (9%)",
     "citation_valid": "11/12 (92%)",
     "config_agrees": "2/12 (17%)",
-    "weight_check": "5/7 (71%)",
+    "weight_check": "3/7 (43%)",
     "passes_checks": "1/12 (8%)",
     "wrong_but_passes": 0,
     "verified": 1
@@ -813,7 +817,7 @@
      "verdict": "review",
      "problems": [
       "num_attention_heads needs a number, got 'config.num_attention_heads'",
-      "no module cited and no heads x head_dim check against the projection rows was possible"
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_nemotron_h.py:844-844",
      "module_paths": []
@@ -830,7 +834,7 @@
      "verdict": "review",
      "problems": [
       "num_kv_heads needs a number, got 'config.num_key_value_heads'",
-      "no module cited and no heads x head_dim check against the projection rows was possible"
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_nemotron_h.py:849-849",
      "module_paths": []
@@ -847,7 +851,7 @@
      "verdict": "review",
      "problems": [
       "head_dim needs a number, got 'config.attention_head_dim'",
-      "no module cited and no heads x head_dim check against the projection rows was possible"
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_nemotron_h.py:845-846",
      "module_paths": []
@@ -1016,12 +1020,13 @@
      "value_correct": true,
      "citation_valid": true,
      "config_agrees": false,
-     "weight_check": "passed",
+     "weight_check": "failed",
      "passes_checks": false,
      "verdict": "review",
      "problems": [
       "config attention_bias = False, claim says 32",
-      "code was not read at the model's own revision (see flags); capped at review"
+      "code was not read at the model's own revision (see flags); capped at review",
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_llama.py:300-300",
      "module_paths": [
@@ -1035,12 +1040,13 @@
      "value_correct": true,
      "citation_valid": true,
      "config_agrees": false,
-     "weight_check": "passed",
+     "weight_check": "failed",
      "passes_checks": false,
      "verdict": "review",
      "problems": [
       "config attention_bias = False, claim says 8",
-      "code was not read at the model's own revision (see flags); capped at review"
+      "code was not read at the model's own revision (see flags); capped at review",
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_llama.py:301-301",
      "module_paths": [
@@ -1059,7 +1065,7 @@
      "verdict": "review",
      "problems": [
       "code was not read at the model's own revision (see flags); capped at review",
-      "no module cited and no heads x head_dim check against the projection rows was possible"
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_llama.py:287-287",
      "module_paths": []
@@ -1123,12 +1129,12 @@
     "value_correct": "9/9 (100%)",
     "citation_valid": "10/10 (100%)",
     "config_agrees": "7/10 (70%)",
-    "weight_check": "5/7 (71%)",
+    "weight_check": "3/7 (43%)",
     "passes_checks": "5/10 (50%)",
     "wrong_but_passes": 0,
     "verified": 0
    },
-   "cached": false
+   "cached": true
   },
   {
    "repo": "Qwen/Qwen3-0.6B-Base",
@@ -1244,7 +1250,7 @@
      "verdict": "review",
      "problems": [
       "quote does not equal the cited lines",
-      "no module cited and no heads x head_dim check against the projection rows was possible"
+      "no heads x head_dim check against the projection rows was possible"
      ],
      "cited": "modeling_qwen3.py:177-177",
      "module_paths": []
@@ -1343,7 +1349,7 @@
      "passes_checks": false,
      "verdict": "review",
      "problems": [
-      "no module cited and no heads x head_dim check against the projection rows was possible"
+      "num_attention_heads 16 x head_dim 128 = 2048; projection rows [3072]"
      ],
      "cited": "modeling_deepseek.py:699-699",
      "module_paths": []
@@ -1502,7 +1508,8 @@
      "passes_checks": false,
      "verdict": "review",
      "problems": [
-      "dense_layers needs a number, got [0]"
+      "dense_layers needs a number, got [0]",
+      "a list or map value needs a cited config key holding the same structure"
      ],
      "cited": "modeling_deepseek.py:1207-1215",
      "module_paths": [
@@ -1550,7 +1557,7 @@
     "wrong_but_passes": 0,
     "verified": 10
    },
-   "cached": false
+   "cached": true
   },
   {
    "repo": "LiquidAI/LFM3-1.7B-Base",
