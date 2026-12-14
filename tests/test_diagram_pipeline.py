@@ -426,3 +426,14 @@ def test_a_run_that_changed_nothing_opens_no_pr():
     assert "steps.work.outputs.changed == 'true'" in pr["if"]
     for path in ("data/gemini-requests.json", "data/generated-diagrams", "diagrams/generated", '.get("models")'):
         assert path in work["run"]  # calls, outputs or model state; the run log alone does not count
+
+
+def test_gpt_oss_router_named_mlp_router_builds_a_spec_with_its_expert_count():
+    from archwatch import diagram_checks, diagram_spec
+
+    record = json.loads((ROOT / "data/models/openai__gpt-oss-20b.json").read_text())
+    spec = diagram_spec.build_spec(record, diagram_spec.CURRENT_TEMPLATE)
+    spec = spec if isinstance(spec, dict) else yaml.safe_load(spec)
+    labels = [n["label"] for n in spec["zoom_panels"]["moe"]["nodes"]]
+    assert "router: 32 experts, top 4" in labels and "4 experts: 2880 -> 2880 -> 2880" in labels
+    assert diagram_checks.spec_dimension_problems(spec) == []
