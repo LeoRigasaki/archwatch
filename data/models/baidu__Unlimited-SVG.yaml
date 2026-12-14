@@ -1,8 +1,8 @@
 id: baidu/Unlimited-SVG
-source_commit: b639846504cd82058351bd2db65da17c4a848b6c
+source_commit: cc45db73d62f570bc36e40fbee094ef09b132a2f
 hub_created_at: '2026-11-25T03:40:42+00:00'
 license: mit
-analyzed_at: '2026-12-07T11:42:59+00:00'
+analyzed_at: '2026-12-14T17:33:52+00:00'
 published:
   num_layers: 12
   hidden_size: 1280
