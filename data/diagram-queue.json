@@ -105,6 +105,33 @@
       "folder": "data/generated-diagrams/PaddlePaddle__PaddleOCR-VL-1.8/091d612803aa",
       "calls": 2,
       "updated": "2026-12-11"
+    },
+    "Aleph-Alpha/Bienenelfe-Mini": {
+      "spec_sha256": "1138aa7d7f65788ef841f5b7e2db5380e8d3a60108776fca68d2027df4ece4cf",
+      "template": "v2",
+      "status": "error",
+      "version": null,
+      "folder": "data/generated-diagrams/Aleph-Alpha__Bienenelfe-Mini/1138aa7d7f65",
+      "calls": 2,
+      "updated": "2026-12-14"
+    },
+    "RecursiveSI/flint-v1.1": {
+      "spec_sha256": "0cd1b5d9ef5cd61ea17ac5782ed504c36cdaffb80ea1f1ede49b2ec49c8051ec",
+      "template": "v2",
+      "status": "error",
+      "version": null,
+      "folder": "data/generated-diagrams/RecursiveSI__flint-v1.1/0cd1b5d9ef5c",
+      "calls": 2,
+      "updated": "2026-12-16"
+    },
+    "openai/gpt-oss-20b": {
+      "spec_sha256": "20139408f2a50518f41261411f8b83ad1babc6eea7004392cb29766b33cc0491",
+      "template": "v2",
+      "status": "error",
+      "version": null,
+      "folder": "data/generated-diagrams/openai__gpt-oss-20b/20139408f2a5",
+      "calls": 2,
+      "updated": "2026-12-18"
     }
   },
   "runs": [
@@ -339,6 +366,99 @@
       "waiting": [
         "RecursiveSI/flint-v1.1",
         "microsoft/Aion-1.0-Instruct-2.3B",
+        "openbmb/MiniCPM5-15B-A2.5B"
+      ]
+    },
+    {
+      "date": "2026-12-14",
+      "processed": [
+        {
+          "model": "Aleph-Alpha/Bienenelfe-Mini",
+          "status": "error",
+          "calls": 2,
+          "responses": 0
+        }
+      ],
+      "skipped": [
+        {
+          "model": "LiquidAI/LFM2.5-24B-A2B-Base",
+          "reason": "Published tensor shapes lack self_attn.o_proj.weight / self_attn.dense.weight"
+        },
+        {
+          "model": "mistralai/Mistral-Large-3-675B-Base-2512",
+          "reason": "Record has no published tensor shapes (block_shapes); reprocess it first"
+        }
+      ],
+      "calls": 2,
+      "responses": 0,
+      "queued": 5,
+      "stopped": "provider error: Gemini request failed (HTTP 503); no fallback attempted",
+      "waiting": [
+        "RecursiveSI/flint-v1.1",
+        "openai/gpt-oss-20b",
+        "PaddlePaddle/PaddleOCR-VL-1.8",
+        "openbmb/MiniCPM5-15B-A2.5B"
+      ]
+    },
+    {
+      "date": "2026-12-16",
+      "processed": [
+        {
+          "model": "RecursiveSI/flint-v1.1",
+          "status": "error",
+          "calls": 2,
+          "responses": 0
+        }
+      ],
+      "skipped": [
+        {
+          "model": "LiquidAI/LFM2.5-24B-A2B-Base",
+          "reason": "Published tensor shapes lack self_attn.o_proj.weight / self_attn.dense.weight"
+        },
+        {
+          "model": "mistralai/Mistral-Large-3-675B-Base-2512",
+          "reason": "Record has no published tensor shapes (block_shapes); reprocess it first"
+        }
+      ],
+      "calls": 2,
+      "responses": 0,
+      "queued": 5,
+      "stopped": "provider error: Gemini request failed (HTTP 503); no fallback attempted",
+      "waiting": [
+        "openai/gpt-oss-20b",
+        "Aleph-Alpha/Bienenelfe-Mini",
+        "PaddlePaddle/PaddleOCR-VL-1.8",
+        "openbmb/MiniCPM5-15B-A2.5B"
+      ]
+    },
+    {
+      "date": "2026-12-18",
+      "processed": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "status": "error",
+          "calls": 2,
+          "responses": 0
+        }
+      ],
+      "skipped": [
+        {
+          "model": "LiquidAI/LFM2.5-24B-A2B-Base",
+          "reason": "Published tensor shapes lack self_attn.o_proj.weight / self_attn.dense.weight"
+        },
+        {
+          "model": "mistralai/Mistral-Large-3-675B-Base-2512",
+          "reason": "Record has no published tensor shapes (block_shapes); reprocess it first"
+        }
+      ],
+      "calls": 2,
+      "responses": 0,
+      "queued": 5,
+      "stopped": "provider error: Gemini request timed out; no response",
+      "waiting": [
+        "Aleph-Alpha/Bienenelfe-Mini",
+        "PaddlePaddle/PaddleOCR-VL-1.8",
+        "RecursiveSI/flint-v1.1",
         "openbmb/MiniCPM5-15B-A2.5B"
       ]
     }

@@ -699,5 +699,56 @@
     "for": "PaddlePaddle/PaddleOCR-VL-1.8",
     "version": 1,
     "retry": "after HTTP 503"
+  },
+  {
+    "time": 1797278321.0641499,
+    "day": "2026-12-14",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "Aleph-Alpha/Bienenelfe-Mini",
+    "version": 1
+  },
+  {
+    "time": 1797278396.6030843,
+    "day": "2026-12-14",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "Aleph-Alpha/Bienenelfe-Mini",
+    "version": 1,
+    "retry": "after HTTP 503"
+  },
+  {
+    "time": 1797432589.503951,
+    "day": "2026-12-16",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "RecursiveSI/flint-v1.1",
+    "version": 1
+  },
+  {
+    "time": 1797432653.8716047,
+    "day": "2026-12-16",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "RecursiveSI/flint-v1.1",
+    "version": 1,
+    "retry": "after HTTP 503"
+  },
+  {
+    "time": 1797579867.4395835,
+    "day": "2026-12-17",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "openai/gpt-oss-20b",
+    "version": 1
+  },
+  {
+    "time": 1797580227.5764434,
+    "day": "2026-12-17",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "openai/gpt-oss-20b",
+    "version": 1,
+    "retry": "after a timeout"
   }
 ]
