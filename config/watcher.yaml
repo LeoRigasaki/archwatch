@@ -1,5 +1,8 @@
 schema_version: 1
 core_publishers: [deepseek-ai, Qwen, mistralai, LiquidAI, nvidia, google, meta-llama, microsoft, moonshotai, zai-org]
+# Listed directly every run like the core labs (same processing priority), but without a gold label. Added
+# 2026-12-10: Hy4, Inkling 2 and MiniMax-M3 were only found when they happened to be in the global top 50.
+followed_publishers: [tencent, thinkingmachines, MiniMaxAI]
 tasks: [text-generation, image-text-to-text]
 per_publisher_task: 5
 trending_limit: 50

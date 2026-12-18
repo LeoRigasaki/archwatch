@@ -21,8 +21,19 @@ def equal(expected, actual):
 
 def as_convention(pub: dict, version: int) -> dict:
     """Published values mapped back to an older counting convention (config/counting-conventions.yaml), so frozen
-    labels are compared like for like without editing them. Version 1 counted MTP modules in the total."""
+    labels are compared like for like without editing them. Version 1 counted MTP modules in the total; versions
+    1-2 counted index-sharing MLA layers as indexed_mla."""
     out = dict(pub)
+    if version <= 2:
+        # Version 3 split index-sharing MLA layers out of indexed_mla; earlier labels count them together.
+        shared = "indexed_mla_shared_index"
+        counts = out.get("layer_type_counts")
+        if isinstance(counts, dict) and shared in counts:
+            counts = dict(counts)
+            counts["indexed_mla"] = counts.get("indexed_mla", 0) + counts.pop(shared)
+            out["layer_type_counts"] = counts
+        if isinstance(out.get("layer_types"), list):
+            out["layer_types"] = ["indexed_mla" if t == shared else t for t in out["layer_types"]]
     if version == 1 and "params_total" in out and out.get("params_mtp"):
         out["params_total"] = out["params_total"] + out["params_mtp"]
     return out

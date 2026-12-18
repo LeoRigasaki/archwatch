@@ -27,18 +27,25 @@ def test_convention_1_adds_mtp_back_to_the_total_exactly():
 def test_frozen_held_out_scores_under_both_conventions():
     ev = tool()
     gold = ROOT / "evals/heldout/newest-2026-11-14"
-    v2, v1 = ev.evaluate(gold, ROOT / "data/models"), ev.evaluate(gold, ROOT / "data/models", 1)
+    v2, v1 = ev.evaluate(gold, ROOT / "data/models", 2), ev.evaluate(gold, ROOT / "data/models", 1)
     assert (v2["correct"], v2["total"]) == (134, 139) and (v1["correct"], v1["total"]) == (138, 139)
+    v3 = ev.evaluate(gold, ROOT / "data/models")  # current convention: index-sharing layers are their own kind
+    differs = {(m["id"], f) for m in v3["models"] for f in m["errors"]} - {
+        (m["id"], f) for m in v2["models"] for f in m["errors"]
+    }
+    assert differs == {("mistralai/Mistral-Large-4-1T-A52B", "layer_type_counts")}
     mtp_misses = [
         m["id"]
         for m in v2["models"]
-        if "params_total" in m["errors"] and m["errors"]["params_total"]["reason"] == "different value"
+        if "params_total" in m["errors"]
+        # a record rebuilt at a newer upstream commit reports the same miss as "changed upstream, needs relabel"
+        and m["errors"]["params_total"]["reason"] in ("different value", "changed upstream, needs relabel")
     ]
     assert len(mtp_misses) == 4
     saved = json.loads((ROOT / "results/heldout-current-v1.json").read_text())
     assert saved["correct"] == 138 and saved["convention"] == 1
     conventions = yaml.safe_load((ROOT / "config/counting-conventions.yaml").read_text())
-    assert conventions["current"] == 2 and conventions["gold_sets"]["evals/heldout/newest-2026-11-14"] == 1
+    assert conventions["current"] == 3 and conventions["gold_sets"]["evals/heldout/newest-2026-11-14"] == 1
 
 
 def test_gold_labels_are_unchanged_since_they_were_frozen():

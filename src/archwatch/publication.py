@@ -122,6 +122,13 @@ def render_values(record: dict) -> dict:
 
 def render_cache(values: dict) -> dict:
     memory = calc.cache_model(values)
-    if any(row["grows_per_token_bytes"] is None or row["constant_bytes"] is None for row in memory["breakdown"]):
-        raise PublicationError("Cache calculation contains an unsupported layer type")
+    unsupported = sorted(
+        {
+            row["layer_type"]
+            for row in memory["breakdown"]
+            if row["grows_per_token_bytes"] is None or row["constant_bytes"] is None
+        }
+    )
+    if unsupported:
+        raise PublicationError("No cache rule yet for layer type(s): " + ", ".join(unsupported))
     return memory

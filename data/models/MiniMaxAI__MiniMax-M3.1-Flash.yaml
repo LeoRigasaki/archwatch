@@ -1,0 +1,322 @@
+id: MiniMaxAI/MiniMax-M3.1-Flash
+source_commit: ce7f4df87d2e05262f5775f373dac4772f134041
+hub_created_at: '2026-10-17T06:37:50+00:00'
+license: minimax-community
+analyzed_at: '2026-12-10T10:21:56+00:00'
+published:
+  num_layers: 60
+  hidden_size: 6144
+  vocab_size: 200064
+  context_length: 1048576
+  num_attention_heads: 64
+  num_kv_heads: 4
+  head_dim: 128
+  attention_type: GQA
+  ffn_gated: true
+  tied_embeddings: false
+  moe_num_experts: 128
+  moe_active_experts: 4
+  moe_shared_experts: 1
+  moe_shared_expert_intermediate: 3072
+  moe_expert_intermediate: 3072
+  layer_type_counts:
+    full_attention: 60
+  layer_pattern_per_layer:
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  qk_norm: true
+  params_total: 427381965824
+  params_active: 25075085100
+  params_active_non_embedding: 23845891884
+  model_type: minimax_m3_vl
+  layer_types:
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  decoder_type: MoE
+  rope:
+    rope_theta: 10000000
+    partial_rotary_factor: 0.5
+  dense_ffn_intermediate: 3072
+  vision_encoder_layers: 32
+  vision_hidden_size: 1280
+  activation: swigluoai
+  released_weights_format: mxfp8
+  parameter_components:
+    moe_routed_experts: 413122188672
+    attention_or_linear_mixer: 6861158400
+    moe_shared_experts: 3328376832
+    embedding: 1229193216
+    lm_head: 1229193216
+    dense_ffn: 700710912
+    vision: 631185920
+    vision_projector: 234381312
+    moe_router: 44826624
+    norms: 743424
+    other: 7296
+  weight_header_summary:
+    tensor_count: 89632
+    skipped_scale_tensors: 43776
+    skipped_buffer_tensors: 0
+  block_shapes:
+    mixers:
+      full_attention:
+        layers: 60
+        tensors:
+          input_layernorm.weight:
+          - 6144
+          post_attention_layernorm.weight:
+          - 6144
+          self_attn.index_k_norm.weight:
+          - 128
+          self_attn.index_k_proj.weight:
+          - 128
+          - 6144
+          self_attn.index_k_proj.weight_scale_inv:
+          - 128
+          - 192
+          self_attn.index_q_norm.weight:
+          - 128
+          self_attn.index_q_proj.weight:
+          - 512
+          - 6144
+          self_attn.index_q_proj.weight_scale_inv:
+          - 512
+          - 192
+          self_attn.k_norm.weight:
+          - 128
+          self_attn.k_proj.weight:
+          - 512
+          - 6144
+          self_attn.k_proj.weight_scale_inv:
+          - 512
+          - 192
+          self_attn.o_proj.weight:
+          - 6144
+          - 8192
+          self_attn.o_proj.weight_scale_inv:
+          - 6144
+          - 256
+          self_attn.q_norm.weight:
+          - 128
+          self_attn.q_proj.weight:
+          - 8192
+          - 6144
+          self_attn.q_proj.weight_scale_inv:
+          - 8192
+          - 192
+          self_attn.v_proj.weight:
+          - 512
+          - 6144
+          self_attn.v_proj.weight_scale_inv:
+          - 512
+          - 192
+    ffns:
+    - layer_ranges:
+      - - 0
+        - 2
+      tensors:
+        mlp.down_proj.weight:
+        - 6144
+        - 12288
+        mlp.down_proj.weight_scale_inv:
+        - 6144
+        - 384
+        mlp.gate_proj.weight:
+        - 12288
+        - 6144
+        mlp.gate_proj.weight_scale_inv:
+        - 12288
+        - 192
+        mlp.up_proj.weight:
+        - 12288
+        - 6144
+        mlp.up_proj.weight_scale_inv:
+        - 12288
+        - 192
+    - layer_ranges:
+      - - 3
+        - 59
+      tensors:
+        block_sparse_moe.e_score_correction_bias:
+        - 128
+        block_sparse_moe.gate.weight:
+        - 128
+        - 6144
+        block_sparse_moe.shared_experts.down_proj.weight:
+        - 6144
+        - 3072
+        block_sparse_moe.shared_experts.down_proj.weight_scale_inv:
+        - 6144
+        - 96
+        block_sparse_moe.shared_experts.gate_proj.weight:
+        - 3072
+        - 6144
+        block_sparse_moe.shared_experts.gate_proj.weight_scale_inv:
+        - 3072
+        - 192
+        block_sparse_moe.shared_experts.up_proj.weight:
+        - 3072
+        - 6144
+        block_sparse_moe.shared_experts.up_proj.weight_scale_inv:
+        - 3072
+        - 192
+    globals:
+      embed_tokens.weight:
+      - 200064
+      - 6144
+      lm_head.weight:
+      - 200064
+      - 6144
+      norm.weight:
+      - 6144
+review_queue:
+- field: dense_layers
+  candidates:
+  - value: 0
+    evidence: default:0
+  - value: 3
+    evidence: weights:layers without expert tensors
+unchecked_notes:
+- 'No modeling_*.py in the repo: mechanism details (layer internals, residual scheme,
+  activation) are read from config, card and tensor names only, not from code.'
+- 'Config keys not consumed by the extractor (including metadata/defaults): auto_map.AutoConfig,
+  image_grid_pinpoints, image_seq_length, image_token_index, img_token_compression_config.image_token_compression_method,
+  img_token_compression_config.spatial_merge_size, img_token_compression_config.temporal_patch_size,
+  multimodal_projector_bias, num_reward_heads, process_image_mode, projector_hidden_act,
+  projector_hidden_size, quantization_config.activation_scheme, quantization_config.group_size,
+  quantization_config.ignored_layers, quantization_config.moe_quant_algo, quantization_config.moe_quant_format,
+  quantization_config.weight_block_size, text_config.architectures, text_config.attention_output_gate,
+  text_config.dense_intermediate_size, text_config.moe_layer_freq, text_config.qk_norm_type,
+  text_config.rms_norm_eps, text_config.rotary_dim, text_config.routed_scaling_factor,
+  text_config.scoring_func, text_config.shared_intermediate_size, text_config.sparse_attention_config.sparse_attention_freq,
+  text_config.sparse_attention_config.sparse_block_size, text_config.sparse_attention_config.sparse_disable_index_value,
+  text_config.sparse_attention_config.sparse_index_dim, text_config.sparse_attention_config.sparse_init_block,
+  text_config.sparse_attention_config.sparse_local_block, text_config.sparse_attention_config.sparse_num_index_heads,
+  text_config.sparse_attention_config.sparse_score_type, text_config.sparse_attention_config.sparse_topk_blocks,
+  text_config.sparse_attention_config.use_sparse_attention, text_config.swiglu_alpha,
+  text_config.swiglu_limit, text_config.use_gemma_norm, text_config.use_qk_norm, text_config.use_routing_bias,
+  torch_dtype, transformers_version, video_token_index, vision_config.attention_dropout,
+  vision_config.hidden_act, vision_config.image_size, vision_config.img_token_compression_config.image_token_compression_method,
+  vision_config.img_token_compression_config.spatial_merge_size, vision_config.img_token_compression_config.temporal_patch_size,
+  vision_config.initializer_factor, vision_config.initializer_range, vision_config.intermediate_size,
+  vision_config.layer_norm_eps, vision_config.model_type, vision_config.num_attention_heads,
+  vision_config.num_channels, vision_config.patch_size, vision_config.position_embedding_type,
+  vision_config.projection_dim, vision_config.rope_mode, vision_config.rope_theta,
+  vision_config.vision_segment_max_frames, vision_config.vocab_size, vision_feature_layer,
+  vision_feature_select_strategy'

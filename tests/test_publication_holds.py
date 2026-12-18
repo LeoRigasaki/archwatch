@@ -30,6 +30,10 @@ def test_hold_list_matches_the_previous_hard_coded_list():
         "llama4",
         "glm5_next",
         "gemma4",
+        "hy_v4_vl",
+        "hy_v4_flash",
+        "inkling2",
+        "inkling2_loop",
     }
 
 

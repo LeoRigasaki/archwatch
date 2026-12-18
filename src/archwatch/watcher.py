@@ -101,6 +101,11 @@ def retry_seconds(error, now):
             return None
 
 
+def tracked_publishers(policy: dict) -> list[str]:
+    """Publishers listed directly every run: the core labs (one gold label each) plus followed labs (no gold label)."""
+    return list(policy["core_publishers"]) + list(policy.get("followed_publishers") or [])
+
+
 def load_policy(path: Path) -> dict:
     value = yaml.safe_load(path.read_text())
     if value.get("schema_version") != 1 or not value.get("core_publishers") or not value.get("tasks"):
@@ -263,7 +268,7 @@ class HubSource:
 
 
 def discover(source: HubSource, policy: dict, repos: list[str] | None = None) -> tuple[list[dict], list[str]]:
-    core = {s.casefold() for s in policy["core_publishers"]}
+    core = {s.casefold() for s in tracked_publishers(policy)}
     candidates, errors = {}, []
 
     def add(repo, origin, rank=None):
@@ -283,7 +288,7 @@ def discover(source: HubSource, policy: dict, repos: list[str] | None = None) ->
             add(repo, "explicit")
     else:
         for task in policy["tasks"]:
-            for org in policy["core_publishers"]:
+            for org in tracked_publishers(policy):
                 try:
                     for model in source.listing(
                         author=org, pipeline_tag=task, sort="created_at", limit=policy["per_publisher_task"], full=True
@@ -356,7 +361,7 @@ def run(
                 "family": family(repo, policy),
                 "created_at": record.get("hub_created_at"),
                 "pool": "core"
-                if repo.split("/")[0].casefold() in {o.casefold() for o in policy["core_publishers"]}
+                if repo.split("/")[0].casefold() in {o.casefold() for o in tracked_publishers(policy)}
                 else "outside",
             },
         )
@@ -402,7 +407,7 @@ def run(
             {
                 "id": r,
                 "pool": "core"
-                if r.split("/")[0].casefold() in {o.casefold() for o in policy["core_publishers"]}
+                if r.split("/")[0].casefold() in {o.casefold() for o in tracked_publishers(policy)}
                 else "outside",
                 "explicit": False,
                 "trending_rank": None,
@@ -533,6 +538,7 @@ def run(
         for candidate, info, config in selected[: policy["max_process"]]:
             repo, entry = candidate["id"], entries[candidate["id"]]
             entry["attempts"] = entry.get("attempts", 0) + 1
+            record = None
             try:
                 record = source.analyze(repo, info)
                 if record["id"] != repo or record["source_commit"] != info["sha"]:
@@ -635,6 +641,10 @@ def run(
                 report["processed"] += 1
             except PublicationError as error:
                 entry.update(status="review", reason=str(error))
+                if record is not None and record.get("id") == repo and record.get("source_commit") == info["sha"]:
+                    # Keep the analysed facts as diagnostic JSON (no public YAML or diagram), like the backfill does,
+                    # so a held model is listed with its reason and its facts stay inspectable.
+                    save_record(record, root / "data/models")
             except Exception as error:
                 entry.update(status="error", reason=error_reason(error))
                 delay = retry_seconds(error, datetime.now(timezone.utc))

@@ -1,0 +1,2121 @@
+{
+ "id": "MiniMaxAI/MiniMax-M3.1-Flash",
+ "source_commit": "ce7f4df87d2e05262f5775f373dac4772f134041",
+ "hub_created_at": "2026-10-17T06:37:50+00:00",
+ "license": "minimax-community",
+ "hub_metadata": {
+  "base_model": null,
+  "base_model_relation": null,
+  "tags": [
+   "8-bit",
+   "agent",
+   "arxiv:2606.13392",
+   "coding",
+   "conversational",
+   "custom_code",
+   "endpoints_compatible",
+   "eval-results",
+   "image-text-to-text",
+   "license:other",
+   "minimax_m3_vl",
+   "moe",
+   "multimodal",
+   "mxfp8",
+   "region:us",
+   "safetensors",
+   "transformers",
+   "video"
+  ]
+ },
+ "analyzed_at": "2026-12-10T10:21:56+00:00",
+ "config_file": "config.json",
+ "facts": {
+  "architecture_class": {
+   "value": "MiniMaxM3SparseForConditionalGeneration",
+   "evidence": "config:architectures"
+  },
+  "model_type": {
+   "value": "minimax_m3_vl",
+   "evidence": "config:model_type"
+  },
+  "num_layers": {
+   "value": 60,
+   "evidence": "config:text_config.num_hidden_layers"
+  },
+  "hidden_size": {
+   "value": 6144,
+   "evidence": "config:text_config.hidden_size"
+  },
+  "vocab_size": {
+   "value": 200064,
+   "evidence": "config:text_config.vocab_size"
+  },
+  "context_length": {
+   "value": 1048576,
+   "evidence": "config:text_config.max_position_embeddings"
+  },
+  "tied_embeddings": {
+   "value": false,
+   "evidence": "config:tie_word_embeddings"
+  },
+  "layer_types": {
+   "value": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+   ],
+   "evidence": "config:(no per-layer pattern; all layers assumed identical)"
+  },
+  "layer_type_counts": {
+   "value": {
+    "full_attention": 60
+   },
+   "evidence": "config:(no per-layer pattern; all layers assumed identical)"
+  },
+  "num_attention_heads": {
+   "value": 64,
+   "evidence": "config:text_config.num_attention_heads"
+  },
+  "num_kv_heads": {
+   "value": 4,
+   "evidence": "config:text_config.num_key_value_heads"
+  },
+  "head_dim": {
+   "value": 128,
+   "evidence": "config:text_config.head_dim"
+  },
+  "attention_type": {
+   "value": "GQA",
+   "evidence": "derived:num_key_value_heads(4) vs num_attention_heads(64)"
+  },
+  "decoder_type": {
+   "value": "MoE",
+   "evidence": "config:text_config.num_local_experts"
+  },
+  "moe_num_experts": {
+   "value": 128,
+   "evidence": "config:text_config.num_local_experts"
+  },
+  "moe_active_experts": {
+   "value": 4,
+   "evidence": "config:text_config.num_experts_per_tok"
+  },
+  "moe_shared_experts": {
+   "value": 1,
+   "evidence": "config:text_config.n_shared_experts"
+  },
+  "moe_expert_intermediate": {
+   "value": 3072,
+   "evidence": "config:text_config.intermediate_size (per expert; no separate MoE key)"
+  },
+  "dense_layers": {
+   "value": 0,
+   "evidence": "default:0"
+  },
+  "dense_ffn_intermediate": {
+   "value": 3072,
+   "evidence": "config:text_config.intermediate_size"
+  },
+  "activation": {
+   "value": "swigluoai",
+   "evidence": "config:text_config.hidden_act"
+  },
+  "rope": {
+   "value": {
+    "rope_theta": 10000000,
+    "partial_rotary_factor": 0.5
+   },
+   "evidence": "config:text_config.rope_theta/rope_scaling/partial_rotary_factor/rope_local_base_freq (present keys)"
+  },
+  "released_weights_format": {
+   "value": "mxfp8",
+   "evidence": "config:quantization_config"
+  },
+  "vision_encoder_layers": {
+   "value": 32,
+   "evidence": "config:vision_config"
+  },
+  "vision_hidden_size": {
+   "value": 1280,
+   "evidence": "config:vision_config"
+  }
+ },
+ "config_coverage": {
+  "consumed": [
+   "architectures",
+   "model_type",
+   "quantization_config.quant_method",
+   "text_config.head_dim",
+   "text_config.hidden_act",
+   "text_config.hidden_size",
+   "text_config.intermediate_size",
+   "text_config.max_position_embeddings",
+   "text_config.n_shared_experts",
+   "text_config.num_attention_heads",
+   "text_config.num_experts_per_tok",
+   "text_config.num_hidden_layers",
+   "text_config.num_key_value_heads",
+   "text_config.num_local_experts",
+   "text_config.partial_rotary_factor",
+   "text_config.rope_theta",
+   "text_config.tie_word_embeddings",
+   "text_config.vocab_size",
+   "vision_config.hidden_size",
+   "vision_config.num_hidden_layers"
+  ],
+  "unconsumed": [
+   "auto_map.AutoConfig",
+   "image_grid_pinpoints",
+   "image_seq_length",
+   "image_token_index",
+   "img_token_compression_config.image_token_compression_method",
+   "img_token_compression_config.spatial_merge_size",
+   "img_token_compression_config.temporal_patch_size",
+   "multimodal_projector_bias",
+   "num_reward_heads",
+   "process_image_mode",
+   "projector_hidden_act",
+   "projector_hidden_size",
+   "quantization_config.activation_scheme",
+   "quantization_config.group_size",
+   "quantization_config.ignored_layers",
+   "quantization_config.moe_quant_algo",
+   "quantization_config.moe_quant_format",
+   "quantization_config.weight_block_size",
+   "text_config.architectures",
+   "text_config.attention_output_gate",
+   "text_config.dense_intermediate_size",
+   "text_config.moe_layer_freq",
+   "text_config.qk_norm_type",
+   "text_config.rms_norm_eps",
+   "text_config.rotary_dim",
+   "text_config.routed_scaling_factor",
+   "text_config.scoring_func",
+   "text_config.shared_intermediate_size",
+   "text_config.sparse_attention_config.sparse_attention_freq",
+   "text_config.sparse_attention_config.sparse_block_size",
+   "text_config.sparse_attention_config.sparse_disable_index_value",
+   "text_config.sparse_attention_config.sparse_index_dim",
+   "text_config.sparse_attention_config.sparse_init_block",
+   "text_config.sparse_attention_config.sparse_local_block",
+   "text_config.sparse_attention_config.sparse_num_index_heads",
+   "text_config.sparse_attention_config.sparse_score_type",
+   "text_config.sparse_attention_config.sparse_topk_blocks",
+   "text_config.sparse_attention_config.use_sparse_attention",
+   "text_config.swiglu_alpha",
+   "text_config.swiglu_limit",
+   "text_config.use_gemma_norm",
+   "text_config.use_qk_norm",
+   "text_config.use_routing_bias",
+   "torch_dtype",
+   "transformers_version",
+   "video_token_index",
+   "vision_config.attention_dropout",
+   "vision_config.hidden_act",
+   "vision_config.image_size",
+   "vision_config.img_token_compression_config.image_token_compression_method",
+   "vision_config.img_token_compression_config.spatial_merge_size",
+   "vision_config.img_token_compression_config.temporal_patch_size",
+   "vision_config.initializer_factor",
+   "vision_config.initializer_range",
+   "vision_config.intermediate_size",
+   "vision_config.layer_norm_eps",
+   "vision_config.model_type",
+   "vision_config.num_attention_heads",
+   "vision_config.num_channels",
+   "vision_config.patch_size",
+   "vision_config.position_embedding_type",
+   "vision_config.projection_dim",
+   "vision_config.rope_mode",
+   "vision_config.rope_theta",
+   "vision_config.vision_segment_max_frames",
+   "vision_config.vocab_size",
+   "vision_feature_layer",
+   "vision_feature_select_strategy"
+  ]
+ },
+ "source_files": [
+  "README.md",
+  "config.json",
+  "configuration_minimax_m3_vl.py",
+  "dspark/model-dspark-00001.safetensors",
+  "dspark/model.safetensors.index.json",
+  "model-00001-of-00048.safetensors",
+  "model-00002-of-00048.safetensors",
+  "model-00003-of-00048.safetensors",
+  "model-00004-of-00048.safetensors",
+  "model-00005-of-00048.safetensors",
+  "model-00006-of-00048.safetensors",
+  "model-00007-of-00048.safetensors",
+  "model-00008-of-00048.safetensors",
+  "model-00009-of-00048.safetensors",
+  "model-00010-of-00048.safetensors",
+  "model-00011-of-00048.safetensors",
+  "model-00012-of-00048.safetensors",
+  "model-00013-of-00048.safetensors",
+  "model-00014-of-00048.safetensors",
+  "model-00015-of-00048.safetensors",
+  "model-00016-of-00048.safetensors",
+  "model-00017-of-00048.safetensors",
+  "model-00018-of-00048.safetensors",
+  "model-00019-of-00048.safetensors",
+  "model-00020-of-00048.safetensors",
+  "model-00021-of-00048.safetensors",
+  "model-00022-of-00048.safetensors",
+  "model-00023-of-00048.safetensors",
+  "model-00024-of-00048.safetensors",
+  "model-00025-of-00048.safetensors",
+  "model-00026-of-00048.safetensors",
+  "model-00027-of-00048.safetensors",
+  "model-00028-of-00048.safetensors",
+  "model-00029-of-00048.safetensors",
+  "model-00030-of-00048.safetensors",
+  "model-00031-of-00048.safetensors",
+  "model-00032-of-00048.safetensors",
+  "model-00033-of-00048.safetensors",
+  "model-00034-of-00048.safetensors",
+  "model-00035-of-00048.safetensors",
+  "model-00036-of-00048.safetensors",
+  "model-00037-of-00048.safetensors",
+  "model-00038-of-00048.safetensors",
+  "model-00039-of-00048.safetensors",
+  "model-00040-of-00048.safetensors",
+  "model-00041-of-00048.safetensors",
+  "model-00042-of-00048.safetensors",
+  "model-00043-of-00048.safetensors",
+  "model-00044-of-00048.safetensors",
+  "model-00045-of-00048.safetensors",
+  "model-00046-of-00048.safetensors",
+  "model-00047-of-00048.safetensors",
+  "model-00048-of-00048.safetensors",
+  "model.safetensors.index.json"
+ ],
+ "params": {
+  "counted_from_weights": {
+   "total": 427381965824,
+   "text_total": 426516398592,
+   "mtp_params": 0,
+   "headline_total": 427381965824,
+   "by_component": {
+    "moe_routed_experts": 413122188672,
+    "attention_or_linear_mixer": 6861158400,
+    "moe_shared_experts": 3328376832,
+    "embedding": 1229193216,
+    "lm_head": 1229193216,
+    "dense_ffn": 700710912,
+    "vision": 631185920,
+    "vision_projector": 234381312,
+    "moe_router": 44826624,
+    "norms": 743424,
+    "other": 7296
+   },
+   "routed_expert_params": 413122188672,
+   "moe_layers": 57,
+   "experts_per_moe_layer": [
+    128
+   ],
+   "layer_indices_in_weights": [
+    0,
+    59
+   ],
+   "tensor_count": 89632,
+   "skipped_scale_tensors": 43776,
+   "skipped_buffer_tensors": 0
+  },
+  "active": {
+   "active": 25075085100,
+   "text_active": 26304278316,
+   "text_active_without_embeddings": 25075085100,
+   "text_active_non_embedding": 23845891884,
+   "with_vision": 27169845548
+  }
+ },
+ "cache": {
+  "grows_per_token_bytes": 122880,
+  "grows_per_token_bytes_low": 122880,
+  "constant_bytes": 0,
+  "constant_bytes_low": 0,
+  "naive_mha_per_token_bytes": 1966080,
+  "reduction_vs_naive_mha": 16.0,
+  "memory_at_context": {
+   "8192": {
+    "bytes": 1006632960,
+    "gib": 0.938
+   },
+   "32768": {
+    "bytes": 4026531840,
+    "gib": 3.75
+   },
+   "131072": {
+    "bytes": 16106127360,
+    "gib": 15.0
+   },
+   "262144": {
+    "bytes": 32212254720,
+    "gib": 30.0
+   },
+   "1048576": {
+    "bytes": 128849018880,
+    "gib": 120.0
+   }
+  },
+  "breakdown": [
+   {
+    "layer_type": "full_attention",
+    "layers": 60,
+    "grows_per_token_bytes": 122880,
+    "constant_bytes": 0,
+    "formula": "2 x 4 KV heads x 128 head_dim x 2 B x 60 layers"
+   }
+  ],
+  "assumptions": [
+   "cache values stored in bf16 (2 bytes) unless noted"
+  ]
+ },
+ "code_scan": {
+  "files": [
+   "configuration_minimax_m3_vl.py"
+  ],
+  "classes": [
+   {
+    "name": "MiniMaxVLBaseConfig",
+    "file": "configuration_minimax_m3_vl.py",
+    "line": 43,
+    "doc": "Base config shared by every MiniMax VL variant."
+   },
+   {
+    "name": "MiniMaxM2VLConfig",
+    "file": "configuration_minimax_m3_vl.py",
+    "line": 90,
+    "doc": "MiniMax M2 VL: vision tower + M2 (Mixtral-style MoE) text backbone."
+   },
+   {
+    "name": "MiniMaxM3VLConfig",
+    "file": "configuration_minimax_m3_vl.py",
+    "line": 96,
+    "doc": "MiniMax M3 VL: vision tower + M3 (mixed sparse/dense MoE) text backbone."
+   },
+   {
+    "name": "MiniMaxM2MiniVLConfig",
+    "file": "configuration_minimax_m3_vl.py",
+    "line": 102,
+    "doc": "Legacy alias kept so old ``model_type=\"minimax_m2_mini_vl\"`` ckpts load."
+   },
+   {
+    "name": "MiniMaxM3VLConfig",
+    "file": "configuration_minimax_m3_vl.py",
+    "line": 108,
+    "doc": "Legacy alias kept so old ``model_type=\"minimax_m3_vl\"`` ckpts load."
+   }
+  ],
+  "facts": {
+   "modeling_code_in_repo": {
+    "value": false,
+    "evidence": "repo file list"
+   }
+  }
+ },
+ "card_claims": {
+  "architecture": {
+   "raw": "Native multimodal mixture-of-experts (MoE)"
+  },
+  "params_total": {
+   "raw": "Approximately 428B total; 23B activated per token"
+  }
+ },
+ "checks": [
+  {
+   "field": "num_layers",
+   "value": 60,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 60,
+     "evidence": "config:text_config.num_hidden_layers"
+    },
+    {
+     "value": 60,
+     "evidence": "weights:highest layer index + 1"
+    }
+   ]
+  },
+  {
+   "field": "hidden_size",
+   "value": 6144,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 6144,
+     "evidence": "config:text_config.hidden_size"
+    },
+    {
+     "value": 6144,
+     "evidence": "weights:embed_tokens columns"
+    }
+   ]
+  },
+  {
+   "field": "vocab_size",
+   "value": 200064,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 200064,
+     "evidence": "config:text_config.vocab_size"
+    },
+    {
+     "value": 200064,
+     "evidence": "weights:embed_tokens rows"
+    }
+   ]
+  },
+  {
+   "field": "context_length",
+   "value": 1048576,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 1048576,
+     "evidence": "config:text_config.max_position_embeddings"
+    }
+   ]
+  },
+  {
+   "field": "num_attention_heads",
+   "value": 64,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 64,
+     "evidence": "config:text_config.num_attention_heads"
+    }
+   ]
+  },
+  {
+   "field": "num_kv_heads",
+   "value": 4,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 4,
+     "evidence": "config:text_config.num_key_value_heads"
+    }
+   ]
+  },
+  {
+   "field": "head_dim",
+   "value": 128,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 128,
+     "evidence": "config:text_config.head_dim"
+    }
+   ]
+  },
+  {
+   "field": "attention_type",
+   "value": "GQA",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "GQA",
+     "evidence": "derived:num_key_value_heads(4) vs num_attention_heads(64)"
+    }
+   ]
+  },
+  {
+   "field": "ffn_gated",
+   "value": true,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": true,
+     "evidence": "weights:FFN gate/up/down tensor layout"
+    }
+   ]
+  },
+  {
+   "field": "tied_embeddings",
+   "value": false,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": false,
+     "evidence": "config:tie_word_embeddings"
+    },
+    {
+     "value": false,
+     "evidence": "weights:separate lm_head tensor present or absent"
+    }
+   ]
+  },
+  {
+   "field": "moe_num_experts",
+   "value": 128,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 128,
+     "evidence": "config:text_config.num_local_experts"
+    },
+    {
+     "value": 128,
+     "evidence": "weights:expert tensors per MoE layer"
+    }
+   ]
+  },
+  {
+   "field": "moe_active_experts",
+   "value": 4,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 4,
+     "evidence": "config:text_config.num_experts_per_tok"
+    }
+   ]
+  },
+  {
+   "field": "moe_shared_experts",
+   "value": 1,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 1,
+     "evidence": "config:text_config.n_shared_experts"
+    }
+   ]
+  },
+  {
+   "field": "moe_shared_expert_intermediate",
+   "value": 3072,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 3072,
+     "evidence": "weights:shared expert gate rows"
+    }
+   ]
+  },
+  {
+   "field": "moe_expert_intermediate",
+   "value": 3072,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": 3072,
+     "evidence": "config:text_config.intermediate_size (per expert; no separate MoE key)"
+    },
+    {
+     "value": 3072,
+     "evidence": "weights:experts.0.w1 rows"
+    }
+   ]
+  },
+  {
+   "field": "dense_layers",
+   "value": 3,
+   "status": "conflict",
+   "confidence": 0.3,
+   "published": false,
+   "candidates": [
+    {
+     "value": 0,
+     "evidence": "default:0"
+    },
+    {
+     "value": 3,
+     "evidence": "weights:layers without expert tensors"
+    }
+   ]
+  },
+  {
+   "field": "layer_type_counts",
+   "value": {
+    "full_attention": 60
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "full_attention": 60
+     },
+     "evidence": "config:(no per-layer pattern; all layers assumed identical)"
+    }
+   ]
+  },
+  {
+   "field": "layer_pattern_per_layer",
+   "value": [
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention"
+   ],
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
+   "candidates": [
+    {
+     "value": [
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention"
+     ],
+     "evidence": "config:(no per-layer pattern; all layers assumed identical) (mapped to weight-level kinds)"
+    },
+    {
+     "value": [
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention"
+     ],
+     "evidence": "weights:tensor names per layer"
+    }
+   ]
+  },
+  {
+   "field": "qk_norm",
+   "value": true,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": true,
+     "evidence": "weights:q_norm/k_norm tensors"
+    }
+   ]
+  },
+  {
+   "field": "params_total",
+   "value": 427381965824,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 427381965824,
+     "evidence": "weights:sum of tensor shapes, MTP modules reported separately"
+    }
+   ]
+  },
+  {
+   "field": "params_active",
+   "value": 25075085100,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 25075085100,
+     "evidence": "weights:total - unselected routed experts - MTP - lookup tables - input embedding (head counted)"
+    }
+   ]
+  },
+  {
+   "field": "params_active_non_embedding",
+   "value": 23845891884,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 23845891884,
+     "evidence": "weights:active weights without input embedding and output head"
+    }
+   ]
+  },
+  {
+   "field": "model_type",
+   "value": "minimax_m3_vl",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "minimax_m3_vl",
+     "evidence": "config:model_type"
+    }
+   ]
+  },
+  {
+   "field": "layer_types",
+   "value": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+   ],
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": [
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention"
+     ],
+     "evidence": "config:(no per-layer pattern; all layers assumed identical)"
+    }
+   ]
+  },
+  {
+   "field": "decoder_type",
+   "value": "MoE",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "MoE",
+     "evidence": "config:text_config.num_local_experts"
+    }
+   ]
+  },
+  {
+   "field": "rope",
+   "value": {
+    "rope_theta": 10000000,
+    "partial_rotary_factor": 0.5
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "rope_theta": 10000000,
+      "partial_rotary_factor": 0.5
+     },
+     "evidence": "config:text_config.rope_theta/rope_scaling/partial_rotary_factor/rope_local_base_freq (present keys)"
+    }
+   ]
+  },
+  {
+   "field": "dense_ffn_intermediate",
+   "value": 3072,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 3072,
+     "evidence": "config:text_config.intermediate_size"
+    }
+   ]
+  },
+  {
+   "field": "vision_encoder_layers",
+   "value": 32,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 32,
+     "evidence": "config:vision_config"
+    }
+   ]
+  },
+  {
+   "field": "vision_hidden_size",
+   "value": 1280,
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": 1280,
+     "evidence": "config:vision_config"
+    }
+   ]
+  },
+  {
+   "field": "activation",
+   "value": "swigluoai",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "swigluoai",
+     "evidence": "config:text_config.hidden_act"
+    }
+   ]
+  },
+  {
+   "field": "released_weights_format",
+   "value": "mxfp8",
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": "mxfp8",
+     "evidence": "config:quantization_config"
+    }
+   ]
+  },
+  {
+   "field": "parameter_components",
+   "value": {
+    "moe_routed_experts": 413122188672,
+    "attention_or_linear_mixer": 6861158400,
+    "moe_shared_experts": 3328376832,
+    "embedding": 1229193216,
+    "lm_head": 1229193216,
+    "dense_ffn": 700710912,
+    "vision": 631185920,
+    "vision_projector": 234381312,
+    "moe_router": 44826624,
+    "norms": 743424,
+    "other": 7296
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "moe_routed_experts": 413122188672,
+      "attention_or_linear_mixer": 6861158400,
+      "moe_shared_experts": 3328376832,
+      "embedding": 1229193216,
+      "lm_head": 1229193216,
+      "dense_ffn": 700710912,
+      "vision": 631185920,
+      "vision_projector": 234381312,
+      "moe_router": 44826624,
+      "norms": 743424,
+      "other": 7296
+     },
+     "evidence": "weights:parameter totals by tensor group"
+    }
+   ]
+  },
+  {
+   "field": "weight_header_summary",
+   "value": {
+    "tensor_count": 89632,
+    "skipped_scale_tensors": 43776,
+    "skipped_buffer_tensors": 0
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "tensor_count": 89632,
+      "skipped_scale_tensors": 43776,
+      "skipped_buffer_tensors": 0
+     },
+     "evidence": "weights:tensor header inventory"
+    }
+   ]
+  },
+  {
+   "field": "block_shapes",
+   "value": {
+    "mixers": {
+     "full_attention": {
+      "layers": 60,
+      "tensors": {
+       "input_layernorm.weight": [
+        6144
+       ],
+       "post_attention_layernorm.weight": [
+        6144
+       ],
+       "self_attn.index_k_norm.weight": [
+        128
+       ],
+       "self_attn.index_k_proj.weight": [
+        128,
+        6144
+       ],
+       "self_attn.index_k_proj.weight_scale_inv": [
+        128,
+        192
+       ],
+       "self_attn.index_q_norm.weight": [
+        128
+       ],
+       "self_attn.index_q_proj.weight": [
+        512,
+        6144
+       ],
+       "self_attn.index_q_proj.weight_scale_inv": [
+        512,
+        192
+       ],
+       "self_attn.k_norm.weight": [
+        128
+       ],
+       "self_attn.k_proj.weight": [
+        512,
+        6144
+       ],
+       "self_attn.k_proj.weight_scale_inv": [
+        512,
+        192
+       ],
+       "self_attn.o_proj.weight": [
+        6144,
+        8192
+       ],
+       "self_attn.o_proj.weight_scale_inv": [
+        6144,
+        256
+       ],
+       "self_attn.q_norm.weight": [
+        128
+       ],
+       "self_attn.q_proj.weight": [
+        8192,
+        6144
+       ],
+       "self_attn.q_proj.weight_scale_inv": [
+        8192,
+        192
+       ],
+       "self_attn.v_proj.weight": [
+        512,
+        6144
+       ],
+       "self_attn.v_proj.weight_scale_inv": [
+        512,
+        192
+       ]
+      }
+     }
+    },
+    "ffns": [
+     {
+      "layer_ranges": [
+       [
+        0,
+        2
+       ]
+      ],
+      "tensors": {
+       "mlp.down_proj.weight": [
+        6144,
+        12288
+       ],
+       "mlp.down_proj.weight_scale_inv": [
+        6144,
+        384
+       ],
+       "mlp.gate_proj.weight": [
+        12288,
+        6144
+       ],
+       "mlp.gate_proj.weight_scale_inv": [
+        12288,
+        192
+       ],
+       "mlp.up_proj.weight": [
+        12288,
+        6144
+       ],
+       "mlp.up_proj.weight_scale_inv": [
+        12288,
+        192
+       ]
+      }
+     },
+     {
+      "layer_ranges": [
+       [
+        3,
+        59
+       ]
+      ],
+      "tensors": {
+       "block_sparse_moe.e_score_correction_bias": [
+        128
+       ],
+       "block_sparse_moe.gate.weight": [
+        128,
+        6144
+       ],
+       "block_sparse_moe.shared_experts.down_proj.weight": [
+        6144,
+        3072
+       ],
+       "block_sparse_moe.shared_experts.down_proj.weight_scale_inv": [
+        6144,
+        96
+       ],
+       "block_sparse_moe.shared_experts.gate_proj.weight": [
+        3072,
+        6144
+       ],
+       "block_sparse_moe.shared_experts.gate_proj.weight_scale_inv": [
+        3072,
+        192
+       ],
+       "block_sparse_moe.shared_experts.up_proj.weight": [
+        3072,
+        6144
+       ],
+       "block_sparse_moe.shared_experts.up_proj.weight_scale_inv": [
+        3072,
+        192
+       ]
+      }
+     }
+    ],
+    "globals": {
+     "embed_tokens.weight": [
+      200064,
+      6144
+     ],
+     "lm_head.weight": [
+      200064,
+      6144
+     ],
+     "norm.weight": [
+      6144
+     ]
+    }
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "mixers": {
+       "full_attention": {
+        "layers": 60,
+        "tensors": {
+         "input_layernorm.weight": [
+          6144
+         ],
+         "post_attention_layernorm.weight": [
+          6144
+         ],
+         "self_attn.index_k_norm.weight": [
+          128
+         ],
+         "self_attn.index_k_proj.weight": [
+          128,
+          6144
+         ],
+         "self_attn.index_k_proj.weight_scale_inv": [
+          128,
+          192
+         ],
+         "self_attn.index_q_norm.weight": [
+          128
+         ],
+         "self_attn.index_q_proj.weight": [
+          512,
+          6144
+         ],
+         "self_attn.index_q_proj.weight_scale_inv": [
+          512,
+          192
+         ],
+         "self_attn.k_norm.weight": [
+          128
+         ],
+         "self_attn.k_proj.weight": [
+          512,
+          6144
+         ],
+         "self_attn.k_proj.weight_scale_inv": [
+          512,
+          192
+         ],
+         "self_attn.o_proj.weight": [
+          6144,
+          8192
+         ],
+         "self_attn.o_proj.weight_scale_inv": [
+          6144,
+          256
+         ],
+         "self_attn.q_norm.weight": [
+          128
+         ],
+         "self_attn.q_proj.weight": [
+          8192,
+          6144
+         ],
+         "self_attn.q_proj.weight_scale_inv": [
+          8192,
+          192
+         ],
+         "self_attn.v_proj.weight": [
+          512,
+          6144
+         ],
+         "self_attn.v_proj.weight_scale_inv": [
+          512,
+          192
+         ]
+        }
+       }
+      },
+      "ffns": [
+       {
+        "layer_ranges": [
+         [
+          0,
+          2
+         ]
+        ],
+        "tensors": {
+         "mlp.down_proj.weight": [
+          6144,
+          12288
+         ],
+         "mlp.down_proj.weight_scale_inv": [
+          6144,
+          384
+         ],
+         "mlp.gate_proj.weight": [
+          12288,
+          6144
+         ],
+         "mlp.gate_proj.weight_scale_inv": [
+          12288,
+          192
+         ],
+         "mlp.up_proj.weight": [
+          12288,
+          6144
+         ],
+         "mlp.up_proj.weight_scale_inv": [
+          12288,
+          192
+         ]
+        }
+       },
+       {
+        "layer_ranges": [
+         [
+          3,
+          59
+         ]
+        ],
+        "tensors": {
+         "block_sparse_moe.e_score_correction_bias": [
+          128
+         ],
+         "block_sparse_moe.gate.weight": [
+          128,
+          6144
+         ],
+         "block_sparse_moe.shared_experts.down_proj.weight": [
+          6144,
+          3072
+         ],
+         "block_sparse_moe.shared_experts.down_proj.weight_scale_inv": [
+          6144,
+          96
+         ],
+         "block_sparse_moe.shared_experts.gate_proj.weight": [
+          3072,
+          6144
+         ],
+         "block_sparse_moe.shared_experts.gate_proj.weight_scale_inv": [
+          3072,
+          192
+         ],
+         "block_sparse_moe.shared_experts.up_proj.weight": [
+          3072,
+          6144
+         ],
+         "block_sparse_moe.shared_experts.up_proj.weight_scale_inv": [
+          3072,
+          192
+         ]
+        }
+       }
+      ],
+      "globals": {
+       "embed_tokens.weight": [
+        200064,
+        6144
+       ],
+       "lm_head.weight": [
+        200064,
+        6144
+       ],
+       "norm.weight": [
+        6144
+       ]
+      }
+     },
+     "evidence": "weights:per-layer tensor shapes, identical within each config layer type"
+    }
+   ]
+  }
+ ],
+ "published": {
+  "num_layers": 60,
+  "hidden_size": 6144,
+  "vocab_size": 200064,
+  "context_length": 1048576,
+  "num_attention_heads": 64,
+  "num_kv_heads": 4,
+  "head_dim": 128,
+  "attention_type": "GQA",
+  "ffn_gated": true,
+  "tied_embeddings": false,
+  "moe_num_experts": 128,
+  "moe_active_experts": 4,
+  "moe_shared_experts": 1,
+  "moe_shared_expert_intermediate": 3072,
+  "moe_expert_intermediate": 3072,
+  "layer_type_counts": {
+   "full_attention": 60
+  },
+  "layer_pattern_per_layer": [
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention"
+  ],
+  "qk_norm": true,
+  "params_total": 427381965824,
+  "params_active": 25075085100,
+  "params_active_non_embedding": 23845891884,
+  "model_type": "minimax_m3_vl",
+  "layer_types": [
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention"
+  ],
+  "decoder_type": "MoE",
+  "rope": {
+   "rope_theta": 10000000,
+   "partial_rotary_factor": 0.5
+  },
+  "dense_ffn_intermediate": 3072,
+  "vision_encoder_layers": 32,
+  "vision_hidden_size": 1280,
+  "activation": "swigluoai",
+  "released_weights_format": "mxfp8",
+  "parameter_components": {
+   "moe_routed_experts": 413122188672,
+   "attention_or_linear_mixer": 6861158400,
+   "moe_shared_experts": 3328376832,
+   "embedding": 1229193216,
+   "lm_head": 1229193216,
+   "dense_ffn": 700710912,
+   "vision": 631185920,
+   "vision_projector": 234381312,
+   "moe_router": 44826624,
+   "norms": 743424,
+   "other": 7296
+  },
+  "weight_header_summary": {
+   "tensor_count": 89632,
+   "skipped_scale_tensors": 43776,
+   "skipped_buffer_tensors": 0
+  },
+  "block_shapes": {
+   "mixers": {
+    "full_attention": {
+     "layers": 60,
+     "tensors": {
+      "input_layernorm.weight": [
+       6144
+      ],
+      "post_attention_layernorm.weight": [
+       6144
+      ],
+      "self_attn.index_k_norm.weight": [
+       128
+      ],
+      "self_attn.index_k_proj.weight": [
+       128,
+       6144
+      ],
+      "self_attn.index_k_proj.weight_scale_inv": [
+       128,
+       192
+      ],
+      "self_attn.index_q_norm.weight": [
+       128
+      ],
+      "self_attn.index_q_proj.weight": [
+       512,
+       6144
+      ],
+      "self_attn.index_q_proj.weight_scale_inv": [
+       512,
+       192
+      ],
+      "self_attn.k_norm.weight": [
+       128
+      ],
+      "self_attn.k_proj.weight": [
+       512,
+       6144
+      ],
+      "self_attn.k_proj.weight_scale_inv": [
+       512,
+       192
+      ],
+      "self_attn.o_proj.weight": [
+       6144,
+       8192
+      ],
+      "self_attn.o_proj.weight_scale_inv": [
+       6144,
+       256
+      ],
+      "self_attn.q_norm.weight": [
+       128
+      ],
+      "self_attn.q_proj.weight": [
+       8192,
+       6144
+      ],
+      "self_attn.q_proj.weight_scale_inv": [
+       8192,
+       192
+      ],
+      "self_attn.v_proj.weight": [
+       512,
+       6144
+      ],
+      "self_attn.v_proj.weight_scale_inv": [
+       512,
+       192
+      ]
+     }
+    }
+   },
+   "ffns": [
+    {
+     "layer_ranges": [
+      [
+       0,
+       2
+      ]
+     ],
+     "tensors": {
+      "mlp.down_proj.weight": [
+       6144,
+       12288
+      ],
+      "mlp.down_proj.weight_scale_inv": [
+       6144,
+       384
+      ],
+      "mlp.gate_proj.weight": [
+       12288,
+       6144
+      ],
+      "mlp.gate_proj.weight_scale_inv": [
+       12288,
+       192
+      ],
+      "mlp.up_proj.weight": [
+       12288,
+       6144
+      ],
+      "mlp.up_proj.weight_scale_inv": [
+       12288,
+       192
+      ]
+     }
+    },
+    {
+     "layer_ranges": [
+      [
+       3,
+       59
+      ]
+     ],
+     "tensors": {
+      "block_sparse_moe.e_score_correction_bias": [
+       128
+      ],
+      "block_sparse_moe.gate.weight": [
+       128,
+       6144
+      ],
+      "block_sparse_moe.shared_experts.down_proj.weight": [
+       6144,
+       3072
+      ],
+      "block_sparse_moe.shared_experts.down_proj.weight_scale_inv": [
+       6144,
+       96
+      ],
+      "block_sparse_moe.shared_experts.gate_proj.weight": [
+       3072,
+       6144
+      ],
+      "block_sparse_moe.shared_experts.gate_proj.weight_scale_inv": [
+       3072,
+       192
+      ],
+      "block_sparse_moe.shared_experts.up_proj.weight": [
+       3072,
+       6144
+      ],
+      "block_sparse_moe.shared_experts.up_proj.weight_scale_inv": [
+       3072,
+       192
+      ]
+     }
+    }
+   ],
+   "globals": {
+    "embed_tokens.weight": [
+     200064,
+     6144
+    ],
+    "lm_head.weight": [
+     200064,
+     6144
+    ],
+    "norm.weight": [
+     6144
+    ]
+   }
+  }
+ },
+ "review_queue": [
+  {
+   "field": "dense_layers",
+   "value": 3,
+   "status": "conflict",
+   "confidence": 0.3,
+   "published": false,
+   "candidates": [
+    {
+     "value": 0,
+     "evidence": "default:0"
+    },
+    {
+     "value": 3,
+     "evidence": "weights:layers without expert tensors"
+    }
+   ]
+  }
+ ],
+ "unchecked_notes": [
+  "No modeling_*.py in the repo: mechanism details (layer internals, residual scheme, activation) are read from config, card and tensor names only, not from code.",
+  "Config keys not consumed by the extractor (including metadata/defaults): auto_map.AutoConfig, image_grid_pinpoints, image_seq_length, image_token_index, img_token_compression_config.image_token_compression_method, img_token_compression_config.spatial_merge_size, img_token_compression_config.temporal_patch_size, multimodal_projector_bias, num_reward_heads, process_image_mode, projector_hidden_act, projector_hidden_size, quantization_config.activation_scheme, quantization_config.group_size, quantization_config.ignored_layers, quantization_config.moe_quant_algo, quantization_config.moe_quant_format, quantization_config.weight_block_size, text_config.architectures, text_config.attention_output_gate, text_config.dense_intermediate_size, text_config.moe_layer_freq, text_config.qk_norm_type, text_config.rms_norm_eps, text_config.rotary_dim, text_config.routed_scaling_factor, text_config.scoring_func, text_config.shared_intermediate_size, text_config.sparse_attention_config.sparse_attention_freq, text_config.sparse_attention_config.sparse_block_size, text_config.sparse_attention_config.sparse_disable_index_value, text_config.sparse_attention_config.sparse_index_dim, text_config.sparse_attention_config.sparse_init_block, text_config.sparse_attention_config.sparse_local_block, text_config.sparse_attention_config.sparse_num_index_heads, text_config.sparse_attention_config.sparse_score_type, text_config.sparse_attention_config.sparse_topk_blocks, text_config.sparse_attention_config.use_sparse_attention, text_config.swiglu_alpha, text_config.swiglu_limit, text_config.use_gemma_norm, text_config.use_qk_norm, text_config.use_routing_bias, torch_dtype, transformers_version, video_token_index, vision_config.attention_dropout, vision_config.hidden_act, vision_config.image_size, vision_config.img_token_compression_config.image_token_compression_method, vision_config.img_token_compression_config.spatial_merge_size, vision_config.img_token_compression_config.temporal_patch_size, vision_config.initializer_factor, vision_config.initializer_range, vision_config.intermediate_size, vision_config.layer_norm_eps, vision_config.model_type, vision_config.num_attention_heads, vision_config.num_channels, vision_config.patch_size, vision_config.position_embedding_type, vision_config.projection_dim, vision_config.rope_mode, vision_config.rope_theta, vision_config.vision_segment_max_frames, vision_config.vocab_size, vision_feature_layer, vision_feature_select_strategy"
+ ],
+ "weight_layer_kinds": [
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention"
+ ],
+ "predecessor": {
+  "id": "MiniMaxAI/MiniMax-M3",
+  "source_commit": "8f11016727d9e05be3ca12d45ce8ad88ccb2bafe",
+  "selection": "Latest earlier same-family release of the same size class (2x total, dense/MoE kind)"
+ },
+ "diff_vs_predecessor": [
+  {
+   "field": "released_weights_format",
+   "before": "bfloat16",
+   "after": "mxfp8"
+  },
+  {
+   "field": "params_total",
+   "before": 427040140160,
+   "after": 427381965824
+  },
+  {
+   "field": "params_active",
+   "before": 24733280640,
+   "after": 25075085100
+  },
+  {
+   "field": "num_mtp_layers",
+   "before": 1,
+   "after": null
+  }
+ ],
+ "tensor_diff_vs_predecessor": {
+  "added": [
+   {
+    "pattern": "layers.*.self_attn.o_proj.weight_scale_inv",
+    "params": 94371840
+   },
+   {
+    "pattern": "layers.*.self_attn.q_proj.weight_scale_inv",
+    "params": 94371840
+   },
+   {
+    "pattern": "layers.*.block_sparse_moe.shared_experts.down_proj.weight_scale_inv",
+    "params": 33619968
+   },
+   {
+    "pattern": "layers.*.block_sparse_moe.shared_experts.gate_proj.weight_scale_inv",
+    "params": 33619968
+   },
+   {
+    "pattern": "layers.*.block_sparse_moe.shared_experts.up_proj.weight_scale_inv",
+    "params": 33619968
+   },
+   {
+    "pattern": "layers.*.mlp.down_proj.weight_scale_inv",
+    "params": 7077888
+   }
+  ],
+  "added_total": 330028416,
+  "added_count": 15,
+  "removed": [],
+  "removed_total": 0,
+  "removed_count": 0
+ }
+}

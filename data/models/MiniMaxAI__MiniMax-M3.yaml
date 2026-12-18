@@ -1,0 +1,209 @@
+id: MiniMaxAI/MiniMax-M3
+source_commit: 8f11016727d9e05be3ca12d45ce8ad88ccb2bafe
+hub_created_at: '2026-06-02T07:49:31+00:00'
+license: minimax-community
+analyzed_at: '2026-12-10T10:21:53+00:00'
+published:
+  num_layers: 60
+  hidden_size: 6144
+  vocab_size: 200064
+  context_length: 1048576
+  num_attention_heads: 64
+  num_kv_heads: 4
+  head_dim: 128
+  attention_type: GQA
+  ffn_gated: true
+  tied_embeddings: false
+  moe_num_experts: 128
+  moe_active_experts: 4
+  moe_shared_experts: 1
+  moe_shared_expert_intermediate: 3072
+  moe_expert_intermediate: 3072
+  layer_type_counts:
+    full_attention: 60
+  layer_pattern_per_layer:
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  - attention
+  qk_norm: true
+  params_total: 427040140160
+  params_active: 24733280640
+  params_active_non_embedding: 23504087424
+  model_type: minimax_m3_vl
+  num_mtp_layers: 1
+  layer_types:
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  - full_attention
+  decoder_type: MoE
+  rope:
+    rope_theta: 5000000
+    partial_rotary_factor: 0.5
+  dense_ffn_intermediate: 3072
+  vision_encoder_layers: 32
+  vision_hidden_size: 1280
+  activation: swigluoai
+  released_weights_format: bfloat16
+  parameter_components:
+    moe_routed_experts: 413122166784
+    attention_or_linear_mixer: 6641448192
+    moe_shared_experts: 3227516928
+    embedding: 1229193216
+    lm_head: 1229193216
+    dense_ffn: 679477248
+    vision: 631185920
+    vision_projector: 234381312
+    moe_router: 44826624
+    norms: 743424
+    other: 7296
+  weight_header_summary:
+    tensor_count: 23416
+    skipped_scale_tensors: 0
+    skipped_buffer_tensors: 0
+review_queue:
+- field: dense_layers
+  candidates:
+  - value: 0
+    evidence: default:0
+  - value: 3
+    evidence: weights:layers without expert tensors
+unchecked_notes:
+- 'No modeling_*.py in the repo: mechanism details (layer internals, residual scheme,
+  activation) are read from config, card and tensor names only, not from code.'
+- 'Config keys not consumed by the extractor (including metadata/defaults): auto_map.AutoConfig,
+  image_grid_pinpoints, image_seq_length, image_token_index, img_token_compression_config.image_token_compression_method,
+  img_token_compression_config.spatial_merge_size, img_token_compression_config.temporal_patch_size,
+  multimodal_projector_bias, num_reward_heads, process_image_mode, projector_hidden_act,
+  projector_hidden_size, text_config.architectures, text_config.attention_output_gate,
+  text_config.dense_intermediate_size, text_config.moe_layer_freq, text_config.num_mtp_modules,
+  text_config.qk_norm_type, text_config.rms_norm_eps, text_config.rotary_dim, text_config.routed_scaling_factor,
+  text_config.scoring_func, text_config.shared_intermediate_size, text_config.sparse_attention_config.sparse_attention_freq,
+  text_config.sparse_attention_config.sparse_block_size, text_config.sparse_attention_config.sparse_disable_index_value,
+  text_config.sparse_attention_config.sparse_index_dim, text_config.sparse_attention_config.sparse_init_block,
+  text_config.sparse_attention_config.sparse_local_block, text_config.sparse_attention_config.sparse_num_index_heads,
+  text_config.sparse_attention_config.sparse_score_type, text_config.sparse_attention_config.sparse_topk_blocks,
+  text_config.sparse_attention_config.use_sparse_attention, text_config.swiglu_alpha,
+  text_config.swiglu_limit, text_config.use_gemma_norm, text_config.use_qk_norm, text_config.use_routing_bias,
+  transformers_version, video_token_index, vision_config.attention_dropout, vision_config.hidden_act,
+  vision_config.image_size, vision_config.img_token_compression_config.image_token_compression_method,
+  vision_config.img_token_compression_config.spatial_merge_size, vision_config.img_token_compression_config.temporal_patch_size,
+  vision_config.initializer_factor, vision_config.initializer_range, vision_config.intermediate_size,
+  vision_config.layer_norm_eps, vision_config.model_type, vision_config.num_attention_heads,
+  vision_config.num_channels, vision_config.patch_size, vision_config.position_embedding_type,
+  vision_config.projection_dim, vision_config.rope_mode, vision_config.rope_theta,
+  vision_config.vision_segment_max_frames, vision_config.vocab_size, vision_feature_layer,
+  vision_feature_select_strategy'
