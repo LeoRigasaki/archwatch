@@ -2,7 +2,9 @@ schema_version: 1
 free_only: true
 endpoint: https://generativelanguage.googleapis.com/v1beta
 key_env: GEMINI_API_KEY
-request_timeout_seconds: 300
+# Successful diagram calls took 90-226 s (thinking up to 25K tokens); 300 s cut off healthy but slow responses
+# (gpt-oss-20b, 18 Dec: two timeouts, each a spent call). A timeout is still treated like a 5xx: one logged retry.
+request_timeout_seconds: 600
 temperature: 0.2
 models:
   diagram:
