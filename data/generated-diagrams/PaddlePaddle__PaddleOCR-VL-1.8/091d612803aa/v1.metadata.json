@@ -1,0 +1,29 @@
+{
+  "model": "gemini-4-hydrogen",
+  "finish_reason": "STOP",
+  "provider_model_version": "gemini-4-hydrogen",
+  "usage": {
+    "promptTokenCount": 13709,
+    "candidatesTokenCount": 5659,
+    "totalTokenCount": 34788,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 12636
+      },
+      {
+        "modality": "IMAGE",
+        "tokenCount": 1073
+      }
+    ],
+    "candidatesTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 5659
+      }
+    ],
+    "thoughtsTokenCount": 15420,
+    "serviceTier": "standard"
+  },
+  "elapsed_seconds": 203.654
+}
