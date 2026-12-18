@@ -1,0 +1,239 @@
+{
+ "repo": "NX-AI/xLSTM-7b",
+ "commit": "9dc507bd0939cf372a4a4f667335651d8e49dddb",
+ "code_source": "github NX-AI/xlstm@6f0dea275c",
+ "prompt_version": "code_reader_v1",
+ "code_origin": {
+  "model.py": "https://github.com/NX-AI/xlstm/blob/6f0dea275c425fdbe46338a33ac7701cb9e4176c/xlstm/xlstm_large/model.py",
+  "components.py": "https://github.com/NX-AI/xlstm/blob/6f0dea275c425fdbe46338a33ac7701cb9e4176c/xlstm/xlstm_large/components.py"
+ },
+ "flags": [
+  "code from NX-AI/xlstm at 6f0dea275c (2024-12-10T23:00:26Z), the last commit before the Hub release (2024-12-11T01:41:04+00:00); not the model repository's own files"
+ ],
+ "claims": [
+  {
+   "field": "num_layers",
+   "value": 32,
+   "file": "model.py",
+   "line_start": 194,
+   "line_end": 196,
+   "quote": "        self.blocks = nn.ModuleList(\n            [mLSTMBlock(config) for _ in range(config.num_blocks)]\n        )",
+   "config_keys": [
+    "num_blocks"
+   ],
+   "problems": [
+    "code was not read at the model's own revision (see flags); capped at review"
+   ],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "passed",
+   "module_paths": [
+    "blocks.N"
+   ],
+   "tensors": 480,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "hidden_size",
+   "value": 4096,
+   "file": "model.py",
+   "line_start": 118,
+   "line_end": 118,
+   "quote": "        self.embedding = nn.Embedding(config.vocab_size, config.embedding_dim)",
+   "config_keys": [
+    "vocab_size",
+    "embedding_dim"
+   ],
+   "problems": [
+    "cited module embedding maps to no tensor in the headers",
+    "code was not read at the model's own revision (see flags); capped at review"
+   ],
+   "citation": [],
+   "agreement": [],
+   "weights": [
+    "cited module embedding maps to no tensor in the headers"
+   ],
+   "weight_status": "failed",
+   "module_paths": [
+    "embedding"
+   ],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "vocab_size",
+   "value": 50304,
+   "file": "model.py",
+   "line_start": 118,
+   "line_end": 118,
+   "quote": "        self.embedding = nn.Embedding(config.vocab_size, config.embedding_dim)",
+   "config_keys": [
+    "vocab_size",
+    "embedding_dim"
+   ],
+   "problems": [
+    "cited module embedding maps to no tensor in the headers",
+    "code was not read at the model's own revision (see flags); capped at review"
+   ],
+   "citation": [],
+   "agreement": [],
+   "weights": [
+    "cited module embedding maps to no tensor in the headers"
+   ],
+   "weight_status": "failed",
+   "module_paths": [
+    "embedding"
+   ],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "mixer_type",
+   "value": "mLSTM",
+   "file": "model.py",
+   "line_start": 194,
+   "line_end": 196,
+   "quote": "        self.blocks = nn.ModuleList(\n            [mLSTMBlock(config) for _ in range(config.num_blocks)]\n        )",
+   "config_keys": [
+    "num_blocks"
+   ],
+   "problems": [
+    "code was not read at the model's own revision (see flags); capped at review"
+   ],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "n/a",
+   "module_paths": [
+    "blocks.N"
+   ],
+   "tensors": 480,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "activation",
+   "value": "silu",
+   "file": "model.py",
+   "line_start": 266,
+   "line_end": 266,
+   "quote": "        self.act_fn = nn.SiLU()",
+   "config_keys": [],
+   "problems": [
+    "code was not read at the model's own revision (see flags); capped at review"
+   ],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "n/a",
+   "module_paths": [
+    "blocks.N.ffn.act_fn"
+   ],
+   "tensors": 0,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "normalization_type",
+   "value": "RMSNorm",
+   "file": "model.py",
+   "line_start": 459,
+   "line_end": 465,
+   "quote": "        self.norm_mlstm = RMSNorm(\n            num_features=config.embedding_dim,\n            eps=config.norm_eps,\n            use_weight=True,\n            use_bias=config.use_bias,\n            force_float32_reductions=config.norm_reduction_force_float32,\n        )",
+   "config_keys": [
+    "embedding_dim",
+    "norm_eps",
+    "use_bias",
+    "norm_reduction_force_float32"
+   ],
+   "problems": [
+    "code was not read at the model's own revision (see flags); capped at review"
+   ],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "n/a",
+   "module_paths": [
+    "blocks.N.norm_mlstm"
+   ],
+   "tensors": 32,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  },
+  {
+   "field": "tied_embeddings",
+   "value": false,
+   "file": "model.py",
+   "line_start": 118,
+   "line_end": 124,
+   "quote": "        self.embedding = nn.Embedding(config.vocab_size, config.embedding_dim)\n\n        self.backbone = xLSTMLargeBlockStack(config)\n\n        self.lm_head = nn.Linear(\n            in_features=config.embedding_dim, out_features=config.vocab_size, bias=False\n        )",
+   "config_keys": [
+    "vocab_size",
+    "embedding_dim"
+   ],
+   "problems": [
+    "code was not read at the model's own revision (see flags); capped at review"
+   ],
+   "citation": [],
+   "agreement": [],
+   "weights": [],
+   "weight_status": "n/a",
+   "module_paths": [
+    "embedding",
+    "lm_head"
+   ],
+   "tensors": 1,
+   "conflicts": [],
+   "verdict": "review",
+   "model": "gemini-3.8-flash"
+  }
+ ],
+ "fields": {
+  "activation": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  },
+  "hidden_size": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  },
+  "mixer_type": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  },
+  "normalization_type": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  },
+  "num_layers": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  },
+  "tied_embeddings": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  },
+  "vocab_size": {
+   "verdict": "review",
+   "value": null,
+   "why": "failed a check or conflicts"
+  }
+ },
+ "published": false
+}
