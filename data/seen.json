@@ -1,5 +1,11 @@
 {
   "models": {
+    "0xSero/DeepSeek-V4.1-Flash-1214-Obliterated": {
+      "last_observed_commit": "b31f078146a93c8c025dfa0b77c4d338a48213d7",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: quantized; excluded before processing",
+      "status": "rejected"
+    },
     "AGofficial/Qwen4-9b-Preview": {
       "last_observed_commit": "d1dce3b186b28cff5f226a9dcd6fa0c3f3ee3f7a",
       "last_successful_commit": null,
@@ -25,7 +31,7 @@
       "status": "rejected"
     },
     "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF": {
-      "last_observed_commit": "d04d40bb79dbcb9c769aec096b5c3453070dac5b",
+      "last_observed_commit": "49f35b4c7e2180028143ce868754e005f9912439",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
@@ -88,7 +94,7 @@
       "status": "rejected"
     },
     "ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF": {
-      "last_observed_commit": "5ad37d0645bfce69cab202c1077fad1243e25bed",
+      "last_observed_commit": "38e9fe264223145a2c0b52e77d569da0a1161e9f",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
@@ -104,7 +110,7 @@
       "status": "review"
     },
     "Kujirachan/Qwen4-35B-A3B-CHiPS-Abliterated-GGUF": {
-      "last_observed_commit": "a57812c4b19d366342cfa0ceab1ba5ecb71218ba",
+      "last_observed_commit": "f3137f2769ed04a32a8c895e8eafbbb18e7c350b",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
@@ -165,10 +171,22 @@
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
+    "LoyalAI/loyal-6gb": {
+      "last_observed_commit": "0508997ee518ecf7372cddf59200c83a694ab27f",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: quantized; excluded before processing",
+      "status": "rejected"
+    },
     "LumineResearch/Lumine2": {
       "last_observed_commit": "64536d015fde3c5b519b05b314ada4c64beb646f",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: finetune; excluded before processing",
+      "status": "rejected"
+    },
+    "Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw": {
+      "last_observed_commit": "deadcf390b3057d7d4b359ba26dc42fb9a071635",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
     "Mia-AiLab/Qwen4-35B-A3B-EXL3-16GB": {
@@ -195,6 +213,12 @@
       "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
     },
+    "OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED": {
+      "last_observed_commit": "0cd69a6683b54efb224f75cc78f88d40a760f36e",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: merge; excluded before processing",
+      "status": "rejected"
+    },
     "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED": {
       "last_observed_commit": "97480906a94b213702957732d5ddd62aa19fc510",
       "last_successful_commit": null,
@@ -202,7 +226,7 @@
       "status": "rejected"
     },
     "OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v2-GGUF": {
-      "last_observed_commit": "a40207a104819012c92553a190b1ea2476cd6eef",
+      "last_observed_commit": "a31d2884817f3a887bf3df014d9ac4106a287b18",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
@@ -211,6 +235,12 @@
       "last_observed_commit": "a31d2884817f3a887bf3df014d9ac4106a287b18",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
+      "status": "rejected"
+    },
+    "OpenUncensored/DeepSeek-V4.1-Flash-1214-Uncensored": {
+      "last_observed_commit": "fd9ada7b1790658c30f1b930e5bcff3ca2d0a409",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
     },
     "OpenUncensored/Ergo-Uncensored": {
@@ -230,8 +260,8 @@
       "attempts": 1,
       "created_at": "2026-08-31T14:40:35+00:00",
       "family": "paddleocr-vl:vl",
-      "last_observed_commit": "104b2c073daf3dd0fa96d2f1eca46c5002f0e6f5",
-      "last_successful_commit": "104b2c073daf3dd0fa96d2f1eca46c5002f0e6f5",
+      "last_observed_commit": "7ce6ff8e4aac449e61f6086641912161b09216ae",
+      "last_successful_commit": "7ce6ff8e4aac449e61f6086641912161b09216ae",
       "pool": "outside",
       "predecessor": null,
       "reason": "No earlier same-org family release in the inspected catalog",
@@ -246,6 +276,12 @@
       "pool": "outside",
       "reason": "Required published inputs are unavailable: moe_shared_experts",
       "status": "review"
+    },
+    "QUASAR-QAT/Qwen4-35B-A3B-GGUF": {
+      "last_observed_commit": "894b53b57d89dbef6e6c16cd0c89986009a5aa9b",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: quantized; excluded before processing",
+      "status": "rejected"
     },
     "Qwen/Qwen3-0.6B-Base": {
       "architecture_hash": "750af524820ffcd3a53264125605e49f8ef638764b1921c44799abc2cb3f7107",
@@ -318,31 +354,37 @@
       "status": "review"
     },
     "RightNowAI/RightNow-Mini": {
-      "last_observed_commit": "7c3bd43e96c3a03e2d0a63182c910d842aceed62",
+      "last_observed_commit": "c397d59312f006e72400fc68caf0702dafb12c0d",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
     },
     "SC117/Qwen4-35B-A3B-abliterated-UD-GGUF": {
-      "last_observed_commit": "4d8ae58fb4b3d26bba0f1e28ba948d7f6b3f8ff3",
+      "last_observed_commit": "f0341d188c5a9b7b1189705216afc071a94646c7",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
+    "Sandflow/dust-research-v1-9b": {
+      "last_observed_commit": "a27c8b9172695616e3bfe398a56b00e039ae946d",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: finetune; excluded before processing",
+      "status": "rejected"
+    },
     "StillDeadcode/qwen4-35b-a3b-iq8r-rtn": {
-      "last_observed_commit": "7e3f4bfd8a54687af4be6066ee30508b51b7e84b",
+      "last_observed_commit": "30727224e311124d1b6587890be5b8d2f14897cf",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
     },
     "SyzygyResearch/Majorana-1": {
-      "last_observed_commit": "c339011be20e2491712771406362b1cb2e78d671",
+      "last_observed_commit": "4966c0e79166bb876711a75bbfadb1c144d68b8f",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
     "XHToken/Spark-X2.6-4B": {
-      "last_observed_commit": "0f78c936133d08b1fe5a87e60ba9cab1f4b10815",
+      "last_observed_commit": "12ccdad6047e5a42fc84915b73ec854b50b6cba5",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
@@ -402,8 +444,8 @@
       "attempts": 1,
       "created_at": "2026-11-25T03:40:42+00:00",
       "family": "unlimited-svg",
-      "last_observed_commit": "cc45db73d62f570bc36e40fbee094ef09b132a2f",
-      "last_successful_commit": "cc45db73d62f570bc36e40fbee094ef09b132a2f",
+      "last_observed_commit": "63a509cb38ff64917dbc76662bf2fdf4856e47b2",
+      "last_successful_commit": "63a509cb38ff64917dbc76662bf2fdf4856e47b2",
       "pool": "outside",
       "predecessor": null,
       "reason": "No earlier same-org family release in the inspected catalog",
@@ -444,7 +486,7 @@
       "status": "review"
     },
     "bottlecapai/ThinkingCap-Qwen4-35B-A3B": {
-      "last_observed_commit": "e13234b05e4466749db31a4e994583f8634bdba3",
+      "last_observed_commit": "1f67197aef0a39b03312a079d5cb2d745dd76b53",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
@@ -560,6 +602,13 @@
       "reason": "Architecture layout/cache sharing is not qualified for this generation; source facts retained for review",
       "status": "review"
     },
+    "google/medgemma-2-26B-A4B-it": {
+      "attempts": 1,
+      "last_observed_commit": "7b3cfd24a9016d61812993108993b225c840f38e",
+      "last_successful_commit": null,
+      "reason": "HTTPError (HTTP 401)",
+      "status": "review"
+    },
     "harness-hub/Inkling-2-Mini-pi-adapted": {
       "last_observed_commit": "4e7750385d9ca0354f6dcdfb0cd58e1ffb30e68c",
       "last_successful_commit": null,
@@ -610,11 +659,17 @@
       "attempts": 1,
       "created_at": "2026-12-03T10:10:04+00:00",
       "family": "sage-evolve",
-      "last_observed_commit": "c411848dbe0badadb89ba2107dbf560996252d28",
+      "last_observed_commit": "9a66548ab4c739438c73af8e159c0f06127713db",
       "last_successful_commit": null,
       "pool": "outside",
       "reason": "Layer pattern is not verified; architecture rendering is withheld",
       "status": "review"
+    },
+    "joshuaswarren/SelfForge-35B": {
+      "last_observed_commit": "a20a8820f47a3dcae2ee8bf0fa90a8352514ede8",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: adapter; excluded before processing",
+      "status": "rejected"
     },
     "luka0x12/Lyra-326M-Instruct": {
       "attempts": 1,
@@ -770,8 +825,8 @@
       "attempts": 1,
       "created_at": "2026-11-02T04:13:51+00:00",
       "family": "kimi",
-      "last_observed_commit": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
-      "last_successful_commit": "80aff651e9b2d2f5b9f70f92a0a7a77054418e16",
+      "last_observed_commit": "c51ef0766d2cef8b78c972f97710245f9866c939",
+      "last_successful_commit": "c51ef0766d2cef8b78c972f97710245f9866c939",
       "pool": "core",
       "predecessor": "moonshotai/Kimi-K3",
       "reason": "Latest earlier same-family release of the same size class (2x total, dense/MoE kind)",
@@ -784,7 +839,7 @@
       "status": "rejected"
     },
     "nokeepai/Qwen4-35B-A3B-Unbound": {
-      "last_observed_commit": "95b2c526b02d7c4ae54b0aa171e1595f1b4888cb",
+      "last_observed_commit": "51d1db697eb4613ba5aa478d485f0df0feb06190",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
@@ -822,6 +877,18 @@
       "predecessor": null,
       "reason": "No earlier same-org family release in the inspected catalog",
       "status": "ready_for_diagram"
+    },
+    "nvidia/Qwen4-35B-A3B-NVFP4": {
+      "last_observed_commit": "3f0746aa3aadf3faeb526d415e8c502c485ea3b7",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: quantized; excluded before processing",
+      "status": "rejected"
+    },
+    "nvidia/Qwen4-35B-NVFP4": {
+      "last_observed_commit": "3f0746aa3aadf3faeb526d415e8c502c485ea3b7",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: quantized; excluded before processing",
+      "status": "rejected"
     },
     "openai/gpt-oss-20b": {
       "architecture_hash": "573fe29981cf095bb8a2f5fd30ab9b65873967dee587a221ed183ac73fa802b4",
@@ -865,8 +932,14 @@
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
+    "peasantsmith/DeepSeek-V4.1-Flash-1214-Maya-GGUF": {
+      "last_observed_commit": "ac751ffce87dac0b6fa959589c61648b8979a88d",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: quantized; excluded before processing",
+      "status": "rejected"
+    },
     "peonist-ai/halogen-qwen4-35b-a3b-ht4": {
-      "last_observed_commit": "029e792f5f7164b23bced19460e699215535b48e",
+      "last_observed_commit": "4d08e8b145e2f489d1e1490002d3bcc53a54885c",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
@@ -883,6 +956,12 @@
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
+    "rapid-mlx/Adaptive-Looped-Qwen4-35B-A3B": {
+      "last_observed_commit": "530c6552a55d083732ba68adbd2fd38b2708559a",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: adapter; excluded before processing",
+      "status": "rejected"
+    },
     "rwb-ai/BerryLM-OS": {
       "attempts": 1,
       "created_at": "2026-10-02T08:47:25+00:00",
@@ -893,6 +972,12 @@
       "reason": "Layer pattern is not verified; architecture rendering is withheld",
       "status": "review"
     },
+    "sabicap/sabi-noema-1.5": {
+      "last_observed_commit": "5124b31c9d04218c82623a0bd963a4db5e16ef99",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: finetune; excluded before processing",
+      "status": "rejected"
+    },
     "sergiogmn/Qwen4-35B-A3B-Cyber-GGUF": {
       "last_observed_commit": "eeb1d06e86b4bbbbd9bef6eae76f38b1829cadd2",
       "last_successful_commit": null,
@@ -900,19 +985,19 @@
       "status": "rejected"
     },
     "shinmegamiboson/Inkling-2-Mini-LookAtMyQuant-3.9-5.6GB": {
-      "last_observed_commit": "efb7ec02202101a78ad189041ebbc3fc211ed081",
+      "last_observed_commit": "c139358d84026fed1bf82378e982fd9e84a4d43e",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
     "shinmegamiboson/Qwen4-35B-A3B-LookAtMyQuant-14.7GB": {
-      "last_observed_commit": "db52dc24903bf37cbaa30fa53a3b0777fae4cc90",
+      "last_observed_commit": "ffa33efdfe409c5e035febe52e3dfada49459ee3",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
     "shinmegamiboson/Qwen4-35B-A3B-LookAtMyQuant-3.5-10.6GB": {
-      "last_observed_commit": "1f52bb1fe448f6672f5f551c32af9628b73cdb0c",
+      "last_observed_commit": "ce78139216fcda3969520ac059ec0f1364ce27b1",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"

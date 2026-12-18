@@ -1,12 +1,13 @@
 {
  "id": "baidu/Unlimited-SVG",
- "source_commit": "cc45db73d62f570bc36e40fbee094ef09b132a2f",
+ "source_commit": "63a509cb38ff64917dbc76662bf2fdf4856e47b2",
  "hub_created_at": "2026-11-25T03:40:42+00:00",
  "license": "mit",
  "hub_metadata": {
   "base_model": null,
   "base_model_relation": null,
   "tags": [
+   "arxiv:2612.24780",
    "baidu",
    "custom_code",
    "deepseek_vl_v2",
@@ -19,7 +20,7 @@
    "vision-language"
   ]
  },
- "analyzed_at": "2026-12-14T17:33:52+00:00",
+ "analyzed_at": "2026-12-16T13:32:31+00:00",
  "config_file": "config.json",
  "facts": {
   "architecture_class": {
