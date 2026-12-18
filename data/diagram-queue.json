@@ -100,20 +100,20 @@
     "PaddlePaddle/PaddleOCR-VL-1.8": {
       "spec_sha256": "091d612803aa368f2f921173cf51449d88a165660b12c52755b71ea471b5d7b6",
       "template": "v2",
-      "status": "error",
-      "version": null,
+      "status": "passed",
+      "version": 1,
       "folder": "data/generated-diagrams/PaddlePaddle__PaddleOCR-VL-1.8/091d612803aa",
-      "calls": 2,
-      "updated": "2026-12-11"
+      "calls": 1,
+      "updated": "2026-12-18"
     },
     "Aleph-Alpha/Bienenelfe-Mini": {
       "spec_sha256": "1138aa7d7f65788ef841f5b7e2db5380e8d3a60108776fca68d2027df4ece4cf",
       "template": "v2",
-      "status": "error",
-      "version": null,
+      "status": "passed",
+      "version": 1,
       "folder": "data/generated-diagrams/Aleph-Alpha__Bienenelfe-Mini/1138aa7d7f65",
-      "calls": 2,
-      "updated": "2026-12-14"
+      "calls": 1,
+      "updated": "2026-12-18"
     },
     "RecursiveSI/flint-v1.1": {
       "spec_sha256": "0cd1b5d9ef5cd61ea17ac5782ed504c36cdaffb80ea1f1ede49b2ec49c8051ec",
@@ -122,7 +122,7 @@
       "version": null,
       "folder": "data/generated-diagrams/RecursiveSI__flint-v1.1/0cd1b5d9ef5c",
       "calls": 2,
-      "updated": "2026-12-16"
+      "updated": "2026-12-18"
     },
     "openai/gpt-oss-20b": {
       "spec_sha256": "20139408f2a50518f41261411f8b83ad1babc6eea7004392cb29766b33cc0491",
@@ -459,6 +459,47 @@
         "Aleph-Alpha/Bienenelfe-Mini",
         "PaddlePaddle/PaddleOCR-VL-1.8",
         "RecursiveSI/flint-v1.1",
+        "openbmb/MiniCPM5-15B-A2.5B"
+      ]
+    },
+    {
+      "date": "2026-12-18",
+      "processed": [
+        {
+          "model": "Aleph-Alpha/Bienenelfe-Mini",
+          "status": "passed",
+          "calls": 1,
+          "responses": 1
+        },
+        {
+          "model": "PaddlePaddle/PaddleOCR-VL-1.8",
+          "status": "passed",
+          "calls": 1,
+          "responses": 1
+        },
+        {
+          "model": "RecursiveSI/flint-v1.1",
+          "status": "error",
+          "calls": 2,
+          "responses": 0
+        }
+      ],
+      "skipped": [
+        {
+          "model": "LiquidAI/LFM2.5-24B-A2B-Base",
+          "reason": "Published tensor shapes lack self_attn.o_proj.weight / self_attn.dense.weight"
+        },
+        {
+          "model": "mistralai/Mistral-Large-3-675B-Base-2512",
+          "reason": "Record has no published tensor shapes (block_shapes); reprocess it first"
+        }
+      ],
+      "calls": 4,
+      "responses": 2,
+      "queued": 5,
+      "stopped": "provider error: Gemini request failed (HTTP 503); no fallback attempted",
+      "waiting": [
+        "openai/gpt-oss-20b",
         "openbmb/MiniCPM5-15B-A2.5B"
       ]
     }
