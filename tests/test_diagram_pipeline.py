@@ -437,3 +437,12 @@ def test_gpt_oss_router_named_mlp_router_builds_a_spec_with_its_expert_count():
     labels = [n["label"] for n in spec["zoom_panels"]["moe"]["nodes"]]
     assert "router: 32 experts, top 4" in labels and "4 experts: 2880 -> 2880 -> 2880" in labels
     assert diagram_checks.spec_dimension_problems(spec) == []
+
+
+def test_request_timeout_leaves_room_for_the_slowest_successful_diagram_call():
+    config = yaml.safe_load((ROOT / "config/providers.yaml").read_text())
+    slowest = max(
+        json.loads(p.read_text()).get("elapsed_seconds") or 0
+        for p in (ROOT / "data/generated-diagrams").glob("*/*/v*.metadata.json")
+    )
+    assert config["request_timeout_seconds"] >= 2 * slowest  # a slow healthy answer must not be cut off
