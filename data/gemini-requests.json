@@ -750,5 +750,55 @@
     "for": "openai/gpt-oss-20b",
     "version": 1,
     "retry": "after a timeout"
+  },
+  {
+    "time": 1797588035.2233229,
+    "day": "2026-12-18",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "Aleph-Alpha/Bienenelfe-Mini",
+    "version": 1
+  },
+  {
+    "time": 1797588295.3253133,
+    "day": "2026-12-18",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "PaddlePaddle/PaddleOCR-VL-1.8",
+    "version": 1
+  },
+  {
+    "time": 1797588499.6694202,
+    "day": "2026-12-18",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "RecursiveSI/flint-v1.1",
+    "version": 1
+  },
+  {
+    "time": 1797588604.6709173,
+    "day": "2026-12-18",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "RecursiveSI/flint-v1.1",
+    "version": 1,
+    "retry": "after HTTP 503"
+  },
+  {
+    "time": 1797851375.0482838,
+    "day": "2026-12-21",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "RecursiveSI/flint-v1.1",
+    "version": 1
+  },
+  {
+    "time": 1797851538.0899007,
+    "day": "2026-12-21",
+    "model": "gemini-4-hydrogen",
+    "experiment": "diagram-gen-v2",
+    "for": "RecursiveSI/flint-v1.1",
+    "version": 1,
+    "retry": "after HTTP 503"
   }
 ]
