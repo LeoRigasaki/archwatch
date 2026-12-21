@@ -1,0 +1,19 @@
+<main><div class="modelBar"><div class="picker jump"><span id="jumpLabel">Go to layer</span><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg><select id="layers" aria-label="Go to layer" onchange="this.getRootNode().host.api.jump(+this.value)"></select></div>
+<div class="controls">
+<button id="reset" onclick="this.getRootNode().host.api.resetView()" title="Collapse everything" aria-label="Collapse everything"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg></button>
+<button id="conceptBtn" aria-expanded="false" onclick="this.getRootNode().host.api.showConcepts()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M2 12h3m14 0h3M12 2v3m0 14v3"/></svg>Concepts</button>
+<button id="run" onclick="this.getRootNode().host.api.toggleTrace()">Trace</button>
+</div></div><div id="search" hidden><div id="concepts"></div><div id="tagline"></div></div>
+<section id="timeline"></section>
+<section id="canvas" aria-label="Model architecture">
+ <div id="rail"><div id="branch"><div id="trail" aria-label="Current branch"></div></div><div class="tools" role="group" aria-label="Diagram view">
+  <button id="minus" aria-label="Zoom out" title="Zoom out (−)" onclick="this.getRootNode().host.api.zoomBy(.8)">−</button>
+  <button id="percent" title="Actual size (1)" aria-label="Actual size" onclick="this.getRootNode().host.api.scaleAtPoint(1)">100%</button>
+  <button id="plus" aria-label="Zoom in" title="Zoom in (+)" onclick="this.getRootNode().host.api.zoomBy(1.25)">+</button>
+  <button id="fit" onclick="this.getRootNode().host.api.fitView()">Fit all</button>
+  <button id="wide" aria-label="Full screen" title="Full screen" aria-pressed="false" onclick="this.getRootNode().host.api.enlarge()"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 16h6v-6M4 4l6 6m10 10-6-6"/></svg><span>Full screen</span></button>
+ </div></div>
+ <span id="rangeStatus" role="status"></span>
+ <div id="map" tabindex="0" aria-label="Model diagram. Pinch or use plus and minus to zoom. Scroll with arrow keys. Press F for overview and again to return. Select a branch title to focus."><div id="sizer"><div id="stage"></div></div></div>
+</section>
+<footer><div id="key"></div><div id="source"></div></footer></main>

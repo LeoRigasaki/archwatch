@@ -4,5 +4,10 @@
   "installCommand": "uv --version",
   "buildCommand": "uv run --frozen --python 3.12 python build_site.py",
   "outputDirectory": "site",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "git": {
+    "deploymentEnabled": {
+      "feat/reader": false
+    }
+  }
 }
