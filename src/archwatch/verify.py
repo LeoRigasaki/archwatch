@@ -78,6 +78,8 @@ TO_WEIGHT_KIND = {
     "gated_delta_net": "linear_delta",
     "qwen_sparse_attention": "qsa",
     "indexed_mla": "dsa_mla",
+    "indexed_mla_shared_index": "mla",  # reuses an earlier layer's top-k indices: no indexer weights of its own
+    "linear_attention": "linear_delta",  # generic config name; the weights must show a DeltaNet-style recurrent layer
     "mamba2": "mamba2",
     "mlp": "mlp",
     "moe": "moe",

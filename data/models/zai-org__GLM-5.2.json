@@ -22,7 +22,8 @@
    "zh"
   ]
  },
- "analyzed_at": "2026-11-15T18:08:23+00:00",
+ "analyzed_at": "2026-12-10T10:21:54+00:00",
+ "config_file": "config.json",
  "facts": {
   "architecture_class": {
    "value": "GlmMoeDsaForCausalLM",
@@ -58,92 +59,93 @@
   },
   "layer_types": {
    "value": [
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla"
+    "indexed_mla",
+    "indexed_mla",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index"
    ],
-   "evidence": "config:(no per-layer pattern; all layers assumed identical)"
+   "evidence": "config:(no per-layer pattern; all layers assumed identical) + config:indexer_types"
   },
   "layer_type_counts": {
    "value": {
-    "full_attention_mla": 78
+    "indexed_mla": 21,
+    "indexed_mla_shared_index": 57
    },
-   "evidence": "config:(no per-layer pattern; all layers assumed identical)"
+   "evidence": "config:(no per-layer pattern; all layers assumed identical) + config:indexer_types"
   },
   "num_attention_heads": {
    "value": 64,
@@ -703,46 +705,54 @@
   }
  },
  "cache": {
-  "grows_per_token_bytes": 89856,
-  "grows_per_token_bytes_low": 89856,
+  "grows_per_token_bytes": 0,
+  "grows_per_token_bytes_low": 0,
   "constant_bytes": 0,
   "constant_bytes_low": 0,
   "naive_mha_per_token_bytes": 5111808,
-  "reduction_vs_naive_mha": 56.9,
+  "reduction_vs_naive_mha": null,
   "memory_at_context": {
    "8192": {
-    "bytes": 736100352,
-    "gib": 0.686
+    "bytes": 0,
+    "gib": 0.0
    },
    "32768": {
-    "bytes": 2944401408,
-    "gib": 2.742
+    "bytes": 0,
+    "gib": 0.0
    },
    "131072": {
-    "bytes": 11777605632,
-    "gib": 10.969
+    "bytes": 0,
+    "gib": 0.0
    },
    "262144": {
-    "bytes": 23555211264,
-    "gib": 21.938
+    "bytes": 0,
+    "gib": 0.0
    },
    "1048576": {
-    "bytes": 94220845056,
-    "gib": 87.75
+    "bytes": 0,
+    "gib": 0.0
    }
   },
   "breakdown": [
    {
-    "layer_type": "full_attention_mla",
-    "layers": 78,
-    "grows_per_token_bytes": 89856,
-    "grows_per_token_bytes_low": 89856,
-    "constant_bytes": 0,
-    "formula": "(512 latent + 64 rope key) x 2 B x 78 layers"
+    "layer_type": "indexed_mla",
+    "layers": 21,
+    "grows_per_token_bytes": null,
+    "constant_bytes": null,
+    "formula": "unknown layer type: not counted"
+   },
+   {
+    "layer_type": "indexed_mla_shared_index",
+    "layers": 57,
+    "grows_per_token_bytes": null,
+    "constant_bytes": null,
+    "formula": "unknown layer type: not counted"
    }
   ],
   "assumptions": [
-   "cache values stored in bf16 (2 bytes) unless noted"
+   "cache values stored in bf16 (2 bytes) unless noted",
+   "layer type 'indexed_mla' has no memory rule yet; sent to review",
+   "layer type 'indexed_mla_shared_index' has no memory rule yet; sent to review"
   ]
  },
  "code_scan": {
@@ -996,7 +1006,8 @@
   {
    "field": "layer_type_counts",
    "value": {
-    "full_attention_mla": 78
+    "indexed_mla": 21,
+    "indexed_mla_shared_index": 57
    },
    "status": "single source",
    "confidence": 0.7,
@@ -1004,180 +1015,181 @@
    "candidates": [
     {
      "value": {
-      "full_attention_mla": 78
+      "indexed_mla": 21,
+      "indexed_mla_shared_index": 57
      },
-     "evidence": "config:(no per-layer pattern; all layers assumed identical)"
+     "evidence": "config:(no per-layer pattern; all layers assumed identical) + config:indexer_types"
     }
    ]
   },
   {
    "field": "layer_pattern_per_layer",
    "value": [
+    "dsa_mla",
+    "dsa_mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
+    "dsa_mla",
     "mla",
     "mla",
     "mla"
    ],
-   "status": "conflict",
-   "confidence": 0.3,
-   "published": false,
+   "status": "verified",
+   "confidence": 1.0,
+   "published": true,
    "candidates": [
     {
      "value": [
+      "dsa_mla",
+      "dsa_mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
+      "dsa_mla",
       "mla",
       "mla",
       "mla"
      ],
-     "evidence": "config:(no per-layer pattern; all layers assumed identical) (mapped to weight-level kinds)"
+     "evidence": "config:(no per-layer pattern; all layers assumed identical) + config:indexer_types (mapped to weight-level kinds)"
     },
     {
      "value": [
@@ -1362,84 +1374,84 @@
   {
    "field": "layer_types",
    "value": [
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla",
-    "full_attention_mla"
+    "indexed_mla",
+    "indexed_mla",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index",
+    "indexed_mla_shared_index"
    ],
    "status": "single source",
    "confidence": 0.7,
@@ -1447,86 +1459,86 @@
    "candidates": [
     {
      "value": [
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla",
-      "full_attention_mla"
+      "indexed_mla",
+      "indexed_mla",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index",
+      "indexed_mla_shared_index"
      ],
-     "evidence": "config:(no per-layer pattern; all layers assumed identical)"
+     "evidence": "config:(no per-layer pattern; all layers assumed identical) + config:indexer_types"
     }
    ]
   },
@@ -1650,60 +1662,6 @@
     {
      "value": 2048,
      "evidence": "config:q_lora_rank"
-    }
-   ]
-  },
-  {
-   "field": "parameter_components",
-   "value": {
-    "moe_routed_experts": 724775731200,
-    "attention_or_linear_mixer": 13068542208,
-    "auxiliary": 9952920576,
-    "moe_shared_experts": 2831155200,
-    "embedding": 951582720,
-    "lm_head": 951582720,
-    "dense_ffn": 679477248,
-    "moe_router": 117984000,
-    "norms": 964608
-   },
-   "status": "single source",
-   "confidence": 0.7,
-   "published": true,
-   "candidates": [
-    {
-     "value": {
-      "moe_routed_experts": 724775731200,
-      "attention_or_linear_mixer": 13068542208,
-      "auxiliary": 9952920576,
-      "moe_shared_experts": 2831155200,
-      "embedding": 951582720,
-      "lm_head": 951582720,
-      "dense_ffn": 679477248,
-      "moe_router": 117984000,
-      "norms": 964608
-     },
-     "evidence": "weights:parameter totals by tensor group"
-    }
-   ]
-  },
-  {
-   "field": "weight_header_summary",
-   "value": {
-    "tensor_count": 59585,
-    "skipped_scale_tensors": 0,
-    "skipped_buffer_tensors": 0
-   },
-   "status": "single source",
-   "confidence": 0.7,
-   "published": true,
-   "candidates": [
-    {
-     "value": {
-      "tensor_count": 59585,
-      "skipped_scale_tensors": 0,
-      "skipped_buffer_tensors": 0
-     },
-     "evidence": "weights:tensor header inventory"
     }
    ]
   },
@@ -1883,6 +1841,395 @@
      "evidence": "config:indexer_types (explicit shared modes)"
     }
    ]
+  },
+  {
+   "field": "parameter_components",
+   "value": {
+    "moe_routed_experts": 724775731200,
+    "attention_or_linear_mixer": 13068542208,
+    "auxiliary": 9952920576,
+    "moe_shared_experts": 2831155200,
+    "embedding": 951582720,
+    "lm_head": 951582720,
+    "dense_ffn": 679477248,
+    "moe_router": 117984000,
+    "norms": 964608
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "moe_routed_experts": 724775731200,
+      "attention_or_linear_mixer": 13068542208,
+      "auxiliary": 9952920576,
+      "moe_shared_experts": 2831155200,
+      "embedding": 951582720,
+      "lm_head": 951582720,
+      "dense_ffn": 679477248,
+      "moe_router": 117984000,
+      "norms": 964608
+     },
+     "evidence": "weights:parameter totals by tensor group"
+    }
+   ]
+  },
+  {
+   "field": "weight_header_summary",
+   "value": {
+    "tensor_count": 59585,
+    "skipped_scale_tensors": 0,
+    "skipped_buffer_tensors": 0
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "tensor_count": 59585,
+      "skipped_scale_tensors": 0,
+      "skipped_buffer_tensors": 0
+     },
+     "evidence": "weights:tensor header inventory"
+    }
+   ]
+  },
+  {
+   "field": "block_shapes",
+   "value": {
+    "mixers": {
+     "indexed_mla": {
+      "layers": 21,
+      "tensors": {
+       "input_layernorm.weight": [
+        6144
+       ],
+       "post_attention_layernorm.weight": [
+        6144
+       ],
+       "self_attn.indexer.k_norm.bias": [
+        128
+       ],
+       "self_attn.indexer.k_norm.weight": [
+        128
+       ],
+       "self_attn.indexer.weights_proj.weight": [
+        32,
+        6144
+       ],
+       "self_attn.indexer.wk.weight": [
+        128,
+        6144
+       ],
+       "self_attn.indexer.wq_b.weight": [
+        4096,
+        2048
+       ],
+       "self_attn.kv_a_layernorm.weight": [
+        512
+       ],
+       "self_attn.kv_a_proj_with_mqa.weight": [
+        576,
+        6144
+       ],
+       "self_attn.kv_b_proj.weight": [
+        28672,
+        512
+       ],
+       "self_attn.o_proj.weight": [
+        6144,
+        16384
+       ],
+       "self_attn.q_a_layernorm.weight": [
+        2048
+       ],
+       "self_attn.q_a_proj.weight": [
+        2048,
+        6144
+       ],
+       "self_attn.q_b_proj.weight": [
+        16384,
+        2048
+       ]
+      }
+     },
+     "indexed_mla_shared_index": {
+      "layers": 57,
+      "tensors": {
+       "input_layernorm.weight": [
+        6144
+       ],
+       "post_attention_layernorm.weight": [
+        6144
+       ],
+       "self_attn.kv_a_layernorm.weight": [
+        512
+       ],
+       "self_attn.kv_a_proj_with_mqa.weight": [
+        576,
+        6144
+       ],
+       "self_attn.kv_b_proj.weight": [
+        28672,
+        512
+       ],
+       "self_attn.o_proj.weight": [
+        6144,
+        16384
+       ],
+       "self_attn.q_a_layernorm.weight": [
+        2048
+       ],
+       "self_attn.q_a_proj.weight": [
+        2048,
+        6144
+       ],
+       "self_attn.q_b_proj.weight": [
+        16384,
+        2048
+       ]
+      }
+     }
+    },
+    "ffns": [
+     {
+      "layer_ranges": [
+       [
+        0,
+        2
+       ]
+      ],
+      "tensors": {
+       "mlp.down_proj.weight": [
+        6144,
+        12288
+       ],
+       "mlp.gate_proj.weight": [
+        12288,
+        6144
+       ],
+       "mlp.up_proj.weight": [
+        12288,
+        6144
+       ]
+      }
+     },
+     {
+      "layer_ranges": [
+       [
+        3,
+        77
+       ]
+      ],
+      "tensors": {
+       "mlp.gate.e_score_correction_bias": [
+        256
+       ],
+       "mlp.gate.weight": [
+        256,
+        6144
+       ],
+       "mlp.shared_experts.down_proj.weight": [
+        6144,
+        2048
+       ],
+       "mlp.shared_experts.gate_proj.weight": [
+        2048,
+        6144
+       ],
+       "mlp.shared_experts.up_proj.weight": [
+        2048,
+        6144
+       ]
+      }
+     }
+    ],
+    "globals": {
+     "embed_tokens.weight": [
+      154880,
+      6144
+     ],
+     "lm_head.weight": [
+      154880,
+      6144
+     ],
+     "norm.weight": [
+      6144
+     ]
+    }
+   },
+   "status": "single source",
+   "confidence": 0.7,
+   "published": true,
+   "candidates": [
+    {
+     "value": {
+      "mixers": {
+       "indexed_mla": {
+        "layers": 21,
+        "tensors": {
+         "input_layernorm.weight": [
+          6144
+         ],
+         "post_attention_layernorm.weight": [
+          6144
+         ],
+         "self_attn.indexer.k_norm.bias": [
+          128
+         ],
+         "self_attn.indexer.k_norm.weight": [
+          128
+         ],
+         "self_attn.indexer.weights_proj.weight": [
+          32,
+          6144
+         ],
+         "self_attn.indexer.wk.weight": [
+          128,
+          6144
+         ],
+         "self_attn.indexer.wq_b.weight": [
+          4096,
+          2048
+         ],
+         "self_attn.kv_a_layernorm.weight": [
+          512
+         ],
+         "self_attn.kv_a_proj_with_mqa.weight": [
+          576,
+          6144
+         ],
+         "self_attn.kv_b_proj.weight": [
+          28672,
+          512
+         ],
+         "self_attn.o_proj.weight": [
+          6144,
+          16384
+         ],
+         "self_attn.q_a_layernorm.weight": [
+          2048
+         ],
+         "self_attn.q_a_proj.weight": [
+          2048,
+          6144
+         ],
+         "self_attn.q_b_proj.weight": [
+          16384,
+          2048
+         ]
+        }
+       },
+       "indexed_mla_shared_index": {
+        "layers": 57,
+        "tensors": {
+         "input_layernorm.weight": [
+          6144
+         ],
+         "post_attention_layernorm.weight": [
+          6144
+         ],
+         "self_attn.kv_a_layernorm.weight": [
+          512
+         ],
+         "self_attn.kv_a_proj_with_mqa.weight": [
+          576,
+          6144
+         ],
+         "self_attn.kv_b_proj.weight": [
+          28672,
+          512
+         ],
+         "self_attn.o_proj.weight": [
+          6144,
+          16384
+         ],
+         "self_attn.q_a_layernorm.weight": [
+          2048
+         ],
+         "self_attn.q_a_proj.weight": [
+          2048,
+          6144
+         ],
+         "self_attn.q_b_proj.weight": [
+          16384,
+          2048
+         ]
+        }
+       }
+      },
+      "ffns": [
+       {
+        "layer_ranges": [
+         [
+          0,
+          2
+         ]
+        ],
+        "tensors": {
+         "mlp.down_proj.weight": [
+          6144,
+          12288
+         ],
+         "mlp.gate_proj.weight": [
+          12288,
+          6144
+         ],
+         "mlp.up_proj.weight": [
+          12288,
+          6144
+         ]
+        }
+       },
+       {
+        "layer_ranges": [
+         [
+          3,
+          77
+         ]
+        ],
+        "tensors": {
+         "mlp.gate.e_score_correction_bias": [
+          256
+         ],
+         "mlp.gate.weight": [
+          256,
+          6144
+         ],
+         "mlp.shared_experts.down_proj.weight": [
+          6144,
+          2048
+         ],
+         "mlp.shared_experts.gate_proj.weight": [
+          2048,
+          6144
+         ],
+         "mlp.shared_experts.up_proj.weight": [
+          2048,
+          6144
+         ]
+        }
+       }
+      ],
+      "globals": {
+       "embed_tokens.weight": [
+        154880,
+        6144
+       ],
+       "lm_head.weight": [
+        154880,
+        6144
+       ],
+       "norm.weight": [
+        6144
+       ]
+      }
+     },
+     "evidence": "weights:per-layer tensor shapes, identical within each config layer type"
+    }
+   ]
   }
  ],
  "published": {
@@ -1903,8 +2250,89 @@
   "moe_expert_intermediate": 2048,
   "dense_layers": 3,
   "layer_type_counts": {
-   "full_attention_mla": 78
+   "indexed_mla": 21,
+   "indexed_mla_shared_index": 57
   },
+  "layer_pattern_per_layer": [
+   "dsa_mla",
+   "dsa_mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla",
+   "dsa_mla",
+   "mla",
+   "mla",
+   "mla"
+  ],
   "mla_cached_width_per_token": 576,
   "params_total": 743377019904,
   "params_mtp": 9952920576,
@@ -1913,84 +2341,84 @@
   "model_type": "glm_moe_dsa",
   "num_mtp_layers": 1,
   "layer_types": [
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla",
-   "full_attention_mla"
+   "indexed_mla",
+   "indexed_mla",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index",
+   "indexed_mla_shared_index"
   ],
   "decoder_type": "MoE",
   "rope": {
@@ -2004,22 +2432,6 @@
   "activation": "silu",
   "released_weights_format": "bfloat16",
   "mla_q_lora_rank": 2048,
-  "parameter_components": {
-   "moe_routed_experts": 724775731200,
-   "attention_or_linear_mixer": 13068542208,
-   "auxiliary": 9952920576,
-   "moe_shared_experts": 2831155200,
-   "embedding": 951582720,
-   "lm_head": 951582720,
-   "dense_ffn": 679477248,
-   "moe_router": 117984000,
-   "norms": 964608
-  },
-  "weight_header_summary": {
-   "tensor_count": 59585,
-   "skipped_scale_tensors": 0,
-   "skipped_buffer_tensors": 0
-  },
   "index_sharing": {
    "modes": [
     "full",
@@ -2102,264 +2514,187 @@
     "shared"
    ],
    "source_mapping": "not stated by this field"
-  }
- },
- "review_queue": [
-  {
-   "field": "layer_pattern_per_layer",
-   "value": [
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla",
-    "mla"
-   ],
-   "status": "conflict",
-   "confidence": 0.3,
-   "published": false,
-   "candidates": [
+  },
+  "parameter_components": {
+   "moe_routed_experts": 724775731200,
+   "attention_or_linear_mixer": 13068542208,
+   "auxiliary": 9952920576,
+   "moe_shared_experts": 2831155200,
+   "embedding": 951582720,
+   "lm_head": 951582720,
+   "dense_ffn": 679477248,
+   "moe_router": 117984000,
+   "norms": 964608
+  },
+  "weight_header_summary": {
+   "tensor_count": 59585,
+   "skipped_scale_tensors": 0,
+   "skipped_buffer_tensors": 0
+  },
+  "block_shapes": {
+   "mixers": {
+    "indexed_mla": {
+     "layers": 21,
+     "tensors": {
+      "input_layernorm.weight": [
+       6144
+      ],
+      "post_attention_layernorm.weight": [
+       6144
+      ],
+      "self_attn.indexer.k_norm.bias": [
+       128
+      ],
+      "self_attn.indexer.k_norm.weight": [
+       128
+      ],
+      "self_attn.indexer.weights_proj.weight": [
+       32,
+       6144
+      ],
+      "self_attn.indexer.wk.weight": [
+       128,
+       6144
+      ],
+      "self_attn.indexer.wq_b.weight": [
+       4096,
+       2048
+      ],
+      "self_attn.kv_a_layernorm.weight": [
+       512
+      ],
+      "self_attn.kv_a_proj_with_mqa.weight": [
+       576,
+       6144
+      ],
+      "self_attn.kv_b_proj.weight": [
+       28672,
+       512
+      ],
+      "self_attn.o_proj.weight": [
+       6144,
+       16384
+      ],
+      "self_attn.q_a_layernorm.weight": [
+       2048
+      ],
+      "self_attn.q_a_proj.weight": [
+       2048,
+       6144
+      ],
+      "self_attn.q_b_proj.weight": [
+       16384,
+       2048
+      ]
+     }
+    },
+    "indexed_mla_shared_index": {
+     "layers": 57,
+     "tensors": {
+      "input_layernorm.weight": [
+       6144
+      ],
+      "post_attention_layernorm.weight": [
+       6144
+      ],
+      "self_attn.kv_a_layernorm.weight": [
+       512
+      ],
+      "self_attn.kv_a_proj_with_mqa.weight": [
+       576,
+       6144
+      ],
+      "self_attn.kv_b_proj.weight": [
+       28672,
+       512
+      ],
+      "self_attn.o_proj.weight": [
+       6144,
+       16384
+      ],
+      "self_attn.q_a_layernorm.weight": [
+       2048
+      ],
+      "self_attn.q_a_proj.weight": [
+       2048,
+       6144
+      ],
+      "self_attn.q_b_proj.weight": [
+       16384,
+       2048
+      ]
+     }
+    }
+   },
+   "ffns": [
     {
-     "value": [
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla",
-      "mla"
+     "layer_ranges": [
+      [
+       0,
+       2
+      ]
      ],
-     "evidence": "config:(no per-layer pattern; all layers assumed identical) (mapped to weight-level kinds)"
+     "tensors": {
+      "mlp.down_proj.weight": [
+       6144,
+       12288
+      ],
+      "mlp.gate_proj.weight": [
+       12288,
+       6144
+      ],
+      "mlp.up_proj.weight": [
+       12288,
+       6144
+      ]
+     }
     },
     {
-     "value": [
-      "dsa_mla",
-      "dsa_mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla",
-      "dsa_mla",
-      "mla",
-      "mla",
-      "mla"
+     "layer_ranges": [
+      [
+       3,
+       77
+      ]
      ],
-     "evidence": "weights:tensor names per layer"
+     "tensors": {
+      "mlp.gate.e_score_correction_bias": [
+       256
+      ],
+      "mlp.gate.weight": [
+       256,
+       6144
+      ],
+      "mlp.shared_experts.down_proj.weight": [
+       6144,
+       2048
+      ],
+      "mlp.shared_experts.gate_proj.weight": [
+       2048,
+       6144
+      ],
+      "mlp.shared_experts.up_proj.weight": [
+       2048,
+       6144
+      ]
+     }
     }
-   ]
+   ],
+   "globals": {
+    "embed_tokens.weight": [
+     154880,
+     6144
+    ],
+    "lm_head.weight": [
+     154880,
+     6144
+    ],
+    "norm.weight": [
+     6144
+    ]
+   }
   }
- ],
+ },
+ "review_queue": [],
  "unchecked_notes": [
   "No modeling_*.py in the repo: mechanism details (layer internals, residual scheme, activation) are read from config, card and tensor names only, not from code.",
   "Config keys not consumed by the extractor (including metadata/defaults): attention_bias, attention_dropout, eos_token_id, ep_size, head_dim, index_head_dim, index_n_heads, index_share_for_mtp_iteration, index_skip_topk_offset, index_topk, index_topk_freq, index_topk_pattern, indexer_rope_interleave, initializer_range, mlp_layer_types, moe_layer_freq, moe_router_dtype, n_group, norm_topk_prob, pad_token_id, pretraining_tp, qk_head_dim, rms_norm_eps, rope_interleave, routed_scaling_factor, scoring_func, topk_group, topk_method, transformers_version, use_cache"

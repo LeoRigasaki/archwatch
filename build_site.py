@@ -562,12 +562,25 @@ def inventory():
     return published, held, seen
 
 
+LAYER_WORDS = {
+    "gated_delta_net": "Gated DeltaNet",
+    "linear_attention": "linear-attention",
+    "qwen_sparse_attention": "sparse-attention",
+    "indexed_mla": "indexed MLA",
+    "indexed_mla_shared_index": "shared-index MLA",
+}
+
+
 def plain_reason(reason, values):
     """A short, number-free reason for the public held list."""
     configured = plain_hold(values)
     if configured:
         return configured
     text = reason.lower()
+    if "no cache rule yet for layer type" in text:
+        kinds = reason.split(":")[-1].strip()
+        names = ", ".join(LAYER_WORDS.get(k, k.replace("_", " ")) for k in kinds.split(", "))
+        return f"Uses {names} layers: no memory (cache) rule for them yet."
     if "403" in text or "401" in text or "gated" in text:
         return "Gated repository: waiting for access to the weights."
     if "config.json" in text or "format" in text:

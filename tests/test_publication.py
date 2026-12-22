@@ -98,7 +98,7 @@ def test_site_recomputes_field_diff_instead_of_trusting_cached_values(tmp_path, 
 
 
 def test_unknown_cache_rule_is_not_a_complete_estimate():
-    with pytest.raises(PublicationError, match="unsupported layer"):
+    with pytest.raises(PublicationError, match="No cache rule yet for layer type"):
         render_cache(
             {
                 "layer_type_counts": {"unknown": 1},

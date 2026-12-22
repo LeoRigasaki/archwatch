@@ -31,7 +31,7 @@ def test_three_page_types_exist_for_published_records_only():
         assert not (SITE / "models" / (repo.replace("/", "__") + ".html")).exists()
     compares = {p.stem for p in (SITE / "compare").glob("*.html")} - {"index"}
     expected = {stem for stem, rec, _ in published.values() if site.published_predecessor(rec, published)}
-    assert compares == expected == {"moonshotai__Kimi-K3.1-Pro"}
+    assert compares == expected == {"moonshotai__Kimi-K3.1-Pro", "MiniMaxAI__MiniMax-M3.1-Flash"}
 
 
 def test_lfm3_has_no_compare_page_and_its_card_describes_the_model_itself():

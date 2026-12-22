@@ -173,7 +173,7 @@ def test_worked_examples_equal_the_calculator_and_the_record():
         stem, _, _ = published[example["model"]]
         assert f'href="../models/{stem}.html"' in page
         assert "{" not in worked["result"] + "".join(worked["steps"])
-    assert backed == 20
+    assert backed == 21  # MTP joined on 2026-12-10 (MiniMax-M3)
 
 
 def test_mla_example_matches_deepseek_v2_lite_record():
@@ -244,7 +244,7 @@ def test_concept_index_lists_published_guides_first_and_tags_the_rest():
     index = (SITE / "concepts/index.html").read_text()
     cards = re.findall(r'<li data-published="(\d)".*?href="([^"]+)\.html".*?</li>', index)
     flags = [flag for flag, _ in cards]
-    assert len(cards) == 32 and flags == sorted(flags, reverse=True) and flags.count("1") == 20
+    assert len(cards) == 32 and flags == sorted(flags, reverse=True) and flags.count("1") == 21
     for flag, key in cards:
         card = index.split(f'href="{key}.html"')[1].split("</li>")[0]
         assert (key in hits) == (flag == "1"), key

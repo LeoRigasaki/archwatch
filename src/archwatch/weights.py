@@ -28,7 +28,8 @@ def annotate_packed_fp4(tensors: dict[str, dict]) -> dict[str, dict]:
     dimension, covering twice the stored columns, holds two 4-bit values per byte.
     """
     for name, t in tensors.items():
-        if not name.endswith(".weight") or t["dtype"] not in ("U8", "I8") or len(t["shape"]) < 2:
+        # `.weight`, or a fused expert stack such as `experts.w13_weight` (Inkling 2 stores its experts this way)
+        if not name.endswith((".weight", "_weight")) or t["dtype"] not in ("U8", "I8") or len(t["shape"]) < 2:
             continue
         scale = tensors.get(name + "_scale")
         if not scale or len(scale["shape"]) != len(t["shape"]) or scale["shape"][:-1] != t["shape"][:-1]:
@@ -84,7 +85,9 @@ def main_language_tensor(name, num_layers=None):
     return num_layers is None or index is None or index < num_layers
 
 
-LOOKUP_TABLE = re.compile(r"engram\.embed|ngram_embed|ple_embedding|embed_tokens_per_layer|per_layer_embed")
+LOOKUP_TABLE = re.compile(
+    r"engram\.embed|engram_layer\.multi_head_embedding|ngram_embed|ple_embedding|embed_tokens_per_layer|per_layer_embed"
+)
 INPUT_EMBED = re.compile(r"(?:^|\.)llm\.embed\.weight$")
 MISTRAL_ATTN = re.compile(r"(?:^|\.)layers\.\d+\.attention\.w")  # Mistral-native wq/wk/wv/wo, MLA wq_a/wkv_b
 GPT2_TOKENS = re.compile(r"(?:^|\.)wte\.weight$")
