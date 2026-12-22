@@ -446,3 +446,30 @@ def test_request_timeout_leaves_room_for_the_slowest_successful_diagram_call():
         for p in (ROOT / "data/generated-diagrams").glob("*/*/v*.metadata.json")
     )
     assert config["request_timeout_seconds"] >= 2 * slowest  # a slow healthy answer must not be cut off
+
+
+def test_a_box_edge_through_text_is_caught_but_text_inside_its_box_is_not():
+    from archwatch.diagram_checks import browser_checks
+
+    settings = yaml.safe_load((ROOT / "config/providers.yaml").read_text())["diagram_gen"]
+
+    def svg(caption_y):
+        return (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" width="400" height="200">'
+            '<rect x="0" y="0" width="400" height="200" fill="white"/>'
+            '<rect x="150" y="60" width="100" height="36" fill="white" stroke="#333" stroke-width="1.5"/>'
+            '<text x="200" y="83" font-size="14" text-anchor="middle">input (1024)</text>'
+            f'<text x="40" y="{caption_y}" font-size="14">16 query heads, 8 key/value heads, head size 128</text>'
+            "</svg>"
+        )
+
+    crossing = browser_checks(svg(100), settings)["no_box_edge_through_text"]  # caption runs into the box
+    clear = browser_checks(svg(160), settings)["no_box_edge_through_text"]  # caption well below it
+    assert not crossing["passed"] and "head size 128" in crossing["problems"][0]
+    assert clear["passed"]
+
+
+def test_the_diagram_model_is_a_configured_free_model():
+    config = yaml.safe_load((ROOT / "config/providers.yaml").read_text())
+    model = config["models"]["diagram"]
+    assert model["id"] == "gemini-3.6-flash" and model["free"] is True and model["rpd"] == 20
