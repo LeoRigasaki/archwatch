@@ -8,7 +8,11 @@ request_timeout_seconds: 600
 temperature: 0.2
 models:
   diagram:
-    id: gemini-4-hydrogen
+    # Switched 2026-12-23 after a bounded trial (ledger experiment diagram-model-trial). gemini-4-hydrogen failed every
+    # call from 11 to 18 Dec (HTTP 503, then timeouts); gemini-helium returned 503 on all four trial calls;
+    # gemini-3.6-flash answered 2 of 2 and its drawings matched the approved diagrams. Alternative:
+    # gemini-4-hydrogen (same free limits). No automatic fallback.
+    id: gemini-3.6-flash
     free: true
     rpm: 5
     tpm: 250000
@@ -72,4 +76,4 @@ schedule:
 evidence:
   quotas: docs/PROVIDER_LIMITS.md
   model: https://aistudio.google.com/docs/models
-  free_pricing: https://aistudio.google.com/docs/pricing#gemini-4-hydrogen
+  free_pricing: https://aistudio.google.com/docs/pricing#gemini-3.6-flash

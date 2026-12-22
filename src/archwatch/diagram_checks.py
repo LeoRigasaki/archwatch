@@ -458,6 +458,11 @@ GEOMETRY_JS = r"""(settings) => {
  const covered=[];
  for(const t of texts){for(const s of shapes){if(order.get(s)<=order.get(t.e))continue;const a=inter(t.b,box(s));
    if(a>t.b.w*t.b.h*0.2){covered.push(t.t);break;}}}
+ // A box edge through text: the text is partly inside and partly outside a stroked box, whichever is drawn first.
+ const framed=all.filter(e=>e.tagName==='rect'&&getComputedStyle(e).stroke!=='none'&&parseFloat(getComputedStyle(e).strokeWidth)>0);
+ const straddled=[];
+ for(const t of texts){for(const r of framed){const b=box(r),a=inter(t.b,b),area=t.b.w*t.b.h;
+   if(a>area*0.1&&a<area*0.9){straddled.push(t.t);break;}}}
  const strokes=all.filter(e=>['line','polyline','path'].includes(e.tagName)).filter(e=>{const s=getComputedStyle(e);return s.stroke!=='none'&&(e.tagName!=='path'||s.fill==='none')});
  const leaders=strokes.filter(e=>{const d=getComputedStyle(e).strokeDasharray;const closed=e.tagName==='path'&&/z\s*$/i.test(e.getAttribute('d')||'');return d&&d!=='none'&&!closed}).length;
  const pts=e=>{const len=e.getTotalLength?e.getTotalLength():0;const t=svg.getScreenCTM().inverse().multiply(e.getScreenCTM());const o=[];if(!len)return o;for(let d=0;d<=len;d+=2)o.push(e.getPointAtLength(d).matrixTransform(t));o.push(e.getPointAtLength(len).matrixTransform(t));return o};
@@ -500,7 +505,7 @@ GEOMETRY_JS = r"""(settings) => {
      const n=p.filter(q=>near(q,o.b,settings.line_clearance_px)).length;if(n>=6)crossings.push(`${s.dataset.edge?'edge '+s.dataset.edge:'a line'} crosses or runs along the box "${o.t}"`);}}
  const zoomBox=k=>{const z=svg.querySelector(`[data-zoom="${CSS.escape(k)}"]`);return z?box(z):null};
  const columns=settings.zoom_columns.map(c=>({x:c.x,panels:c.panels.map(k=>({k,b:zoomBox(k)}))}));
- return {canvas:{width:v.width,height:v.height},bars,edges,callouts,crossings:[...new Set(crossings)],columns,sections:{title:sec('title'),stack:sec('stack'),each:sec('each-layer'),zooms:sec('zooms')},
+ return {straddled,canvas:{width:v.width,height:v.height},bars,edges,callouts,crossings:[...new Set(crossings)],columns,sections:{title:sec('title'),stack:sec('stack'),each:sec('each-layer'),zooms:sec('zooms')},
    overlaps,covered:[...new Set(covered)],through:[...new Set(through)],leaders,outside:[...new Set(outside)],small:[...new Set(small)]};
 }"""
 
@@ -608,6 +613,7 @@ def browser_checks(svg: str, settings: dict, *, spec=None, screenshot=None) -> d
             "no_text_overlap": result([f'"{a}" / "{b}"' for a, b in geo["overlaps"]], "text overlaps text: {}"),
             "no_covered_text": result(geo["covered"], 'a shape is drawn on top of the text "{}"'),
             "no_lines_through_text": result(geo["through"], 'a line or arrow passes through the text "{}"'),
+            "no_box_edge_through_text": result(geo["straddled"], 'a box edge runs through the text "{}"'),
             "no_leader_lines": dict(
                 passed=geo["leaders"] == 0,
                 problems=[f"{geo['leaders']} dashed/dotted connector line(s) found; nothing needs leader lines"]

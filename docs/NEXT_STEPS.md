@@ -27,7 +27,7 @@ Gemini only arranges published data. Automatically check every architectural lab
 
 Store model names and limits in configuration, not implementation code:
 
-- Diagrams: `gemini-4-hydrogen`; free fallback `gemini-3.8-flash`, each screenshot quota 20 requests/day.
+- Diagrams: `gemini-3.6-flash` since 23 Dec 2026 (hydrogen and helium were at capacity; see `config/providers.yaml`); alternative `gemini-4-hydrogen`, 20 requests/day each.
 - Reviews and explainer text: `gemini-3.5-flash-lite`, screenshot quota 500 requests/day. The diagram generator never grades its own work; automatic validators remain authoritative.
 
 Implement a weekly cap of five architectures, one generation plus at most two repairs each: 15 diagram requests total, including fallback requests. Cache by published-spec hash, evidence revisions and prompt/model version; honor RPM/TPM/RPD and existing use. Defer on exhaustion and never switch to paid models. Use standard requests rather than the separately priced provider Batch API.
