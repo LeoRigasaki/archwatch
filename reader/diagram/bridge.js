@@ -5,9 +5,7 @@ function loadModel(model){
  const index=D.models.findIndex(r=>r.id===model.id&&r.sha===model.diagram_commit);
  if(index<0)throw Error("No diagram for "+model.id);
  if(rec?.id!==D.models[index].id){
-  explorer.style.display='';
   init(index);
-  installAtlas(model);
   host.dataset.model=rec.id
  }else resizeView()
 }
@@ -22,13 +20,13 @@ function describeSelection(modelId){
  if(example){
   const item=example.item;
   const layer=item.i==null?'':'Layer '+(item.i+1)+' · ';
-  return {title:layer+item.entry.n,explanation:item.entry.d,source:url('config.json')}
+  return {title:layer+item.entry.n,explanation:item.entry.d,source:url(p.config_file)}
  }
  if(selectedLayer<0)return null;
  const type=name(p.layer_types[selectedLayer]);
  const summary=operationList(selectedLayer).items.map(n=>n.label).join(' → ');
  return {title:'Layer '+(selectedLayer+1)+' · '+type,
-  explanation:(mgVision()?'The patch':'The token')+' passes through '+summary+'. The residual stream carries '+fmt(p.hidden_size)+' values.',source:url('config.json')}
+  explanation:(mgVision()?'The patch':'The token')+' passes through '+summary+'. The residual stream carries '+fmt(p.hidden_size)+' values.',source:url(p.config_file)}
 }
 host.api={museStack,describeSelection,loadModel,suspend,selectToken,selectPreset,step:n=>go(t+n),output:()=>go(p.num_layers+2),
  jump,showConcepts,toggleTrace,resetView,zoomBy,fitView,scaleAtPoint,enlarge,activate,fitRegion,

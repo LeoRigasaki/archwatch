@@ -66,6 +66,9 @@ def compile_record(record, diagram):
     require(re.fullmatch("[a-f0-9]{40}", sha), "Pin a full source revision")
     require(record["review_queue"] == [], "Resolve the verifier review queue")
     p = render_values(record)
+    # The pipeline records which configuration file the checkpoint ships; links must name that file.
+    p["config_file"] = record.get("config_file", "config.json")
+    require(p["config_file"] in ("config.json", "params.json"), "Unrecognized configuration file")
     require(p.get("model_type") == "qwen3", "Needs a reviewed model-family adapter")
     ref = next(r for r in diagram["models"] if r["id"] == TEMPLATE)
     require(
@@ -77,7 +80,10 @@ def compile_record(record, diagram):
     coverage = record["config_coverage"]
     require(not set(coverage["unconsumed"]) - IGNORED_CONFIG, "Unrecognized configuration keys")
     checks = {c["field"]: c for c in record["checks"]}
-    require(all(checks[k]["value"] == v for k, v in p.items()), "Published fields differ from verifier decisions")
+    require(
+        all(checks[k]["value"] == v for k, v in p.items() if k != "config_file"),
+        "Published fields differ from verifier decisions",
+    )
     require(record["weight_layer_kinds"] == p["layer_pattern_per_layer"], "Weight layer mismatch")
     check_qwen(p)
     require(record["params"]["counted_from_weights"]["total"] == p["params_total"], "Weight count mismatch")
@@ -91,7 +97,7 @@ def compile_record(record, diagram):
         source_commit=sha,
         diagram_commit=sha,
         source_url=f"{url}/tree/{sha}",
-        config=f"{url}/blob/{sha}/config.json",
+        config=f"{url}/blob/{sha}/{p['config_file']}",
         card=f"{url}/blob/{sha}/README.md",
         pub={k: v for k, v in p.items() if not isinstance(v, (list, dict))},
         layers=p["layer_types"],

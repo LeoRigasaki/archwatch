@@ -71,7 +71,7 @@ function calculation(d,raw){
    return worldLabel(xx,20,a[j],used?ink:faint)+tile(xx,47,15,12,j===x-1?lapis:used?teal:pal)+
     (used?worldLabel(xx,82,'×'+weights[slot],mint,13):'')
   })+path('M'+(22+(x-1)*34)+' 92v9',blue,3);
-  if(k===QD)return result('One of 6,144 channels. Sum four weighted inputs, padding the left edge with zeros, then apply SiLU.',art,'Sum = '+sum+'   ·   SiLU = '+f(sum*sigmoid(sum),3));
+  if(k===QD)return result('One of '+fmt(2*p.linear_num_key_heads*p.linear_key_head_dim+p.linear_num_value_heads*p.linear_value_head_dim)+' channels. Sum '+numWord(p.linear_attn_conv_kernel)+' weighted inputs, padding the left edge with zeros, then apply SiLU.',art,'Sum = '+sum+'   ·   SiLU = '+f(sum*sigmoid(sum),3));
   return result('Slide the window. Multiply the highlighted inputs by the weights below them, then add. Earlier missing values count as zero.',art,'At token '+x+'   ·   weighted sum = '+sum)
  }
  if(['GQA','MHA','MQA'].includes(n)){
@@ -144,7 +144,7 @@ function calculation(d,raw){
  if(['Branch update','Residual add','Updated stream'].includes(n)){
   return result('The skip path keeps the input [2, 1, −1]. Add an update [x, 1, 2] to it one coordinate at a time.',transformPair([2,1,-1],[2+x,2,1],'Skip path','After addition'),'First value   2 + ('+x+') = '+f(2+x))
  }
- if(n==='Pack QKV')return result('One input feeds three sample projections with weights 2, 1 and −1. The real projection packs 2,048 values for each branch.',transformPair([x],[2*x,x,-x],'Input','Q, K, V'),'Q = '+2*x+'   ·   K = '+x+'   ·   V = '+(-x));
+ if(n==='Pack QKV')return result('One input feeds three sample projections with weights 2, 1 and −1. The real projection packs '+fmt(p.linear_num_key_heads*p.linear_key_head_dim)+' values for each branch.',transformPair([x],[2*x,x,-x],'Input','Q, K, V'),'Q = '+2*x+'   ·   K = '+x+'   ·   V = '+(-x));
  if(n==='Unit QK'){
   const len=Math.sqrt(x*x+4+1e-6);
   return result('Scale a sample key by its length. Queries also get a factor of 1/√128 before reading the state.',transformPair([x,2],[x/len,2/len],'Key','Normalized key'),'Length ≈ '+f(len,3)+'   ·   First value ≈ '+f(x/len,3))

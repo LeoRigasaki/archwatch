@@ -5,11 +5,16 @@ import json
 from pathlib import Path
 
 from admission import compile_record
-from build import ROOT, load, render, write
+from build import ROOT, render, validate, write
+from catalog import load_catalog
+
+from archwatch.publication import render_values
 
 
 def scan(folder: Path, out: Path):
-    data, diagrams = load("profiles"), load("diagrams")
+    data, diagrams = load_catalog()
+    validate(data, diagrams)
+    drawings = {d["id"]: d for d in diagrams["models"]}
     known = {m["id"]: {m["diagram_commit"], m["source_commit"]} for m in data["models"]}
     report = {"unchanged": [], "review": [], "ready": []}
     for path in sorted(folder.glob("*.json")):
@@ -18,6 +23,14 @@ def scan(folder: Path, out: Path):
             key = record["id"]
             if key in known:
                 if record["source_commit"] in known[key]:
+                    entry = drawings[key]
+                    if record["source_commit"] == entry["sha"]:
+                        # The filename is record metadata. Older records omit the default filename.
+                        published = render_values(record)
+                        published["config_file"] = record.get("config_file", "config.json")
+                        conflicts = [k for k, v in entry["p"].items() if k not in published or published[k] != v]
+                        if conflicts:
+                            raise ValueError(f"YAML differs from published fields: {', '.join(conflicts)}")
                     report["unchanged"].append(key)
                     continue
                 raise ValueError("Existing ID with new revision. Review changes before replacing.")
@@ -27,6 +40,7 @@ def scan(folder: Path, out: Path):
             continue
         data["models"].append(model)
         diagrams["models"].append(entry)
+        drawings[key] = entry
         known[key] = {entry["sha"]}
         report["ready"].append({"id": key, "revision": entry["sha"]})
     if report["ready"]:

@@ -264,7 +264,7 @@ function resetView(){
 function init(i,vision=false){
  pause();task++;mgSetup(i,vision);
  groups=mgVision()?[{start:0,end:48,n:12,period:4},{start:48,end:50,n:1,period:2}]:unified()?g12.groups():chunking();
- endpoints.head[1][1]=qwen35()?'Reuse the 248,320 × 1,024 embedding weights to score every vocabulary row.':'Map the final vector to the vocabulary.';
+ endpoints.head[1][1]=qwen35()?'Reuse the '+fmt(p.vocab_size)+' × '+fmt(p.hidden_size)+' embedding weights to score every vocabulary row.':'Map the final vector to the vocabulary.';
  endpointNames.out=unified()?'Scores':'Next token';
  endpoints.out=unified()?[['Raw logit','The tied projection produces one raw score per vocabulary entry.','out'],['Soft cap','Map a raw logit to 30 × tanh(logit / 30).','ff'],['Scores','The capped scores can be passed to a decoder. No real output was calculated.','out']]:defaultOut;
  if(mg())mgIO();
@@ -273,6 +273,6 @@ function init(i,vision=false){
  $('search').hidden=true;$('conceptBtn').setAttribute('aria-expanded','false');
  $('concepts').innerHTML=Object.keys(rec.tags).map(k=>btn(tagName(k),"concept('"+k+"')",'','data-key="'+k+'"')).join('');
  $('key').innerHTML=Object.keys(p.layer_type_counts).map(k=>'<span><i style="background:'+color(k)[1]+';color:'+color(k)[2]+'"></i>'+name(k)+' × '+p.layer_type_counts[k]+'</span>').join('');
- $('source').innerHTML='<a target="_blank" rel="noopener" href="'+url('config.json')+'">Config ↗</a>　<a target="_blank" rel="noopener" href="'+url('README.md')+'">Model card ↗</a>';
+ $('source').innerHTML='<a target="_blank" rel="noopener" href="'+url(p.config_file)+'">Config ↗</a>　<a target="_blank" rel="noopener" href="'+url('README.md')+'">Model card ↗</a>';
  panel();resetView()
 }

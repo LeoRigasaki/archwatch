@@ -9,7 +9,8 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from admission import TEMPLATE, compile_record
-from build import ROOT, build, load, render, write
+from build import ROOT, build, render, write
+from catalog import load_catalog
 from discover import scan
 
 OUT = ROOT / "build"
@@ -19,7 +20,7 @@ def replay():
     # Replace the existing entry only in memory. This checks the full path from a real
     # verified record without carrying over predictions or adding a copy of the model.
     record = json.loads((ROOT.parent / "data/models/Qwen__Qwen3-0.6B-Base.json").read_bytes())
-    data, diagrams = load("profiles"), load("diagrams")
+    data, diagrams = load_catalog()
     model, diagram = compile_record(record, diagrams)
     for table, entry in ((data, model), (diagrams, diagram)):
         idx = next(i for i, m in enumerate(table["models"]) if m["id"] == TEMPLATE)
@@ -29,11 +30,16 @@ def replay():
     return path
 
 
-def pack():
+def source_files():
+    """Everything a private snapshot needs to rebuild and review the Reader, including its documentation."""
     files = list(ROOT.glob("*.py")) + [ROOT / "index.html", ROOT / "README.md", ROOT / ".gitignore"]
-    for folder in ("catalog", "src", "diagram", "checks"):
+    for folder in ("catalog", "src", "diagram", "checks", "docs"):
         files.extend(x for x in (ROOT / folder).glob("*") if x.is_file() and not x.name.startswith("."))
-    entries = {str(f.relative_to(ROOT)): f.read_bytes() for f in sorted(files)}
+    return sorted(files)
+
+
+def pack():
+    entries = {str(f.relative_to(ROOT)): f.read_bytes() for f in source_files()}
     evidence = ROOT / "private/Cloud-source.zip"
     if evidence.exists():
         entries["private/Cloud-source.zip"] = evidence.read_bytes()

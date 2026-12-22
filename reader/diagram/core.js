@@ -1,5 +1,16 @@
 const $=id=>document.getElementById(id),arr=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),fmt=n=>n==null?'—':n.toLocaleString('en-US'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),btn=(t,action,c='',at='')=>'<button class="'+c+'" onclick="this.getRootNode().host.api.'+action+'" '+at+'>'+t+'</button>',arrow='<div class="arrow"></div>',num=n=>n>=1e12?+(n/1e12).toFixed(2)+'T':n>=1e9?+(n/1e9).toFixed(2)+'B':Math.round(n/1e6)+'M';
 const QD='linear_attention',qwen35=()=>p.model_type==='qwen3_5';
+// [[count, period], ...]: leading single layers, then the repeating period re-phased to start at `anchor`,
+// then any remainder. LFM3 draws each repeat from its full-attention layer.
+function alignedGroups(L,anchor){
+ const start=L.indexOf(anchor),rest=L.length-start;
+ if(start<0)throw Error('No '+anchor+' layer to align groups');
+ const period=[...Array(rest).keys()].map(q=>q+1).find(q=>L.slice(start).every((k,i)=>k===L[start+i%q]));
+ return [...(start?[[start,1]]:[]),[Math.floor(rest/period),period],...(rest%period?[[1,rest%period]]:[])];
+}
+const numWord=n=>['zero','one','two','three','four','five','six','seven','eight','nine','ten'][n]??String(n);
+const capWord=n=>{const w=numWord(n);return w[0].toUpperCase()+w.slice(1)};
+const fraction=f=>({0.25:'quarter',0.5:'half'})[f]??fmt(f*100)+'%';
 const C='short_conv',A='full_attention',S='sliding_attention',M='full_attention_mla',K='kda_linear',B='mamba2',F='mlp',G='gated_dsa_mla';
 const shade={green:['#e0f4eb','#a0d9c4','#105851',teal],blue:['#e6eeff','#adc3f6','#2148a3',ice],gold:['#fff0d9','#eec88d','#884313',ochre],rose:['#fce6ed','#edbbce','#8a3054',['#fff1f7','#f6b4d2','#d36296','#93245b']]};
 const color=k=>shade[k===QD||k===C||k===K||k===B?'green':k===S||k==='window_attention'||k===F?'gold':k===G||k===M?'rose':'blue'];
@@ -19,7 +30,7 @@ function chunking(){
   }
   plans[i]=best
  }
- const raw=p.model_type==='lfm3'?[[2,1],[5,4],[1,2]]:plans[0].list.map(g=>[g.n,g.period]);
+ const raw=p.model_type==='lfm3'?alignedGroups(p.layer_types,'full_attention'):plans[0].list.map(g=>[g.n,g.period]);
  let i=0;return raw.map(([n,period])=>{let start=i;i+=n*period;return {start,end:i,n,period}})
 }
 const isMoE=i=>!!p.moe_num_experts&&i>=rec.dense;
@@ -72,22 +83,24 @@ function parts(i,a){
   node('ShortConv',p.short_conv_kernel+' positions','Each channel combines the current value and up to '+(p.short_conv_kernel-1)+' earlier values. Later positions cannot influence this output.','short-convolution',C);
   node('Output gate','C × filtered','Apply the other gate to the result and project back to the decoder width.','','out')
  }else if(k===QD){
-  node('Pack QKV','1,024 → 6,144','Project the normalized input to Q, K and V together. Separate projections supply decay, write and output gates from that same input.','hybrid-attention','embed');
-  node('ShortConv','4 taps · 6,144 channels','Each channel uses its own four weights over this token and up to three earlier tokens. Apply SiLU, then split Q, K and V into 16 heads of width 128.','short-convolution',C);
-  node('Unit QK','16 heads × 128','Scale queries and keys to unit length with a small stability term. Scale the query again by 1/√128 for the read.','','norm');
-  node('Decay','16 retention factors','Each head keeps exp(g) of its previous matrix. Here g = −exp(A_log) × softplus(a + dt_bias), with a projected from this token.','',QD);
-  node('Delta rule','16 × 128 × 128','For each head, read the decayed matrix with the key. Subtract that prediction from the value. Add the outer product of the key and this error scaled by β = sigmoid(b).','delta-rule',QD);
-  node('State read','16 heads × 128','Multiply the scaled query by the updated matrix to get a 128-coordinate output per head. The matrix has a fixed size as the prefix grows.','linear-attention',QD);
-  node('SiLU gate','2,048 coordinates','Apply RMSNorm to each read, then multiply by SiLU(z) coordinate by coordinate. The z projection comes directly from the branch input.','gated-attention','gate');
-  node('Project back','2,048 → 1,024','Merge the 16 gated heads and project back to the residual width.');
+  const kh=p.linear_num_key_heads,vh=p.linear_num_value_heads,kd=p.linear_key_head_dim,vd=p.linear_value_head_dim,ck=p.linear_attn_conv_kernel,conv=2*kh*kd+vh*vd;
+  node('Pack QKV',fmt(p.hidden_size)+' → '+fmt(conv),'Project the normalized input to Q, K and V together. Separate projections supply decay, write and output gates from that same input.','hybrid-attention','embed');
+  node('ShortConv',ck+' taps · '+fmt(conv)+' channels','Each channel uses its own '+numWord(ck)+' weights over this token and up to '+numWord(ck-1)+' earlier tokens. Apply SiLU, then split Q, K and V into '+vh+' heads of width '+vd+'.','short-convolution',C);
+  node('Unit QK',kh+' heads × '+kd,'Scale queries and keys to unit length with a small stability term. Scale the query again by 1/√'+kd+' for the read.','','norm');
+  node('Decay',vh+' retention factors','Each head keeps exp(g) of its previous matrix. Here g = −exp(A_log) × softplus(a + dt_bias), with a projected from this token.','',QD);
+  node('Delta rule',vh+' × '+kd+' × '+vd,'For each head, read the decayed matrix with the key. Subtract that prediction from the value. Add the outer product of the key and this error scaled by β = sigmoid(b).','delta-rule',QD);
+  node('State read',vh+' heads × '+vd,'Multiply the scaled query by the updated matrix to get a '+vd+'-coordinate output per head. The matrix has a fixed size as the prefix grows.','linear-attention',QD);
+  node('SiLU gate',fmt(vh*vd)+' coordinates','Apply RMSNorm to each read, then multiply by SiLU(z) coordinate by coordinate. The z projection comes directly from the branch input.','gated-attention','gate');
+  node('Project back',fmt(vh*vd)+' → '+fmt(p.hidden_size),'Merge the '+vh+' gated heads and project back to the residual width.');
  }else if(k===A&&qwen35()){
-  node('GQA','8 Q / 2 KV · width 256','The 4,096 projected coordinates split per head into query and gate. Four queries share each pair of key and value heads.','gqa hybrid-attention',A);
-  node('QK-Norm','256 per head','Apply separate learned RMS normalization to queries and keys before rotating them.','qk-norm','norm');
-  node('RoPE','64 of 256 · θ 10,000,000','Rotate the first quarter of each query and key. On the text path the three position axes coincide. Values stay unrotated.','rope',A);
-  node('KV cache','512 per K or V','Store rotated keys and unrotated values. At 16 bits each this costs 2,048 bytes per token per full layer.','kv-cache','embed');
-  node('Causal attention','8 heads','Divide dot products by √256. Mask future positions and use softmax weights to mix visible values.','',A);
-  node('Output gate','2,048 coordinates','The sigmoid of the gate from the query projection scales each head output coordinate before the final projection.','gated-attention','gate');
-  node('Project back','2,048 → 1,024','Combine all eight gated heads and return to the residual width.');
+  const q=p.num_attention_heads,kv=p.num_kv_heads,hd=p.head_dim,rot=p.rope.partial_rotary_factor??1;
+  node('GQA',q+' Q / '+kv+' KV · width '+hd,'The '+fmt(2*q*hd)+' projected coordinates split per head into query and gate. '+capWord(q/kv)+' queries share each pair of key and value heads.','gqa hybrid-attention',A);
+  node('QK-Norm',hd+' per head','Apply separate learned RMS normalization to queries and keys before rotating them.','qk-norm','norm');
+  node('RoPE',Math.round(rot*hd)+' of '+hd+' · θ '+fmt(p.rope.rope_theta),'Rotate the first '+fraction(rot)+' of each query and key. On the text path the three position axes coincide. Values stay unrotated.','rope',A);
+  node('KV cache',kv*hd+' per K or V','Store rotated keys and unrotated values. At 16 bits each this costs '+fmt(2*kv*hd*2)+' bytes per token per full layer.','kv-cache','embed');
+  node('Causal attention',q+' heads','Divide dot products by √'+hd+'. Mask future positions and use softmax weights to mix visible values.','',A);
+  node('Output gate',fmt(q*hd)+' coordinates','The sigmoid of the gate from the query projection scales each head output coordinate before the final projection.','gated-attention','gate');
+  node('Project back',fmt(q*hd)+' → '+fmt(p.hidden_size),'Combine all '+numWord(q)+' gated heads and return to the residual width.');
  }else if(k===B){
   node('Local convolution','width '+p.mamba_conv_kernel,'Mix nearby positions before updating the state.','',C);
   node('Selective state',p.mamba_num_heads+' heads','The input controls how much information to retain and write. State size is '+p.mamba_state_size+'.','mamba2',B);
@@ -106,7 +119,7 @@ function parts(i,a){
    node('KV cache',fmt(kv*dim)+' per K or V','For this attention layer one token contributes '+fmt(kv*dim*4)+' bytes at 16 bits per value, before runtime overhead.','kv-cache','embed')
   }
   if(has('qk-norm'))node('QK-Norm',dim+' per head',unified()?'Normalize each query and key head with learned gains. Values use RMS normalization without a learned gain.':'Normalize queries and keys before scoring. This differs from normalizing the whole residual stream.','qk-norm','norm');
-  if(has('rope'))node('RoPE',unified()?(globalKV(k)?'25% · θ 1,000,000':'Full head · θ 10,000'):p.model_type==='lfm3'&&k===A?'Half head':'Position rotation',globalKV(k)?'Rotate 128 of 512 coordinates in each query and key. Values stay unrotated.':'Rotate pairs of query and key coordinates according to position. Their dot products become sensitive to relative distance.','rope',A);
+  if(has('rope'))node('RoPE',unified()?(globalKV(k)?fmt(p.rope.full_attention.partial_rotary_factor*100)+'% · θ '+fmt(p.rope.full_attention.rope_theta):'Full head · θ '+fmt(p.rope.sliding_attention.rope_theta)):p.model_type==='lfm3'&&k===A?'Half head':'Position rotation',globalKV(k)?'Rotate '+Math.round(p.rope.full_attention.partial_rotary_factor*p.global_head_dim)+' of '+p.global_head_dim+' coordinates in each query and key. Values stay unrotated.':'Rotate pairs of query and key coordinates according to position. Their dot products become sensitive to relative distance.','rope',A);
   node(k===S?'Sliding window':k===G?'Sparse read':'Causal attention',k===S?fmt(p.sliding_window)+' positions':heads+' heads',k===S?'Limit direct access to recent positions. Earlier layers can still carry older information forward.':'A query scores visible keys. Softmax converts scores into weights for a sum of values.',k===S?'sliding-window':k===G?'sparse-attention':'',k);
   if(has('gated-attention'))node('Output gate',p.model_type==='lfm3'?heads+' head gates':'Gated output','A learned gate controls how much of the attention result passes through.','gated-attention');
   node('Project back',w+' values','Combine the heads and restore the model width.')
