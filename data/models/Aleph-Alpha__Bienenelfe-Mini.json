@@ -1,6 +1,6 @@
 {
  "id": "Aleph-Alpha/Bienenelfe-Mini",
- "source_commit": "ac68e8c826de5646c44fd1f5e1ecb5e02bb6781f",
+ "source_commit": "4c0e8a1dcd3dbdf94ae16ec5eebb3cd19d9fc1d5",
  "hub_created_at": "2026-11-24T17:17:46+00:00",
  "license": "apache-2.0",
  "hub_metadata": {
@@ -22,7 +22,7 @@
    "vllm"
   ]
  },
- "analyzed_at": "2026-12-13T16:06:42+00:00",
+ "analyzed_at": "2026-12-18T08:24:16+00:00",
  "config_file": "config.json",
  "facts": {
   "architecture_class": {

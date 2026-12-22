@@ -1,7 +1,7 @@
 {
   "models": {
     "0xSero/DeepSeek-V4.1-Flash-1214-Obliterated": {
-      "last_observed_commit": "b31f078146a93c8c025dfa0b77c4d338a48213d7",
+      "last_observed_commit": "5093f1dbff9177153c31a9397dd4b1e3267afac0",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
@@ -12,13 +12,19 @@
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
+    "Akahsizrr/voltron-1.4-mini": {
+      "last_observed_commit": "6482c5a2dd90afd8170c7e946882a620f79fbded",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: finetune; excluded before processing",
+      "status": "rejected"
+    },
     "Aleph-Alpha/Bienenelfe-Mini": {
       "architecture_hash": "e9b15d3a1e83de8c963cc19687399eba0f6a0b85fc5f2f02ba37352a9a08fac2",
       "attempts": 1,
       "created_at": "2026-11-24T17:17:46+00:00",
       "family": "bienenelfe-mini",
-      "last_observed_commit": "ac68e8c826de5646c44fd1f5e1ecb5e02bb6781f",
-      "last_successful_commit": "ac68e8c826de5646c44fd1f5e1ecb5e02bb6781f",
+      "last_observed_commit": "4c0e8a1dcd3dbdf94ae16ec5eebb3cd19d9fc1d5",
+      "last_successful_commit": "4c0e8a1dcd3dbdf94ae16ec5eebb3cd19d9fc1d5",
       "pool": "outside",
       "predecessor": null,
       "reason": "No earlier same-org family release in the inspected catalog",
@@ -26,6 +32,12 @@
     },
     "Amazon-FMR/Ergo": {
       "last_observed_commit": "6c3135eb42c8ef2ae46eb693e1a503f57432ff26",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: quantized; excluded before processing",
+      "status": "rejected"
+    },
+    "AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF": {
+      "last_observed_commit": "53ad6e0c5b747e9e882e6855289c1d16af5b6812",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
@@ -87,8 +99,32 @@
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
+    "GeneralReasoning/Relic-Y2K-20B-Chat": {
+      "architecture_hash": "b0c99ae5ecd622c59db05984293c41e052d90673c2a9b086be1787fbcc2c348e",
+      "attempts": 1,
+      "created_at": "2026-12-17T10:34:34+00:00",
+      "family": "relic-y",
+      "last_observed_commit": "1a4170aab71bb16ebc1455c1d95ab3f3d8293e44",
+      "last_successful_commit": "cbaa70b4916569483293b65ea74b383b87b7364f",
+      "pool": "outside",
+      "predecessor": null,
+      "reason": "Published dimensions match but config/custom code differs; verify mechanism before deduplication or a new diagram",
+      "status": "review"
+    },
     "Gryphe/Qwen4-35B-A3B-StyleTune": {
       "last_observed_commit": "3a8bbf9ab33349abb81b5717acd159d41557d23c",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: finetune; excluded before processing",
+      "status": "rejected"
+    },
+    "HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced": {
+      "last_observed_commit": "0750406588815b19857082c9c05c7ba4ba05ce21",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: quantized; excluded before processing",
+      "status": "rejected"
+    },
+    "HuggingFaceSwarms/SmolSwarm-9B": {
+      "last_observed_commit": "55ca9d12254c77e106da4db89efb69212258b451",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
@@ -109,6 +145,12 @@
       "reason": "Required published inputs are unavailable: moe_shared_experts, params_total",
       "status": "review"
     },
+    "Kujirachan/Muse-Glimmer-1.5-30B-CHiPS-Abliterated-GGUF": {
+      "last_observed_commit": "aabba3b4719fd57174013a62edaf77c0accb6708",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: finetune; excluded before processing",
+      "status": "rejected"
+    },
     "Kujirachan/Qwen4-35B-A3B-CHiPS-Abliterated-GGUF": {
       "last_observed_commit": "f3137f2769ed04a32a8c895e8eafbbb18e7c350b",
       "last_successful_commit": null,
@@ -116,7 +158,7 @@
       "status": "rejected"
     },
     "LPFchan/Qwen4-35B-A3B-Multilingual-Fix-LoRA": {
-      "last_observed_commit": "b34eb577a3a488f593a992c8f7a2f82cbf940a67",
+      "last_observed_commit": "7aa8b663942e660f6b672b4584799778d4dac50c",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: adapter; excluded before processing",
       "status": "rejected"
@@ -128,7 +170,7 @@
       "last_observed_commit": "b9d816ab510f9a28dca37cb182e9da8b0226e13c",
       "last_successful_commit": "b9d816ab510f9a28dca37cb182e9da8b0226e13c",
       "pool": "core",
-      "reason": "Hub base_model relation: finetune; historical derived record excluded",
+      "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
     },
     "LiquidAI/LFM2.5-24B-A2B-Base": {
@@ -146,7 +188,7 @@
       "architecture_hash": "5f69b11287b44e4da7c2a7c9e2c1e870b8677ab5f5a88d0585a49a58bace99cd",
       "created_at": "2026-10-23T21:35:42+00:00",
       "family": "lfm",
-      "last_observed_commit": "f382538cba9c99c6706a608e91c567c7b530b751",
+      "last_observed_commit": "f72dfe953f534820b0cbbbff63b003fd2d43ced5",
       "last_successful_commit": "1da06bec6a819da10b54c67e5c90972b46d81871",
       "pool": "core",
       "reason": "Hub base_model relation: finetune; historical derived record excluded",
@@ -158,8 +200,8 @@
       "attempts": 1,
       "created_at": "2026-10-26T16:28:49+00:00",
       "family": "lfm",
-      "last_observed_commit": "52affabf8b04f9e77dda82287582feff984472a0",
-      "last_successful_commit": "52affabf8b04f9e77dda82287582feff984472a0",
+      "last_observed_commit": "9078183e52eccec520d59cbd482ab1562709634e",
+      "last_successful_commit": "9078183e52eccec520d59cbd482ab1562709634e",
       "pool": "core",
       "predecessor": null,
       "reason": "No earlier same-family release of the same size class (2x total, dense/MoE kind)",
@@ -172,7 +214,7 @@
       "status": "rejected"
     },
     "LoyalAI/loyal-6gb": {
-      "last_observed_commit": "0508997ee518ecf7372cddf59200c83a694ab27f",
+      "last_observed_commit": "5a1e0aadca6e25468146e0ef18e1f191102de693",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
@@ -182,6 +224,16 @@
       "last_successful_commit": null,
       "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
+    },
+    "Maincode/Matilda-Quokka-1-40B": {
+      "attempts": 1,
+      "created_at": "2026-12-14T03:04:20+00:00",
+      "family": "matilda-quokka",
+      "last_observed_commit": "5d529b8956d58702ed11a3fdec0ab2d8f789f290",
+      "last_successful_commit": null,
+      "pool": "outside",
+      "reason": "Layer pattern is not verified; architecture rendering is withheld",
+      "status": "review"
     },
     "Mia-AiLab/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw": {
       "last_observed_commit": "deadcf390b3057d7d4b359ba26dc42fb9a071635",
@@ -301,6 +353,12 @@
       "reason": "Required published inputs are unavailable: moe_shared_experts",
       "status": "review"
     },
+    "PrimeIntellect/INTELLECT-4": {
+      "last_observed_commit": "5f9288c42907ad605acc83963e5f5ad08d20b570",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: finetune; excluded before processing",
+      "status": "rejected"
+    },
     "QUASAR-QAT/Qwen4-35B-A3B-GGUF": {
       "last_observed_commit": "894b53b57d89dbef6e6c16cd0c89986009a5aa9b",
       "last_successful_commit": null,
@@ -372,7 +430,7 @@
       "attempts": 1,
       "created_at": "2026-12-08T13:09:16+00:00",
       "family": "basil",
-      "last_observed_commit": "4a6f256d268118832c62fa6e27aa2df9c3d3bd75",
+      "last_observed_commit": "8a17397b914f21682336467a327fc48f6f001c56",
       "last_successful_commit": null,
       "pool": "outside",
       "reason": "Layer pattern is not verified; architecture rendering is withheld",
@@ -403,7 +461,7 @@
       "status": "rejected"
     },
     "SyzygyResearch/Majorana-1": {
-      "last_observed_commit": "4966c0e79166bb876711a75bbfadb1c144d68b8f",
+      "last_observed_commit": "04bde688d5eefb9ae5cb61a2a470c7c6336b436c",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
@@ -430,6 +488,18 @@
       "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
     },
+    "aicodeking2/panda-1": {
+      "last_observed_commit": "5c8076646722bac74cc8b2102dad97a77ceb6309",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: adapter; excluded before processing",
+      "status": "rejected"
+    },
+    "aimlapi/Muse-Glimmer-1.5-30B-Uncensored-GGUF": {
+      "last_observed_commit": "977be69cdb48efea12fc835b862187cf27f4fd39",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: quantized; excluded before processing",
+      "status": "rejected"
+    },
     "aimlapi/Qwen4-35B-A3B-Uncensored-Abliterated-GSQ-RCO-GGUF": {
       "last_observed_commit": "cdb999318340e062dc621e0af0575cdd2805a199",
       "last_successful_commit": null,
@@ -437,7 +507,7 @@
       "status": "rejected"
     },
     "alesha-pro/Qwen4-35B-A3B-GSQ-RCO-Uncensored-GGUF": {
-      "last_observed_commit": "59f77ab10d7e4ff89294806b0c9d2ca3ab705487",
+      "last_observed_commit": "cccb1cf3b6fb0aee5f138f0886cb258fae910608",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
@@ -449,7 +519,7 @@
       "status": "rejected"
     },
     "allenai/Molmo3-8B": {
-      "last_observed_commit": "db451fdf86e5802c4ec6f391409c698752b1391f",
+      "last_observed_commit": "41612eb8cacef77d4e635c7c4b934c659fd9e41b",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
@@ -477,7 +547,7 @@
       "status": "ready_for_diagram"
     },
     "banyohavlusu23/Qwen4-35B-A3B-Fable-5-Coding-Distilled-GGUF": {
-      "last_observed_commit": "d08636e859248c83d79e0e66c6d08d1d73f89e2f",
+      "last_observed_commit": "bc7cb792152134294667bfa476e4144360b59ab1",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
@@ -492,6 +562,12 @@
       "last_observed_commit": "beca70cfdea28322e3ed11e224848936fb0ccfc6",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
+      "status": "rejected"
+    },
+    "baselabs/nibbling": {
+      "last_observed_commit": "4b271c9529b73ba3484acb405b89848383a62454",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
     },
     "benchflow/Feynman-0-Flash": {
@@ -511,7 +587,7 @@
       "status": "review"
     },
     "bottlecapai/ThinkingCap-Qwen4-35B-A3B": {
-      "last_observed_commit": "1f67197aef0a39b03312a079d5cb2d745dd76b53",
+      "last_observed_commit": "debbacbf319359d7ba2ec924da7dce4d4ffe44cf",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: finetune; excluded before processing",
       "status": "rejected"
@@ -535,7 +611,7 @@
       "status": "rejected"
     },
     "dealignai/Qwen4-35B-A3B-UNCENSORED-GGUF": {
-      "last_observed_commit": "0f8c3565aecedec3d233f20a5bd5ffb1f7b4fa1a",
+      "last_observed_commit": "28cd45fe7ea4330d153cb520c9ea0c1e8835ac09",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
@@ -581,6 +657,12 @@
       "pool": "core",
       "reason": "Architecture layout/cache sharing is not qualified for this generation; source facts retained for review (model_type deepseek_v41: Compressed attention with an encoder/decoder split, hyper-connection residual streams (x4) and n-gram memory layers; layout and cache rules for these are not qualified.)",
       "status": "review"
+    },
+    "ecogpt/humanizer-v195b-nvfp4": {
+      "last_observed_commit": "518343b92cff8929cbd05f6b4b25ff67f1ffd59a",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: quantized; excluded before processing",
+      "status": "rejected"
     },
     "ego-ai/Gemma-4-31B-Persona-Voice-GGUF": {
       "last_observed_commit": "9791d4282fa7ccd5ef5b24818fbcf7b20f8c50e2",
@@ -691,7 +773,7 @@
       "status": "review"
     },
     "joshuaswarren/SelfForge-35B": {
-      "last_observed_commit": "a20a8820f47a3dcae2ee8bf0fa90a8352514ede8",
+      "last_observed_commit": "96259d20f8aeee94ae5694587c353a9c1cbf81fc",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: adapter; excluded before processing",
       "status": "rejected"
@@ -740,6 +822,18 @@
       "last_successful_commit": null,
       "reason": "HTTPError (HTTP 401)",
       "status": "review"
+    },
+    "meta-models/Muse-Glimmer-1.5-30B": {
+      "architecture_hash": "ec83a087a9edd648312e81c8d278b3af80d2a5f6e0b361b18442675914e6bdab",
+      "attempts": 1,
+      "created_at": "2026-12-10T21:32:05+00:00",
+      "family": "muse-glimmer",
+      "last_observed_commit": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+      "last_successful_commit": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+      "pool": "outside",
+      "predecessor": null,
+      "reason": "No earlier same-org family release in the inspected catalog",
+      "status": "ready_for_diagram"
     },
     "microsoft/Aion-1.0-Instruct-2.3B": {
       "architecture_hash": "e37e03fd905d5c1d48aa72bb66295ea5c95f231f1ce6224fcaf5622b80beb343",
@@ -825,6 +919,16 @@
       "reason": "Architecture layout/cache sharing is not qualified for this generation; source facts retained for review (model_type mistral_large4: Indexed MLA with KV shared across layers (shared_kv_layers = 9); the per-layer cache rule would over-count and the diagram would hide the sharing.)",
       "status": "review"
     },
+    "mistralai/NemoChonk-Nano-95B-A7B-Preview": {
+      "attempts": 1,
+      "created_at": "2026-12-16T13:29:19+00:00",
+      "family": "nemochonk-nano",
+      "last_observed_commit": "001e8a39c5a0559a4da5683056bcc5547f0a2a18",
+      "last_successful_commit": null,
+      "pool": "core",
+      "reason": "Layer pattern is not verified; architecture rendering is withheld",
+      "status": "review"
+    },
     "mlx-community/Qwen4-35B-A3B-oQ4e-mtp": {
       "last_observed_commit": "b2ba2a33a33b9885ec2795ad418bcf54735499d1",
       "last_successful_commit": null,
@@ -870,7 +974,7 @@
       "status": "rejected"
     },
     "nokeepai/Qwen4-35B-A3B-Unbound-GGUF": {
-      "last_observed_commit": "5602bf05badf05ff423cefbda65ce652deeab713",
+      "last_observed_commit": "b2ee9424ddd4a7fba9860d5cf76ce3efad6fba6a",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
@@ -903,14 +1007,20 @@
       "reason": "No earlier same-org family release in the inspected catalog",
       "status": "ready_for_diagram"
     },
+    "nvidia/Nemotron-Labs-Cascade-3-30B-A3B": {
+      "last_observed_commit": "69f8b672dd1512d2c3025183798d2276ef400c52",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: finetune; excluded before processing",
+      "status": "rejected"
+    },
     "nvidia/Qwen4-35B-A3B-NVFP4": {
-      "last_observed_commit": "3f0746aa3aadf3faeb526d415e8c502c485ea3b7",
+      "last_observed_commit": "00b1f612ea8c24739c2fc38d010d92ce54349e22",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
     "nvidia/Qwen4-35B-NVFP4": {
-      "last_observed_commit": "3f0746aa3aadf3faeb526d415e8c502c485ea3b7",
+      "last_observed_commit": "00b1f612ea8c24739c2fc38d010d92ce54349e22",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
@@ -958,13 +1068,19 @@
       "status": "rejected"
     },
     "peasantsmith/DeepSeek-V4.1-Flash-1214-Maya-GGUF": {
-      "last_observed_commit": "ac751ffce87dac0b6fa959589c61648b8979a88d",
+      "last_observed_commit": "a868d1ecdeaa7d88e41385741642980992134234",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
     "peonist-ai/halogen-qwen4-35b-a3b-ht4": {
-      "last_observed_commit": "4d08e8b145e2f489d1e1490002d3bcc53a54885c",
+      "last_observed_commit": "56e6986268e809345f2cb909233c228f3062c40a",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: quantized; excluded before processing",
+      "status": "rejected"
+    },
+    "perplexity-ai/hydra-1-flash": {
+      "last_observed_commit": "0932da0b01300e77c6e7fdbe536d16ab147b2a9f",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
@@ -1004,7 +1120,7 @@
       "status": "rejected"
     },
     "sergiogmn/Qwen4-35B-A3B-Cyber-GGUF": {
-      "last_observed_commit": "eeb1d06e86b4bbbbd9bef6eae76f38b1829cadd2",
+      "last_observed_commit": "4a7254bd60caa6093cab3ca59bed1d59dae09bb0",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
@@ -1115,6 +1231,16 @@
       "reason": "Architecture layout/cache sharing is not qualified for this generation; source facts retained for review (model_type inkling2: A new attention block (factored q/k/v projections, short convolutions on keys and values, relative logits, attention sinks) with attention-residual blocks; the weight reader and the layout/cache rules do not cover it.)",
       "status": "review"
     },
+    "third-intelligence/edama-petit-0.1-31b-a3b": {
+      "attempts": 1,
+      "created_at": "2026-12-14T11:58:32+00:00",
+      "family": "edama-petit",
+      "last_observed_commit": "acb8d1a0f250aee83fb3bb2666fb21b554fba2af",
+      "last_successful_commit": null,
+      "pool": "outside",
+      "reason": "Required published inputs are unavailable: context_length",
+      "status": "review"
+    },
     "turboderp/Qwen4-35B-A3B-exl3": {
       "last_observed_commit": "b6f49feec1b892c8cbf07962bd2fcf5da1ca449b",
       "last_successful_commit": null,
@@ -1122,15 +1248,21 @@
       "status": "rejected"
     },
     "ukisai/Swift-Inkling-2-GSQ-RCO-GGUF": {
-      "last_observed_commit": "18f6d0acf40fe8c1e69e5f3e42d7c8d9b52834dc",
+      "last_observed_commit": "e72a93b73a8d17647848591f09660703ded8ec8c",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
     "ukisai/Swift-Qwen4-35B-A3B": {
-      "last_observed_commit": "b4be5d497ee6c2ac6312aa32f88fdfead364422e",
+      "last_observed_commit": "1b5a2e9eaf9d57d36a89038e9dfcf17cf603e10f",
       "last_successful_commit": null,
       "reason": "Hub base_model relation: finetune; excluded before processing",
+      "status": "rejected"
+    },
+    "unsloth/Muse-Glimmer-1.5-30B-GGUF": {
+      "last_observed_commit": "3fd47b689ebdc2e160b537717cae869a85e1811a",
+      "last_successful_commit": null,
+      "reason": "Hub base_model relation: quantized; excluded before processing",
       "status": "rejected"
     },
     "unsloth/Qwen4-35B-A3B-GGUF": {
