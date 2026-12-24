@@ -1,0 +1,154 @@
+# Model Selection V2: experimental, opt-in, deterministic. Read only by tools/selection_experiment.py.
+# watch.py and the publication pipeline never read this file. Any change alters policy_hash in run outputs.
+schema_version: 1
+policy_version: selection-v2.1
+# v2.1: separate priority / confidence / readiness with two queues; parameters only from safetensors headers or
+# publisher figures (no config estimates); verified identity (structural config) for de-duplication; report
+# relationships need a title or card label; mechanism statements carry polarity; capability needs comparable rows;
+# canonical-source handling; corrected intake allocation; per-method accounting.
+
+# ---------------------------------------------------------------- discovery
+# Publishers are discovery sources only; they never add to a candidate's priority.
+# Namespaces were verified on the Hub on 2026-12-23. Aliases list every namespace one organization publishes
+# under; a namespace with no repositories is kept in `retired` so a rename is visible rather than silent.
+publishers:
+  DeepSeek: [deepseek-ai]
+  Qwen: [Qwen]
+  Moonshot AI: [moonshotai]
+  Z.ai: [zai-org]
+  Mistral AI: [mistralai]
+  Google: [google]
+  Meta: [meta-llama, meta-models, facebook]
+  Microsoft: [microsoft]
+  Liquid AI: [LiquidAI]
+  NVIDIA: [nvidia]
+  Ai2: [allenai]
+  Amazon: [amazon, Amazon-FMR]
+  OpenEuroLLM: [openeurollm]
+  MiniMax: [MiniMaxAI]
+  Cohere: [CohereLabs]
+  Tencent: [tencent]
+  Xiaomi MiMo: [XiaomiMiMo]
+  StepFun: [stepfun-ai]
+  InclusionAI: [inclusionAI]
+  IBM: [ibm-granite]
+  Baidu: [baidu, PaddlePaddle]
+  Poolside: [poolside]
+  Arcee AI: [arcee-ai]
+  Thinking Machines Lab: [thinkingmachines]
+  ServiceNow: [ServiceNow-AI]
+  Swiss AI: [swiss-ai]
+  TII: [tiiuae]
+retired: {THUDM: zai-org, CohereForAI: CohereLabs, ibm: ibm-granite}
+
+feeds:
+  publisher_recent_limit: 6         # newest repos per namespace, any pipeline tag (catches untagged releases)
+  daily_papers_limit: 40            # Hugging Face daily papers; only papers with linked model repos are used
+  daily_papers_models_per_paper: 3
+  transformers_releases: 2          # newest huggingface/transformers releases; "New model" additions only
+  transformers_searches_per_release: 8
+  leads_searches: 40                # optional editorial leads file (titles), searched on the Hub, bounded
+  leads_file: build/selection/inputs/editorial_leads.json
+  paper_title_terms: [language model, LLM, transformer, attention, mixture-of-experts, MoE, state space, technical report, decoder, recurrent, diffusion language]
+
+# ---------------------------------------------------------------- budgets (identical for every method)
+budgets:
+  detailed_processing: 5            # the watcher's max_process; every method selects at most this many
+  config_inspections: 80            # lightweight config reads per method (the watcher's max_candidates)
+  metadata_lookups: 260
+  card_reads: 30
+  code_reads: 40
+  reports_per_model: 2
+  evidence_shortlist: 12
+  analysis_shortlist: 10            # models given the existing detailed analysis (pipeline.analyze) after selection
+  analysis_research_reserve: 3     # of which, places reserved for the research queue's leaders
+  canonical_lookups: 3              # Hub searches per method for "based on <X> architecture" statements
+
+# Intake allocation for the corrected-discovery method (D). The watcher reserves max_candidates // 2 slots for
+# revisits before any new release; here pending/error work keeps a bounded reserve and new releases come next.
+intake:
+  revisit_reserve: 12
+  tracked_per_org: 3                # discovery signal only: tracked publishers may fill up to 3 slots before the open round-robin
+  # Name suffixes deferred behind real releases at intake (BF16/FP16 are full-precision releases, never deferred).
+  defer_suffixes: [FP8, NVFP4, MXFP8, MXFP4, GGUF, AWQ, GPTQ, INT4, INT8, W4A16, W8A8, MLX, ONNX, EXL2, EXL3]
+
+# Hub tags that mark auxiliary checkpoints (speculative-decoding drafts and companions). They are associated
+# with their target model, like conversions, never selected as standalone architectures.
+auxiliary_tags: [draft-model]   # 'speculative-decoding' alone also marks self-speculating standalone models
+# Precision/packaging suffixes: a repo named <base>-<suffix> is replaced by <base> from the same org when that exists.
+packaging_suffixes: [FP8, NVFP4, MXFP8, MXFP4, BF16, FP16, GGUF, AWQ, GPTQ, INT4, INT8, W4A16, W8A8, MLX, ONNX, EXL2, EXL3]
+# Shared mechanisms too common to make a cross-family comparison informative on their own.
+generic_tokens: [attention:GQA, attention:MHA, attention:MQA, position:rope-default, mixer:full_attention, schedule:mixed]
+
+# ---------------------------------------------------------------- assessment
+efficiency:
+  small_total_params: 4000000000    # applied only to header-counted or publisher-reported parameters
+  sparse_active_ratio: 0.12
+  subquadratic_fraction: 0.5
+  kv_group_ratio: 8
+  long_context: 262144
+research_unmodelled_keys: 8         # unmodelled structural config keys that alone mark a candidate for review
+modern_months: 18                   # a concept implementation older than this no longer counts as modern
+introductory_params: 4000000000     # introductory example: at most this size by counted or publisher-reported parameters
+
+# Concept pairs that need meaningful comparison partners (existing concept ids from config/concepts.yaml).
+concept_pairs:
+  - [mha, gqa]
+  - [sliding-window, gqa]
+  - [moe, gqa]
+  - [mla, gqa]
+  - [linear-attention, mamba2]
+  - [short-convolution, hybrid-attention]
+  - [looped-transformer, gqa]
+
+# Priority rules, evaluated top to bottom; the first match wins. Evidence confidence is reported separately
+# and never raises priority by itself. Popularity, size, benchmark averages and publisher never enter.
+priorities:
+  P0: "architectural innovation corroborated by an exact-release or family report, or by verified code"
+  P1: "architectural evolution, or innovation not yet corroborated"
+  P2: "comparative or educational value (including concept gaps)"
+  P3: "historical, specialized or research-only reference"
+  P4: "related architecture variant"
+  Review: "possible significance that needs investigation (unmodelled structure, assumed schedule, low confidence)"
+  Excluded: "derivative, conversion, mirror, redundant structure, out of scope or insufficiently supported"
+
+benchmark_terms: [MMLU, MMLU-Pro, GSM8K, MATH, AIME, HumanEval, MBPP, LiveCodeBench, SWE-bench, GPQA, BFCL, IFEval, RULER, MGSM, ARC, HellaSwag, BBH, MMMU, DocVQA, ChartQA, TriviaQA, LongBench, Arena-Hard, tau-bench, Terminal-Bench, BrowseComp, HLE]
+
+# ---------------------------------------------------------------- evidence
+evidence:
+  allowed_hosts: [arxiv.org, huggingface.co, github.com, raw.githubusercontent.com, api.github.com]
+  official_hosts: [qwenlm.github.io, mistral.ai, ai.meta.com, deepmind.google, blog.google, research.nvidia.com, developer.nvidia.com, www.liquid.ai, allenai.org, www.minimax.io, moonshotai.github.io, z.ai, api-docs.deepseek.com, cohere.com, www.ibm.com, poolside.ai, www.arcee.ai, thinkingmachines.ai, openeurollm.eu, mimo.xiaomi.com, stepfun.ai]
+  max_bytes: 30000000
+  timeout_seconds: 30
+  max_redirects: 3
+  allowed_types: [text/html, application/xhtml+xml, application/pdf, application/json, text/plain, text/markdown]
+  polite_delay_seconds: 1.0
+
+# ---------------------------------------------------------------- retrospective cases
+# Evaluation only: never injected into a method's feed. Grouped as the brief asks.
+retrospective:
+  regressions:
+    - moonshotai/Kimi-K3.1-Pro              # nested dsa_config
+    - mistralai/Mistral-7B-v0.1             # sliding window without layer_types
+    - mistralai/Mistral-Large-3-675B-Base-2512  # params.json, nested experts
+    - openai/gpt-oss-20b                    # num_local_experts
+    - nvidia/Nemotron-H-8B-Base-8K          # hybrid_override_pattern
+    - nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-BF16  # stored vs executed depth
+  variants:
+    - [Qwen/Qwen3-0.6B-Base, Qwen/Qwen3-1.7B-Base, Qwen/Qwen3-4B-Base]
+    - [meta-models/Muse-Glimmer-30B, meta-models/Muse-Glimmer-1.5-30B]
+    - [moonshotai/Kimi-K3, moonshotai/Kimi-K3.1-Pro]
+    - [nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16, nvidia/Nemotron-Labs-Cascade-3-30B-A3B]
+    - [LiquidAI/LFM3-1.7B-Base, LiquidAI/LFM3-1.7B]
+    - [nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-BF16, nvidia/NVIDIA-Nemotron-Labs-Dory2.0-4B-BF16]
+  cases:
+    - {id: alea-institute/alea-dory-2p5b-phase0-sw64k, kind: unfamiliar publisher, low downloads}
+    - {id: Zyphra/ZAYA1.5-8B-Diffusion, kind: unmodelled mechanism}
+    - {id: mistralai/NemoChonk-Nano-95B-A7B-Preview, kind: configuration requiring review}
+    - {id: meta-models/Muse-Glimmer-1.5-30B-NVFP4, kind: derivative conversion}
+    - {id: Amazon-FMR/Ergo, kind: misleading metadata (quantized relation on the flagship name)}
+    - {id: allenai/DR-Tulu2-4B, kind: specialized derivative}
+    - {id: mrt1227/DeepSeek-V4-Flash-0731, kind: third-party mirror}
+    - {id: meta-llama/Llama-3.1-8B, kind: historical reference}
+    - {id: allenai/olmicro-2.7b-base, kind: small model}
+    - {id: openeurollm/prelude-base, kind: emerging publisher}
