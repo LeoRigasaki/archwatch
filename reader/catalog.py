@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 import yaml
+
 from validation import ArchitectureError, linear_chain
 
 CATALOG = Path(__file__).resolve().parent / "catalog" / "archwatch.yaml"
@@ -42,7 +43,11 @@ def stack(spec):
     return config
 
 
-def compile_model(entry):
+# Reader fields a graph entry derives from its architecture, revision and graph (never declared twice).
+DERIVED_VIEW = {"context", "context_detail", "params", "cache", "source_commit", "source_url", "config", "card"}
+
+
+def compile_model(entry, *, concepts=None, library=None, allow_graph=False, approved=None):
     fields = {
         "id",
         "revision",
@@ -53,7 +58,7 @@ def compile_model(entry):
         "vision",
         "attention_label",
         "full_profile",
-    }
+    } | ({"graph", "replaces"} if allow_graph else set())
     if unknown := entry.keys() - fields:
         raise ValueError(f"Unknown model keys {unknown}")
     mid, revision = entry["id"], entry["revision"]
@@ -86,6 +91,74 @@ def compile_model(entry):
         if type(entry["menu_rank"]) is not int or entry["menu_rank"] < 1:
             raise ValueError(f"Invalid menu rank for {mid}")
         view["menu_rank"] = entry["menu_rank"]
+    if "graph" in entry:
+        from graph import compile_graph
+
+        if declared := DERIVED_VIEW & view.keys() | {"dense"} & drawing.keys():
+            raise ValueError(
+                f"{mid}: {sorted(declared)} are derived from the graph and architecture; do not declare them"
+            )
+        compiled, derived = compile_graph(entry["graph"], p, concepts=concepts, library=library, model_id=mid)
+        # Semantic validation (reader/semantics.py): the drawn computation against the configuration, the
+        # implementation and serving-runtime facts of this exact checkpoint, and an independent cache recount.
+        from graph_evidence import select
+        from semantics import validate
+
+        # Synthetic test fixtures have no registry facts; the fact-dependent rules are skipped for them only.
+        sel = None if mid.startswith("synthetic/") else select(mid, revision, p)
+        if sel is not None:
+            from graph_evidence import check_graph_evidence
+
+            check_graph_evidence(mid, revision, p, entry["graph"].get("evidence") or {})
+        validate(mid, compiled, p, sel and sel["facts"], derived["cache"])
+        drawing.update(graph=compiled, dense=derived["dense"])
+        base = f"https://huggingface.co/{mid}"
+        view.update(
+            source_commit=revision,
+            source_url=f"{base}/tree/{revision}",
+            config=f"{base}/blob/{revision}/{p['config_file']}",
+            card=f"{base}/blob/{revision}/README.md",
+            context=p["context_length"],
+            params={
+                k: p[f]
+                for k, f in (
+                    ("total", "params_total"),
+                    ("active", "params_active"),
+                    ("active_non_embedding", "params_active_non_embedding"),
+                    ("mtp", "params_mtp"),
+                )
+                if f in p
+            },
+        )
+        if derived["cache"] is not None:
+            view["cache"] = derived["cache"]
+        if "profile" in view:
+            # Profile numbers are field placeholders (reader/profile_text.py), never literal text.
+            from profile_text import render_profile
+
+            reps = {r["representation"]: r["grow"] for r in (derived["cache"] or {}).get("runtimes", [])}
+            view["profile"] = render_profile(view["profile"], p, reps, mid)
+        if sel is not None:
+            # Three different context values, kept apart: the configured maximum (positions the configuration
+            # allows), the publisher's advertised wording, and a runtime example. Only the first is a number
+            # ArchWatch derives; the others are quoted from the card with their lines.
+            view["context_detail"] = dict(configured=p["context_length"], **(sel["checkpoint"].get("context") or {}))
+        if approved is not None:
+            # A migration: the approved Reader content is inherited (not copied); shared values must agree.
+            old_view, old_drawing = approved
+            if conflicts := sorted(k for k in old_drawing["p"].keys() & p.keys() if old_drawing["p"][k] != p[k]):
+                raise ValueError(f"{mid}: migration changes approved architecture values {conflicts}")
+            for k in ("params", "context"):
+                if (
+                    any(old_view[k].get(x) != v for x, v in view[k].items())
+                    if k == "params"
+                    else old_view[k] != view[k]
+                ):
+                    raise ValueError(f"{mid}: migration changes approved {k}")
+            inherited = {
+                k: v for k, v in old_view.items() if k not in DERIVED_VIEW | {"id", "diagram_commit", "pub", "layers"}
+            }
+            view = {**inherited, **view}
     view.update(id=mid, diagram_commit=revision, pub=pub, layers=p["layer_types"].copy())
     return view, drawing
 
@@ -101,18 +174,62 @@ def reorder_models(text, order=reversed):
     return head + "\nmodels:\n" + "".join(order(entries)) + "\nconcepts:\n" + tail
 
 
-def load_catalog(path=CATALOG):
+def load_catalog(path=CATALOG, extra=()):
+    """The approved catalog (version 1), plus optional version-2 files that add graph-described models.
+
+    A version-2 file has `version: 2`, `models:` and optionally `concepts:` that are new (never overriding). Only
+    version-2 entries may carry `graph:`; the approved file renders exactly as before."""
     doc = yaml.load(Path(path).read_bytes(), Loader=CatalogLoader)
-    if not isinstance(doc, dict) or doc.get("version") != 1 or not doc.get("models"):
-        raise ValueError("Expected ArchWatch catalog version 1 with models")
+    if not isinstance(doc, dict) or doc.get("version") not in (1, 2) or not doc.get("models"):
+        raise ValueError("Expected ArchWatch catalog version 1 or 2 with models")
+    docs = [doc]
+    # Version-2 files are read in file-name order, so the candidate does not depend on the order they are given in.
+    for more in sorted(extra, key=lambda x: (Path(x).name, str(x))):
+        add = yaml.load(Path(more).read_bytes(), Loader=CatalogLoader)
+        if (
+            not isinstance(add, dict)
+            or add.get("version") != 2
+            or not add.get("models")
+            or set(add) - {"version", "models", "concepts"}
+        ):
+            raise ValueError(f"{more}: expected a version-2 catalog with models (and new concepts)")
+        docs.append(add)
+    concepts = dict(doc["concepts"])
+    for add in docs[1:]:
+        if clash := {k for k, v in (add.get("concepts") or {}).items() if k in concepts and concepts[k] != v}:
+            raise ValueError(f"Concepts already defined: {sorted(clash)}")
+        concepts.update(add.get("concepts") or {})
+    library = None
+    if any("graph" in e for d in docs for e in d["models"]):
+        from graph import load_library
+
+        library = load_library()
+    # Version-2 entries may replace an approved entry of the same revision (a migration). The approved entry is
+    # compiled once for comparison and inheritance, then its place in the order is taken by the replacement.
+    base = {e["id"]: e for e in doc["models"]}
+    replacing = {}
+    for d in docs[1:]:
+        for entry in d["models"]:
+            if "replaces" in entry:
+                old = base.get(entry["id"])
+                if old is None or old["revision"] != entry["replaces"] or entry["revision"] != entry["replaces"]:
+                    raise ValueError(f"{entry['id']}: replaces must name the approved entry's revision")
+                replacing[entry["id"]] = entry
     profiles, diagrams = [], []
     seen = set()
-    for entry in doc["models"]:
+    order = [(doc, e) for e in doc["models"]] + [(d, e) for d in docs[1:] for e in d["models"] if "replaces" not in e]
+    for d, entry in order:
         mid = entry["id"]
         if mid in seen:
             raise ValueError(f"Duplicate model {mid}")
         seen.add(mid)
-        profile, diagram = compile_model(entry)
+        if d is doc and mid in replacing:
+            approved = compile_model(entry, concepts=concepts)
+            profile, diagram = compile_model(
+                replacing[mid], concepts=concepts, library=library, allow_graph=True, approved=approved
+            )
+        else:
+            profile, diagram = compile_model(entry, concepts=concepts, library=library, allow_graph=d["version"] == 2)
         profiles.append(profile)
         diagrams.append(diagram)
-    return dict(doc["shared"], models=profiles), dict(tags=doc["concepts"], models=diagrams)
+    return dict(doc["shared"], models=profiles), dict(tags=concepts, models=diagrams)

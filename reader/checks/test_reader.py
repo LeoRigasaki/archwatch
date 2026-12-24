@@ -385,6 +385,7 @@ def test_linear_attention_without_an_implementation_contract_is_refused(tmp_path
 
 def test_counting_convention_matches_the_archwatch_definition():
     import yaml
+
     from build import COUNTING_CONVENTION
 
     source = ROOT.parent / "config/counting-conventions.yaml"
@@ -470,3 +471,75 @@ def test_config_json_model_linked_to_params_json_is_rejected(tmp_path):
     source.write_text(edited)
     with pytest.raises(ValueError, match="config link"):
         build(tmp_path / "edited.html", catalog=source)
+
+
+# glm4_moe_lite: a second reviewed family adapter, replayed from the pinned zai-org/GLM-4.7-Flash record
+# (tests/test_real_formats.py checks this file against the pipeline run on the real fixture).
+def glm_record():
+    return json.loads((ROOT / "checks/fixtures/zai-org__GLM-4.7-Flash.json").read_text())
+
+
+def tamper(r, field, edit):
+    for values in [r["published"], {c["field"]: c["value"] for c in r["checks"]}]:
+        edit(values[field])
+
+
+def test_glm4_moe_lite_family_admits_the_real_record():
+    model, drawing = compile_record(glm_record(), load_catalog()[1])
+    assert model["params"] == {
+        "total": 29_943_393_920,
+        "active": 3_579_571_840,
+        "active_non_embedding": 3_262_377_600,
+        "mtp": 1_278_094_656,
+    }
+    assert model["cache"]["grow"] == 54_144
+    # Where the cache sits depends on the runtime: the MLA latent (576 values) or expanded keys and values.
+    assert [r["grow"] for r in model["cache"]["runtimes"]] == [2 * 576 * 47, 2 * 20 * (256 + 256) * 47]
+    # Phase 4.4.1 candidate concepts attach from verified values: noaux_tc routing, one shared expert.
+    assert {"mla", "kv-cache", "moe", "rope", "silu", "rmsnorm", "mtp", "selection-bias", "shared-experts"} == set(
+        drawing["tags"]
+    )
+    assert drawing["p"]["model_type"] == "glm4_moe_lite" and drawing["p"]["params_stored"] == 31_221_488_576
+
+
+@pytest.mark.parametrize(
+    ("field", "edit", "message"),
+    [
+        (
+            "block_shapes",
+            lambda v: v["mixers"]["full_attention_mla"]["tensors"]["self_attn.o_proj.weight"].__setitem__(1, 4096),
+            "Checkpoint tensor",
+        ),
+        ("moe_routing", lambda v: v.__setitem__("topk_group", 2), "ungrouped"),
+        ("moe_routing", lambda v: v.__setitem__("norm_topk_prob", False), "normalized"),
+    ],
+)
+def test_glm4_moe_lite_refuses_a_changed_layout(field, edit, message):
+    r = glm_record()
+    tamper(r, field, edit)
+    with pytest.raises(ValueError, match=message):
+        compile_record(r, load_catalog()[1])
+
+
+def test_a_model_type_without_a_reviewed_family_adapter_is_refused():
+    r = glm_record()
+    r["published"]["model_type"] = "glm4_moe"
+    with pytest.raises(ValueError, match="model-family adapter"):
+        compile_record(r, load_catalog()[1])
+
+
+def test_glm_passes_the_normal_admission_path_through_yaml_and_the_shared_renderer(tmp_path):
+    (tmp_path / "glm.json").write_text(json.dumps(glm_record()))
+    report = scan(tmp_path, tmp_path / "out")
+    assert report["ready"] == [
+        {"id": "zai-org/GLM-4.7-Flash", "revision": glm_record()["source_commit"], "via": "yaml"}
+    ]
+    assert not report["review"] and (tmp_path / "out/catalog/zai-org__GLM-4.7-Flash.yaml").exists()
+    html = (tmp_path / "out/candidate.html").read_text()
+    assert "graphArt" in html and "zai-org/GLM-4.7-Flash" in html and "Runtime cache" in html
+    plain = render(*load_catalog())
+    assert "graphArt" not in plain and "Runtime cache" not in plain
+    novel = glm_record()
+    novel["config_coverage"]["unconsumed"].append("novel_router_key")
+    (tmp_path / "glm.json").write_text(json.dumps(novel))
+    assert scan(tmp_path, tmp_path / "out2")["review"]

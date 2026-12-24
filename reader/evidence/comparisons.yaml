@@ -1,0 +1,23 @@
+# Independent comparison references. Never a source of ArchWatch facts: the fact sheets show these values beside
+# the values ArchWatch derived from the pinned checkpoint and say whether they agree. Only numbers are recorded
+# (no diagrams, wording or paid material). `match` says how exact the correspondence is.
+version: 1
+comparisons:
+  moonshotai/Kimi-K2-Base:
+    source: Sebastian Raschka, LLM Architecture Gallery
+    url: https://sebastianraschka.com/llm-architecture-gallery/models/kimi-k2/
+    retrieved: "2026-12-24"
+    match: model family page (Kimi K2), not this exact Base checkpoint
+    values: {layers: 61, attention: MLA, total: 1T, active: 32B, latent_cache_kib: 68.625}
+  deepseek-ai/DeepSeek-V3-Base:
+    source: Sebastian Raschka, LLM Architecture Gallery
+    url: https://sebastianraschka.com/llm-architecture-gallery/models/deepseek-v3/
+    retrieved: "2026-12-24"
+    match: DeepSeek-V3 page; this checkpoint is DeepSeek-V3-Base (same architecture configuration)
+    values: {layers: 61, attention: MLA, total: 671B, active: 37B, latent_cache_kib: 68.625, mtp_modules: 1}
+  mistralai/Mistral-Small-4-119B-2603:
+    source: Sebastian Raschka, LLM Architecture Gallery
+    url: https://sebastianraschka.com/llm-architecture-gallery/models/mistral-small-4/
+    retrieved: "2026-12-24"
+    match: exact model
+    values: {layers: 36, attention: MLA, total: 119B, active: 6.63B, latent_cache_kib: 22.5, experts: 128, active_experts: 4, shared_experts: 1, context: 262144}

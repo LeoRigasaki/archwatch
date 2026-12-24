@@ -1,0 +1,17 @@
+# Checkpoint evidence for exactly this revision: card passages, header observations, uncertainties.
+version: 1
+checkpoint: zai-org/GLM-4.7-Flash@7dd20894a642a0aa287e9827cb1a1f7f91386b67
+card:
+  lines: {mtp_decoding.verify: L127–151}
+  notes: {mtp_decoding.verify: "vLLM drafts 1 token (method mtp); SGLang runs it as EAGLE with 3 steps (card L127–151)."}
+headers:
+  notes: {moe.bias: "Stored in float32 in every router, including the MTP layer's."}
+cache_used_by:
+  mla_latent: {used_by: "vLLM, SGLang", evidence: runtime}
+  expanded_kv: {used_by: Transformers reference, evidence: reference}
+uncertainties:
+  - The family report (GLM-4.5) describes GQA with QK-Norm; this checkpoint uses MLA without QK-Norm (config, headers).
+  - "The card's 30B-A3B (L27) names the size: 29,943,393,920 main-model parameters round to 30B; 3,579,571,840 active (convention 2) is 3.58B, which a name may truncate to 3B but does not round to it. The MTP layer adds 1,278,094,656 stored parameters."
+context:
+  note: "The card states no context length. Its 131,072 (L50) is the evaluation's maximum number of new tokens, not a context limit; its vLLM example (L130–138) sets no --max-model-len."
+holds: []

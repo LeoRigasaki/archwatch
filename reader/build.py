@@ -23,6 +23,9 @@ KINDS = {
     "kda_linear",
 }
 MODULES = "gemma draw core examples canvas inline app muse components bridge".split()
+# Content-driven modules, placed before the API bridge so their wrappers are the functions the bridge exposes:
+# diagram/graph.js renders models described by a compiled graph (graph spec v1); src/runtimes.js adds the runtime
+# cache choice to the memory calculator. A catalog without such models renders byte-identically.
 
 
 def check_stack(p, kinds):
@@ -265,7 +268,10 @@ def render(data, diagram):
         return (ROOT / path).read_text()
 
     markup = "<style>" + read("diagram/skin.css") + "</style>" + read("diagram/frame.html")
-    code = "\n".join(read(f"diagram/{name}.js") for name in MODULES)
+    graphs = any("graph" in m for m in diagram["models"])
+    names = MODULES[:-1] + (["graph"] if graphs else []) + MODULES[-1:]
+    code = "\n".join(read(f"diagram/{name}.js") for name in names)
+    extra = "\n" + read("src/runtimes.js") if any("runtimes" in m.get("cache", {}) for m in data["models"]) else ""
     by_id = {d["id"]: d for d in diagram["models"]}
     library = dict(data, concepts=diagram["tags"], models=[dict(m, diagram=by_id[m["id"]]) for m in data["models"]])
     viewer = (
@@ -277,7 +283,7 @@ def render(data, diagram):
     return (
         read("src/frame.html")
         .replace("CSSHERE", read("src/theme.css"))
-        .replace("JSHERE", viewer + read("src/architecture.js") + "\n" + read("src/app.js"))
+        .replace("JSHERE", viewer + read("src/architecture.js") + "\n" + read("src/app.js") + extra)
         .replace("DATAHERE", js(library))
     )
 
@@ -290,8 +296,8 @@ def write(path, content):
         tmp.replace(path)
 
 
-def build(out, variants=(), *, catalog=CATALOG, model_id=None):
-    data, diagram = load_catalog(catalog)
+def build(out, variants=(), *, catalog=CATALOG, model_id=None, extra=()):
+    data, diagram = load_catalog(catalog, extra)
     for record in variants:
         from admission import compile_record
 
@@ -313,13 +319,20 @@ if __name__ == "__main__":
     parser.add_argument("--catalog", type=Path, default=CATALOG, help="ArchWatch YAML file")
     parser.add_argument("--model", help="Open this model's diagram first, keeping the complete library")
     parser.add_argument("--record", type=Path, action="append", default=[])
+    parser.add_argument(
+        "--add", type=Path, action="append", default=[], help="Version-2 YAML with graph-described models"
+    )
     opts = parser.parse_args()
     if opts.output.resolve() == opts.catalog.resolve():
         parser.error("Choose a different output from the YAML source")
-    if (opts.record or opts.catalog.resolve() != CATALOG.resolve()) and opts.output.resolve() == (
+    if (opts.record or opts.add or opts.catalog.resolve() != CATALOG.resolve()) and opts.output.resolve() == (
         ROOT / "index.html"
     ).resolve():
         parser.error("Use a separate --output for preview catalogs or records")
     build(
-        opts.output, [json.loads(path.read_text()) for path in opts.record], catalog=opts.catalog, model_id=opts.model
+        opts.output,
+        [json.loads(path.read_text()) for path in opts.record],
+        catalog=opts.catalog,
+        model_id=opts.model,
+        extra=opts.add,
     )

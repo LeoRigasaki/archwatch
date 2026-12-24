@@ -1,0 +1,276 @@
+"""ArchWatch Reader candidate: pinned evidence, offline verification and reproducibility, in one entry point.
+
+  .venv/bin/python tools/reader_candidate.py refresh [--accept]          online: rebuild pinned evidence fixtures
+  .venv/bin/python tools/reader_candidate.py fetch-sources               online: checksum-pinned files not stored
+  .venv/bin/python tools/reader_candidate.py verify --offline --output build/research/phase-4.4.1
+  .venv/bin/python tools/reader_candidate.py fresh-env --output build/research/phase-4.4.1/fresh-env
+
+The suite is the five YAML-rendered MLA/MoE checkpoints (SUITE below). This tool orchestrates the existing Reader
+code (specgen.py, catalog.py, graph.py, build.py, review.py and the checks); it is not a separate build system.
+
+Evidence policy (tests/test_real_formats.py enforces it): for MIT/Apache-2.0 checkpoints the configuration, card and
+shard index are stored in tests/fixtures/real/<repo>@<revision>/; for other licences only repo_info.json, the tensor
+header inventory and sources.json (pinned URL + sha256) are stored, and `fetch-sources` downloads the listed files
+into cache/test-fixtures/ after checking each checksum. Modeling code is never stored, imported or executed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import gzip
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests" / "fixtures" / "real"
+DOWNLOADS = ROOT / "cache" / "test-fixtures"
+RECORDS = ROOT / "reader" / "checks" / "fixtures"
+PERMISSIVE = {"mit", "apache-2.0"}
+MAX_BYTES = 32 * 1024 * 1024  # bounded downloads: configs, cards, shard indexes and modeling code only
+SUITE = {
+    "zai-org/GLM-4.7-Flash": "7dd20894a642a0aa287e9827cb1a1f7f91386b67",
+    "moonshotai/Kimi-K2-Base": "ce72df012259dcc55d945e890f815fe7ef69159c",
+    "deepseek-ai/DeepSeek-V3-Base": "afb92e1fa402c2be2a9eb085312bb02e0384d6c7",
+    "deepseek-ai/DeepSeek-V2-Lite": "604d5664dddd88a0433dbae533b7fe9472482de0",
+    "mistralai/Mistral-Small-4-119B-2603": "a11f36bebf709121056b1dbcc943d1c6afbe494d",
+}
+# Files the ArchWatch pipeline reads for each checkpoint (recorded from pipeline.analyze), plus the native config.
+FILES = {
+    "zai-org/GLM-4.7-Flash": ["README.md", "config.json", "model.safetensors.index.json"],
+    "moonshotai/Kimi-K2-Base": ["README.md", "config.json", "configuration_deepseek.py", "model.safetensors.index.json", "modeling_deepseek.py"],
+    "deepseek-ai/DeepSeek-V3-Base": ["README.md", "config.json", "configuration_deepseek.py", "model.safetensors.index.json", "modeling_deepseek.py"],
+    "deepseek-ai/DeepSeek-V2-Lite": ["README.md", "config.json", "configuration_deepseek.py", "model.safetensors.index.json", "modeling_deepseek.py"],
+    "mistralai/Mistral-Small-4-119B-2603": ["README.md", "config.json", "params.json", "model.safetensors.index.json"],
+}  # fmt: skip
+
+
+def folder(mid, rev):
+    return FIXTURES / f"{mid.replace('/', '__')}@{rev}"
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def inventory_bytes(tensors: dict) -> bytes:
+    """Deterministic, lossless serialization of a header inventory: {name: {dtype, shape}}, sorted."""
+    clean = {k: {"dtype": v["dtype"], "shape": list(v["shape"])} for k, v in sorted(tensors.items())}
+    return json.dumps(clean, sort_keys=True, separators=(",", ":")).encode()
+
+
+def stored_name(name):
+    return name + ".gz" if name.endswith(".index.json") else name
+
+
+# ---------------------------------------------------------------- reading evidence (offline)
+
+
+def read_file(mid, rev, name, *, offline=True):
+    """A pinned evidence file: stored in the fixture folder, or listed in sources.json and fetched by checksum."""
+    f = folder(mid, rev)
+    plain, packed = f / name, f / (name + ".gz")
+    if plain.exists():
+        return plain.read_bytes()
+    if packed.exists():
+        return gzip.decompress(packed.read_bytes())
+    sources = json.loads((f / "sources.json").read_text()) if (f / "sources.json").exists() else {}
+    if name not in sources:
+        raise FileNotFoundError(f"{mid}: {name} is neither stored nor listed in sources.json")
+    target = DOWNLOADS / f.name / name
+    if not target.exists():
+        if offline:
+            raise FileNotFoundError(f"{mid}: {name} must be fetched first (tools/reader_candidate.py fetch-sources)")
+        fetch_source(sources[name], target)
+    data = target.read_bytes()
+    if sha256(data) != sources[name]["sha256"]:
+        raise ValueError(f"{mid}: {name} does not match its pinned sha256")
+    return data
+
+
+def config(mid, rev):
+    return json.loads(read_file(mid, rev, "config.json"))
+
+
+def headers(mid, rev):
+    return json.loads(gzip.decompress((folder(mid, rev) / "tensors.json.gz").read_bytes()))
+
+
+def fixture_manifest(mid, rev):
+    """Checksums of every stored fixture file (the manifest the offline verification checks)."""
+    f = folder(mid, rev)
+    return {p.name: sha256(p.read_bytes()) for p in sorted(f.iterdir()) if p.name != "MANIFEST.json"}
+
+
+# ---------------------------------------------------------------- refreshing evidence (online, explicit)
+
+
+def get(url, limit=MAX_BYTES):
+    req = urllib.request.Request(url, headers={"User-Agent": "archwatch-reader-evidence"})
+    with urllib.request.urlopen(req, timeout=120) as response:
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError(f"{url}: larger than the {limit}-byte bound")
+    return data
+
+
+def fetch_source(entry, target):
+    data = get(entry["url"])
+    if sha256(data) != entry["sha256"]:
+        raise ValueError(f"{entry['url']}: downloaded bytes do not match the pinned sha256")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+
+
+def refresh(accept: bool, staging: Path, only=None):
+    """Rebuild every fixture from the Hub at its pinned revision into `staging`; report differences; write on --accept."""
+    sys.path.insert(0, str(ROOT / "src"))
+    from archwatch import hub  # noqa: PLC0415
+
+    report = {}
+    for mid, rev in SUITE.items():
+        if only and mid not in only:
+            continue
+        info = hub.repo_info(mid)
+        if info["sha"] != rev:
+            raise SystemExit(f"{mid}: the Hub now serves {info['sha']}, not the pinned {rev}; refusing to refresh")
+        out = staging / folder(mid, rev).name
+        out.mkdir(parents=True, exist_ok=True)
+        permissive = (info.get("license") or "").lower() in PERMISSIVE
+        sources = {}
+        for name in FILES[mid]:
+            url = f"https://huggingface.co/{mid}/resolve/{rev}/{name}"
+            data = get(url)
+            if permissive and not name.endswith(".py"):
+                (out / stored_name(name)).write_bytes(
+                    gzip.compress(data, 9, mtime=0) if name.endswith(".index.json") else data
+                )
+            else:
+                sources[name] = {"url": url, "sha256": sha256(data), "bytes": len(data)}
+        if sources:
+            (out / "sources.json").write_text(json.dumps(sources, indent=1, sort_keys=True) + "\n")
+        tensors = hub.safetensors_headers(mid, info=info)  # range requests on each shard header, no weights
+        (out / "tensors.json.gz").write_bytes(gzip.compress(inventory_bytes(tensors), 9, mtime=0))
+        keep = {
+            k: info[k]
+            for k in (
+                "sha",
+                "created_at",
+                "last_modified",
+                "files",
+                "license",
+                "license_name",
+                "pipeline_tag",
+                "tags",
+                "base_model",
+                "base_model_relation",
+            )
+            if k in info
+        }
+        (out / "repo_info.json").write_text(json.dumps(keep, indent=1, sort_keys=True) + "\n")
+        old = fixture_manifest(mid, rev) if folder(mid, rev).exists() else {}
+        new = {p.name: sha256(p.read_bytes()) for p in sorted(out.iterdir())}
+        diff = {
+            k: ("added" if k not in old else "removed" if k not in new else "changed")
+            for k in set(old) | set(new)
+            if old.get(k) != new.get(k)
+        }
+        report[mid] = {"revision": rev, "license": info.get("license"), "differences": diff, "tensors": len(tensors)}
+        if accept:
+            dest = folder(mid, rev)
+            dest.mkdir(parents=True, exist_ok=True)
+            for p in out.iterdir():
+                shutil.copy2(p, dest / p.name)
+            (dest / "MANIFEST.json").write_text(
+                json.dumps(
+                    {"checkpoint": f"{mid}@{rev}", "files": fixture_manifest(mid, rev)}, indent=1, sort_keys=True
+                )
+                + "\n"
+            )
+    (staging / "evidence-diff.json").write_text(json.dumps(report, indent=1, sort_keys=True) + "\n")
+    print(json.dumps(report, indent=1, sort_keys=True))
+
+
+def fetch_sources():
+    for mid, rev in SUITE.items():
+        f = folder(mid, rev)
+        if (f / "sources.json").exists():
+            for name, entry in json.loads((f / "sources.json").read_text()).items():
+                target = DOWNLOADS / f.name / name
+                if not target.exists():
+                    fetch_source(entry, target)
+                # Success is reported only for bytes that match the pinned checksum, cached or just fetched.
+                if sha256(target.read_bytes()) != entry["sha256"]:
+                    raise SystemExit(
+                        f"{mid}: cached {name} does not match its pinned sha256 ({target}); delete it and fetch again"
+                    )
+                print(mid, name, "ok (sha256 verified)")
+
+
+def check_manifests():
+    """Every stored fixture matches its reviewed manifest (a changed fixture checksum fails)."""
+    problems = []
+    for mid, rev in SUITE.items():
+        m = json.loads((folder(mid, rev) / "MANIFEST.json").read_text())
+        if m["files"] != fixture_manifest(mid, rev):
+            problems.append(f"{mid}: fixture files differ from MANIFEST.json")
+    return problems
+
+
+# ---------------------------------------------------------------- verification and reproducibility (filled in below)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="command", required=True)
+    r = sub.add_parser("refresh", help="online: rebuild pinned evidence fixtures and report differences")
+    r.add_argument("--accept", action="store_true", help="replace the committed fixtures with the refreshed files")
+    r.add_argument("--staging", type=Path, default=ROOT / "build" / "evidence-refresh")
+    r.add_argument("--only", action="append", help="refresh only these checkpoints (repeatable)")
+    sub.add_parser("fetch-sources", help="online: download checksum-pinned files listed in sources.json")
+    v = sub.add_parser("verify", help="build and verify the candidate from pinned evidence")
+    v.add_argument("--suite", default="mla-moe", choices=["mla-moe"])
+    v.add_argument("--offline", action="store_true", help="block network access for the whole run")
+    v.add_argument("--output", type=Path, required=True)
+    v.add_argument("--skip-browser", action="store_true")
+    v.add_argument("--repeat", type=int, default=2, help="build the YAML and HTML this many times and compare")
+    v.add_argument("--reverse-order", action="store_true", help="feed the five specifications in reverse order")
+    v.add_argument(
+        "--partial",
+        action="store_true",
+        help="allow an intentional partial run (missing pinned sources): verdict 'partial', omitted checks listed",
+    )
+    v.add_argument("--baseline", type=Path, help="a reference results/verify.json; any checksum mismatch fails")
+    fe = sub.add_parser("fresh-env", help="copy the source tree into an isolated directory and run verify there")
+    fe.add_argument("--output", type=Path, required=True)
+    fe.add_argument("--skip-browser", action="store_true")
+    fe.add_argument("--no-fetch", action="store_true", help="do not fetch the checksum-pinned sources in the copies")
+    fe.add_argument(
+        "--reuse-env", action="store_true", help="use this interpreter instead of a fresh uv.lock environment"
+    )
+    fe.add_argument("--baseline", type=Path, help="a reference results/verify.json to compare both runs with")
+    args = ap.parse_args(argv)
+    if args.command == "refresh":
+        refresh(args.accept, args.staging, args.only)
+    elif args.command == "fetch-sources":
+        fetch_sources()
+    elif args.command == "verify":
+        from reader_verify import verify  # noqa: PLC0415  (tools/reader_verify.py)
+
+        sys.exit(verify(args))
+    elif args.command == "fresh-env":
+        from reader_verify import fresh_env  # noqa: PLC0415
+
+        sys.exit(fresh_env(args))
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    main()
+
+__all__ = ["SUITE", "config", "headers", "read_file", "check_manifests", "os", "subprocess"]

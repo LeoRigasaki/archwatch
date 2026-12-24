@@ -28,6 +28,9 @@ testpaths = ["tests"]
 
 [tool.ruff]
 target-version = "py312"
+# First-party roots. The repository root is deliberately not one: its ignored build/ output directory would
+# otherwise shadow the Reader's build.py module during import sorting.
+src = ["src", "reader"]
 line-length = 120
 # Test fixtures are real files kept byte-for-byte; never reformat them.
 extend-exclude = ["tests/fixtures/real"]

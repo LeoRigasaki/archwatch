@@ -5,10 +5,10 @@ import json
 from pathlib import Path
 
 from admission import compile_record
+from archwatch.publication import render_values
 from build import ROOT, render, validate, write
 from catalog import load_catalog
-
-from archwatch.publication import render_values
+from specgen import dump, generate
 
 
 def scan(folder: Path, out: Path):
@@ -17,6 +17,7 @@ def scan(folder: Path, out: Path):
     drawings = {d["id"]: d for d in diagrams["models"]}
     known = {m["id"]: {m["diagram_commit"], m["source_commit"]} for m in data["models"]}
     report = {"unchanged": [], "review": [], "ready": []}
+    specs, direct = [], []
     for path in sorted(folder.glob("*.json")):
         try:
             record = json.loads(path.read_bytes())
@@ -35,15 +36,34 @@ def scan(folder: Path, out: Path):
                     continue
                 raise ValueError("Existing ID with new revision. Review changes before replacing.")
             model, entry = compile_record(record, diagrams)
+            # A record whose verified features are covered by the mechanism library becomes a YAML specification
+            # and is built by the catalog compiler and the shared graph renderer; others keep the direct adapter.
+            doc = None
+            try:
+                doc = generate(record)
+            except ValueError as error:
+                if "not covered by the mechanism library" not in str(error):
+                    raise
+            if doc is not None:
+                spec = out / "catalog" / (key.replace("/", "__") + ".yaml")
+                write(spec, dump(doc).encode())
+                load_catalog(extra=[*specs, spec])  # validate now, so a bad spec is reported, not built
+                specs.append(spec)
+                via = "yaml"
         except (ValueError, TypeError, KeyError, IndexError, AttributeError) as error:
             report["review"].append({"input": path.name, "reason": str(error)})
             continue
-        data["models"].append(model)
-        diagrams["models"].append(entry)
+        if doc is None:
+            direct.append((model, entry))
+            via = "record"
         drawings[key] = entry
         known[key] = {entry["sha"]}
-        report["ready"].append({"id": key, "revision": entry["sha"]})
+        report["ready"].append({"id": key, "revision": entry["sha"], "via": via})
     if report["ready"]:
+        data, diagrams = load_catalog(extra=specs)
+        for model, entry in direct:
+            data["models"].append(model)
+            diagrams["models"].append(entry)
         write(out / "candidate.html", render(data, diagrams).encode())
     elif (out / "candidate.html").exists():
         (out / "candidate.html").unlink()

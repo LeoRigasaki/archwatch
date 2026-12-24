@@ -1,0 +1,44 @@
+# Technical-report evidence. A report applies only to the checkpoints listed under `checkpoints`
+# (a family report must say so in its title); notes are keyed by mechanism.node.
+version: 1
+reports:
+
+  glm-4.5-report:
+    kind: report
+    title: GLM-4.5 technical report (family report linked by the card)
+    url: https://arxiv.org/abs/2508.06471
+    checkpoints: [zai-org/GLM-4.7-Flash@7dd20894a642a0aa287e9827cb1a1f7f91386b67]
+    sections: ["§2.1 Architecture (MoE, loss-free balance routing, MTP; its GQA/QK-Norm attention does not apply to GLM-4.7-Flash)", "§2.4 Hyper-Parameters (bias update rate)"]
+    notes:
+      moe.bias: Loss-free balance routing (family report §2.1; bias update rate §2.4).
+
+  kimi-k2-report:
+    kind: report
+    title: "Kimi K2: Open Agentic Intelligence"
+    url: https://arxiv.org/abs/2507.20534
+    checkpoints: [moonshotai/Kimi-K2-Base@ce72df012259dcc55d945e890f815fe7ef69159c]
+    sections: ["§2.3 Model Architecture, Table 2 (61 layers, 384 experts, 8 active, 1 shared, 64 heads, 1 dense layer, no expert grouping)", "§2.1 MuonClip / QK-Clip (training; no inference-time operation)", "Table 4 (1043B total, 32B activated, base model)"]
+    notes:
+      moe.topk: The report lists no expert grouping for Kimi K2 (Table 2).
+      mla.attend: QK-Clip rescales query and key weights during training only (report §2.1); it adds no inference-time operation.
+
+  deepseek-v3-report:
+    kind: report
+    title: DeepSeek-V3 Technical Report
+    url: https://arxiv.org/abs/2412.19437
+    checkpoints: [deepseek-ai/DeepSeek-V3-Base@afb92e1fa402c2be2a9eb085312bb02e0384d6c7]
+    sections: ["§2.1.1 Multi-Head Latent Attention", "§2.1.2 DeepSeekMoE, Eqs. 12–16 (sigmoid affinity, bias only for selection, normalized gates), node-limited routing", "§2.2 Multi-Token Prediction, Eqs. 21–23, Figure 3"]
+    notes:
+      moe.bias: The bias is used only for routing; gates come from the original affinity (report Eq. 16).
+      moe.groups: "Node-limited routing: each token reaches at most M nodes, chosen by the sum of their highest K_r/M affinities (report §2.1.2); here 4 of 8 groups by the top-2 sum."
+      mtp_decoding.concat: "Report Eq. 21 writes M_k[RMSNorm(h); RMSNorm(Emb(t))] (h first) and says the embedding and output head are shared with the main model; the checkpoint stores separate copies and vLLM concatenates [e, h]."
+
+  deepseek-v2-report:
+    kind: report
+    title: "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model"
+    url: https://arxiv.org/abs/2405.04434
+    checkpoints: [deepseek-ai/DeepSeek-V2-Lite@604d5664dddd88a0433dbae533b7fe9472482de0]
+    sections: ["§2.1 Multi-Head Latent Attention, Table 1 (KV cache (d_c + d_h^R)·l)", "§2.2 DeepSeekMoE", "Appendix B DeepSeek-V2-Lite (no query compression, 2 shared + 64 routed experts, 6 active, 15.7B / 2.4B)"]
+    notes:
+      mla.q_proj: DeepSeek-V2-Lite does not compress the queries (report Appendix B).
+      mla.cache: "The report counts the MLA cache as (d_c + d_h^R)·l elements per token (Table 1)."

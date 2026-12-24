@@ -1,0 +1,20 @@
+version: 1
+checkpoint: deepseek-ai/DeepSeek-V3-Base@afb92e1fa402c2be2a9eb085312bb02e0384d6c7
+card:
+  lines: {mtp_decoding.mtp_layer: L101}
+  notes:
+    mtp_decoding.mtp_layer: "The card states 685B on the Hub: 671B main model and 14B MTP module (L101); README_WEIGHTS.md describes the MTP module as layer 61 with 11.5B unique parameters plus shared embedding and head (L33–48)."
+headers:
+  notes:
+    mla.q_a: "Weights are FP8 (E4M3) with 128 × 128 block scales (weight_scale_inv, F32; README_WEIGHTS.md L62–90); 45,808 scale tensors are excluded from parameter counts."
+    mtp_decoding.embed: "Stored as a separate copy in layer 61 although README_WEIGHTS.md says it shares the main embedding (L43)."
+cache_used_by:
+  mla_latent: {used_by: vLLM, evidence: runtime}
+  expanded_kv: {used_by: "shipped modeling code, eager attention", evidence: reference}
+  expanded_kv_padded: {used_by: "shipped modeling code, FlashAttention-2", evidence: reference}
+uncertainties:
+  - "MTP concatenation order: report Eq. 21 writes [RMSNorm(h); RMSNorm(Emb)], vLLM concatenates [enorm(e), hnorm(h)]. The diagram follows the runtime, which loads the trained eh_proj; the shipped modeling code does not implement MTP."
+  - "The card's 14B MTP figure does not follow by rounding: the headers give 13,463,426,304 (13.46B; 13,464,128,568 with its 702,264 scale elements). 685 − 671 = 14 does: the stored total with every FP8 scale element is 684,531,386,000 (rounds to 685B, the Hub figure) and the main model 671,026,419,200 (671B). README_WEIGHTS' 11.5B unique MTP parameters matches 11,610,068,224 (layer 61 without its embedding and head copies) minus eh_proj (102,760,448) = 11,507,307,776; its exact definition is not stated."
+context:
+  advertised: {wording: "128K", lines: "L96, L162"}
+holds: []

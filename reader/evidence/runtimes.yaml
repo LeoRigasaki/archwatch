@@ -1,0 +1,58 @@
+# Serving-runtime evidence (vLLM, pinned). Runtime conventions the checkpoint and the reference code do not
+# settle (cache placement, MTP wiring, native-config remapping). An entry applies by model type (and fields).
+version: 1
+runtimes:
+
+  vllm-glm4_moe_lite@2a092f0:
+    kind: serving-runtime
+    title: vLLM (pinned) glm4_moe_lite and its MTP layer
+    url: https://github.com/vllm-project/vllm/tree/2a092f0c4a7eaac187de9df62660c5cbabd1d4ab
+    applies_to: {model_type: glm4_moe_lite}
+    caches:
+      mla_latent: {lines: vllm/model_executor/layers/mla.py L206–250, note: vLLM passes the normalized latent and the rotated key to its MLA attention (layers/mla.py L206–250).}
+    facts:
+      mtp_hidden_source: {value: final_norm, lines: "glm4_moe_lite.py L316; glm4_moe_lite_mtp.py L150"}
+      mtp_concat_order: {value: [embedding, hidden], lines: glm4_moe_lite_mtp.py L149–153}
+    lines:
+      mla.cache: vllm/model_executor/layers/mla.py L206–250
+      mtp_decoding.hnorm: vllm/model_executor/models/glm4_moe_lite_mtp.py L102, L150; glm4_moe_lite.py L316; v1/worker/gpu/spec_decode/target_dependent_ar/speculator.py L148–154
+      mtp_decoding.concat: vllm/model_executor/models/glm4_moe_lite_mtp.py L149–153
+    notes:
+      mtp_decoding.embed: vLLM loads this tensor as the MTP embedding (glm4_moe_lite_mtp.py L459–486).
+      mtp_decoding.hnorm: In vLLM this is the target model's last hidden state after its final norm.
+      mtp_decoding.concat: vLLM concatenates [enorm(e), hnorm(h)] in that order.
+      mtp_decoding.head: vLLM applies shared_head.norm after the layer and scores with shared_head.head (glm4_moe_lite_mtp.py L163, L221).
+
+  vllm-deepseek@2a092f0:
+    kind: serving-runtime
+    title: vLLM (pinned) DeepSeek-V2/V3 models, their MLA and MTP
+    url: https://github.com/vllm-project/vllm/tree/2a092f0c4a7eaac187de9df62660c5cbabd1d4ab
+    applies_to: {model_type: [deepseek_v2, deepseek_v3, kimi_k2]}
+    caches:
+      mla_latent: {lines: vllm/model_executor/layers/mla.py L206–250, note: vLLM passes the normalized latent and the rotated key to its MLA attention (layers/mla.py L206–250).}
+    facts:
+      mtp_hidden_source: {value: final_norm, lines: "deepseek_v2.py L1550–1553; deepseek_mtp.py L120"}
+      mtp_concat_order: {value: [embedding, hidden], lines: deepseek_mtp.py L119–123}
+    lines:
+      mla.cache: vllm/model_executor/layers/mla.py L206–250
+      mtp_decoding.hnorm: vllm/model_executor/models/deepseek_mtp.py L81, L120; deepseek_v2.py L1550–1553
+      mtp_decoding.concat: vllm/model_executor/models/deepseek_mtp.py L119–123
+    notes:
+      mla.attend: vLLM multiplies the softmax scale by mscale² when mscale_all_dim is set (deepseek_v2.py L563–566).
+      mtp_decoding.embed: vLLM loads this tensor as the MTP embedding (deepseek_mtp.py L161–164, L498).
+      mtp_decoding.hnorm: In vLLM this is the target model's last hidden state after its final norm.
+      mtp_decoding.concat: vLLM concatenates [enorm(e), hnorm(h)] in that order.
+      mtp_decoding.head: vLLM scores with shared_head.head after shared_head (deepseek_mtp.py L136–139, L229).
+
+  vllm-mistral@2a092f0:
+    kind: serving-runtime
+    title: vLLM (pinned) Mistral native configuration and MLA path
+    url: https://github.com/vllm-project/vllm/tree/2a092f0c4a7eaac187de9df62660c5cbabd1d4ab
+    applies_to: {model_type: mistral3, requires_fields: [mla_kv_lora_rank]}
+    caches:
+      mla_latent: {lines: vllm/model_executor/layers/mla.py L206–250, note: "vLLM serves this model through its DeepSeek-V3 MLA path (mistral_large_3.py), which caches the normalized latent and the rotated key."}
+    lines:
+      mla.cache: vllm/model_executor/layers/mla.py L206–250
+    notes:
+      mla.attend: "The native params.json says yarn.apply_scale false; vLLM maps it to attention_factor 1 (no rotary magnitude change) and keeps mscale_all_dim 1, so the softmax scale still gains mscale² (transformers_utils/configs/mistral.py L187–214; deepseek_v2.py L563–566)."
+      moe.sigmoid: vLLM remaps the native MoE block to scoring_func softmax with norm_topk_prob true (transformers_utils/configs/mistral.py L373–390).

@@ -1,0 +1,1334 @@
+# ArchWatch mechanism library. Schema: docs/reader-graph-spec.md (graph spec version 1).
+#
+# A mechanism is a reusable piece of architecture: its parameters are bound to verified record fields, its
+# operations form a directed graph with stable node identifiers, and its expected tensor shapes are derived
+# from the same parameters. No mechanism contains a model's numbers; every value comes from the model entry.
+#
+# Expressions are data, never code: a parameter name, an integer literal, or [op, a, b] with op in
+# add, sub, mul, div (exact). Text templates substitute {name} (formatted) or {name|raw}; nothing else.
+version: 1
+
+# Worked examples implemented once in reader/diagram/graph.js, referenced by id with named arguments.
+examples:
+  projection: [in, out]
+  latent_split: [latent, rope]
+  head_expand: [heads, width]
+  kv_expand: [nope, v]
+  rmsnorm: []
+  rope: [rot]
+  attention: [width, nope, rope]
+  attention_yarn: [width, mult, factor]
+  position_scale: [beta, original]
+  router.groups: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
+  patch_embed: [patch, channels, width]
+  vision_encoder: [layers, width]
+  patch_merge: [merge, width, patch]
+  vision_projector: [width, hidden]
+  image_insert: [token]
+  block_attention: [width, heads]
+  residual_add: []
+  cache_compare: []
+  silu: []
+  multiply: []
+  router.logits: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
+  router.sigmoid: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
+  router.bias: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
+  router.topk: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
+  router.normalize: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
+  router.scale: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
+  experts.run: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
+  experts.weighted_sum: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
+  experts.shared: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
+  experts.add: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
+  decode.logits: []
+  decode.next: []
+  decode.append: []
+  lookup: []
+  mtp.concat: [hidden]
+  mtp.project: [hidden]
+  mtp.layer: []
+  mtp.head: []
+  mtp.verify: []
+
+# Glyphs implemented in reader/diagram (icon()).
+icons: [embed, norm, out, moe, ff, add, gate, full_attention_mla, full_attention, short_conv, replace]
+
+# Overview markers implemented in reader/diagram/graph.js.
+markers: [experts, dense]
+
+# Decoder layer templates. Only the pre-norm residual block is supported: norm → mixer → add, norm → ffn → add.
+layers:
+  pre_norm_residual:
+    slots: [norm, attention, add, norm, ffn, add]
+    params: {hidden: hidden_size}
+    tensors:
+      input_layernorm.weight: [hidden]
+      post_attention_layernorm.weight: [hidden]
+
+mechanisms:
+
+  mla:
+    title: Multi-head latent attention
+    kind: attention
+    label: MLA
+    layer_type: full_attention_mla
+    params:
+      hidden: hidden_size
+      heads: num_attention_heads
+      head_dim: head_dim
+      rope: mla_qk_rope_head_dim
+      v: v_head_dim
+      q_rank: mla_q_lora_rank
+      kv_rank: mla_kv_lora_rank
+      theta: rope.rope_theta
+      cached: mla_cached_width_per_token
+    derived:
+      nope: [sub, head_dim, rope]
+      latent_out: [add, kv_rank, rope]
+      q_out: [mul, heads, head_dim]
+      kv_out: [mul, heads, [add, nope, v]]
+      o_in: [mul, heads, v]
+      expanded: [mul, heads, [add, head_dim, v]]
+    checks:
+      - [eq, latent_out, cached]
+      - [gt, nope, 0]
+    variants:
+      q_lora:
+        note: Queries pass through a low-rank latent with its own RMSNorm (q_a_proj, q_a_layernorm, q_b_proj).
+        requires: [[gt, q_rank, 0]]
+      direct_query:
+        note: Queries come from one projection of the normalized hidden state, without a low-rank latent (q_proj).
+        drop_params: [q_rank]
+        drop_tensors: [self_attn.q_a_proj.weight, self_attn.q_a_layernorm.weight, self_attn.q_b_proj.weight]
+        tensors:
+          self_attn.q_proj.weight: [q_out, hidden]
+        nodes:
+          remove: [q_a, q_norm, q_b]
+          add:
+            - id: q_proj
+              op: projection
+              tensor: self_attn.q_proj.weight
+              shape: [seq, heads, head_dim]
+              label: Query heads
+              sub: "{hidden} → {heads} × {head_dim}"
+              text: q_proj maps the normalized hidden state directly to {heads} query heads of {head_dim} values; there is no query latent. Each head splits into {nope} coordinates that are never rotated and {rope} that are.
+              tags: [mla]
+              icon: full_attention_mla
+              at: [0, 2]
+              from: [{input: true}]
+              example: {id: projection, args: {in: hidden, out: q_out}}
+              evidence: reference
+          patch:
+            q_rope: {from: [{node: q_proj, label: "{heads} × {head_dim}"}]}
+    features:
+      yarn:
+        note: YaRN context extension. The rotary frequencies are interpolated beyond the original window and the softmax scale gains mscale²; the rotary magnitude is unchanged (mscale equals mscale_all_dim).
+        params:
+          yarn_factor: rope.scaling.factor
+          yarn_original: rope.scaling.original_max_position_embeddings
+          yarn_mscale: rope.scaling.mscale
+          yarn_mscale_all: rope.scaling.mscale_all_dim
+        derived:
+          mult: [yarn_mscale_sq, yarn_factor, yarn_mscale_all]
+        requires: [[eq, yarn_mscale, yarn_mscale_all], [gt, yarn_factor, 1]]
+        nodes:
+          patch:
+            attend:
+              attrs: {qk: head_dim, rope_key: rope, mask: causal, softmax_mult: mult}
+              sub: "{heads} heads · {mult}/√{head_dim}"
+              example: {id: attention_yarn, args: {width: head_dim, mult: mult, factor: yarn_factor}}
+              tags: [yarn]
+            q_rope: {tags: [rope, yarn]}
+            k_rope: {tags: [rope, yarn]}
+          append:
+            attend: {text: "YaRN multiplies the 1/√{head_dim} softmax scale by mscale² = (0.1 · {yarn_mscale_all} · ln {yarn_factor} + 1)² ≈ {mult}."}
+            q_rope: {text: "YaRN interpolates the rotary frequencies by factor {yarn_factor} beyond {yarn_original} positions; the rotary magnitude is unchanged."}
+            k_rope: {text: "YaRN interpolates the rotary frequencies by factor {yarn_factor} beyond {yarn_original} positions; the rotary magnitude is unchanged."}
+      llama4_query_scale:
+        note: The query is scaled by 1 + β · ln(1 + ⌊position / original⌋) before attention (Llama-4-style long-context scaling).
+        params:
+          l4_beta: rope.llama_4_scaling_beta
+          l4_original: rope.original_max_position_embeddings
+        requires: [[gt, l4_beta, 0]]
+        nodes:
+          add:
+            - id: q_scale
+              op: position_scale
+              shape: [seq, heads, head_dim]
+              attrs: {beta: l4_beta, original: l4_original}
+              label: Query scale
+              sub: "× (1 + {l4_beta}·ln(1 + ⌊pos/{l4_original}⌋))"
+              text: "Multiply every query by 1 + {l4_beta} · ln(1 + ⌊position / {l4_original}⌋). The factor is 1 inside the first {l4_original} positions and grows slowly after."
+              tags: [rope, query-position-scale]
+              icon: gate
+              at: [0, 4]
+              from: [{node: q_rope, label: Q}]
+              example: {id: position_scale, args: {beta: l4_beta, original: l4_original}}
+              evidence: reference
+          patch:
+            attend: {from: [{node: q_scale, route: down, label: Q}, {node: kv_b, label: "K, V"}, {node: cache, route: {track: 1.62}, label: "rotary key · {rope}"}]}
+    tensors:
+      self_attn.q_a_proj.weight: [q_rank, hidden]
+      self_attn.q_a_layernorm.weight: [q_rank]
+      self_attn.q_b_proj.weight: [q_out, q_rank]
+      self_attn.kv_a_proj_with_mqa.weight: [latent_out, hidden]
+      self_attn.kv_a_layernorm.weight: [kv_rank]
+      self_attn.kv_b_proj.weight: [kv_out, kv_rank]
+      self_attn.o_proj.weight: [hidden, o_in]
+    caches:
+      mla_latent:
+        name: MLA-aware latent cache
+        per_layer: latent_out
+        text: The normalized {kv_rank}-wide latent and the rotated {rope}-wide key, stored before expansion.
+      expanded_kv:
+        name: Expanded keys and values
+        per_layer: expanded
+        text: Expanded keys and values, {heads} × ({head_dim} + {v}), stored after kv_b_proj.
+      expanded_kv_padded:
+        name: Expanded keys and padded values
+        per_layer: [mul, heads, [add, head_dim, head_dim]]
+        text: Expanded keys and values with each value padded to the {head_dim}-wide key width, {heads} × ({head_dim} + {head_dim}).
+    evidence: [config, headers, reference, runtime]
+    lanes: [Query path, Key-value latent, Shared rotary key]
+    input: normalized h
+    nodes:
+      - id: q_a
+        op: projection
+        tensor: self_attn.q_a_proj.weight
+        shape: [seq, q_rank]
+        label: Query latent
+        sub: "{hidden} → {q_rank}"
+        text: q_a_proj compresses the normalized hidden state into a {q_rank}-wide query latent.
+        tags: [mla]
+        icon: embed
+        at: [0, 0]
+        from: [{input: true}]
+        example: {id: projection, args: {in: hidden, out: q_rank}}
+        evidence: reference
+      - id: q_norm
+        op: rmsnorm
+        tensor: self_attn.q_a_layernorm.weight
+        shape: [seq, q_rank]
+        label: Query norm
+        sub: "{q_rank} · RMSNorm"
+        text: q_a_layernorm rescales the query latent with its own learned gain before expansion.
+        tags: [rmsnorm]
+        icon: norm
+        at: [0, 1]
+        from: [{node: q_a, label: "{q_rank}"}]
+        example: {id: rmsnorm}
+        evidence: reference
+      - id: q_b
+        op: projection
+        tensor: self_attn.q_b_proj.weight
+        shape: [seq, heads, head_dim]
+        label: Query heads
+        sub: "{q_rank} → {heads} × {head_dim}"
+        text: q_b_proj expands the latent into {heads} query heads of {head_dim} values. Each head splits into {nope} coordinates that are never rotated and {rope} that are.
+        tags: [mla]
+        icon: full_attention_mla
+        at: [0, 2]
+        from: [{node: q_norm}]
+        example: {id: head_expand, args: {heads: heads, width: head_dim}}
+        evidence: reference
+      - id: q_rope
+        op: rope
+        shape: [seq, heads, head_dim]
+        attrs: {rotated: rope}
+        label: Query RoPE
+        sub: "{rope} of {head_dim} per head"
+        text: Rotate the last {rope} coordinates of every query head by position, θ = {theta}. The other {nope} pass unchanged and are joined back to a {head_dim}-wide query.
+        tags: [rope]
+        icon: full_attention
+        at: [0, 3]
+        from: [{node: q_b, label: "{heads} × {head_dim}"}]
+        example: {id: rope, args: {rot: rope}}
+        evidence: reference
+      - id: kv_a
+        op: projection
+        tensor: self_attn.kv_a_proj_with_mqa.weight
+        shape: [seq, latent_out]
+        label: Latent KV
+        sub: "{hidden} → {kv_rank} + {rope}"
+        text: kv_a_proj_with_mqa reads the same normalized hidden state and writes {latent_out} values, a {kv_rank}-wide key-value latent and one {rope}-wide rotary key shared by all heads.
+        tags: [mla, kv-cache]
+        icon: full_attention_mla
+        at: [1, 0]
+        from: [{input: true}]
+        example: {id: latent_split, args: {latent: kv_rank, rope: rope}}
+        evidence: reference
+      - id: kv_norm
+        op: rmsnorm
+        tensor: self_attn.kv_a_layernorm.weight
+        shape: [seq, kv_rank]
+        attrs: {slice: kv_rank}
+        label: KV norm
+        sub: "{kv_rank} · RMSNorm"
+        text: kv_a_layernorm rescales only the {kv_rank}-wide latent. The rotary key is not normalized.
+        tags: [rmsnorm]
+        icon: norm
+        at: [1, 1]
+        from: [{node: kv_a, label: "{kv_rank}"}]
+        example: {id: rmsnorm}
+        evidence: reference
+      - id: k_rope
+        op: rope
+        shape: [seq, rope]
+        attrs: {slice: rope, rotated: rope}
+        label: Key RoPE
+        sub: "{rope} shared · θ {theta}"
+        text: Rotate the {rope}-wide key by position. One rotated key serves all {heads} heads.
+        tags: [rope]
+        icon: full_attention
+        at: [2, 1]
+        from: [{node: kv_a, label: "{rope}"}]
+        example: {id: rope, args: {rot: rope}}
+        evidence: reference
+      - id: cache
+        op: cache
+        shape: [seq, latent_out]
+        attrs: {representation: mla_latent}
+        label: KV cache
+        sub: "{latent_out} per token · MLA-aware"
+        text: MLA-aware runtimes store the normalized latent and the rotated key, {kv_rank} + {rope} = {latent_out} values per token per layer. A runtime that caches after expansion stores {heads} × ({head_dim} + {v}) = {expanded} values per token per layer. The memory calculator offers both.
+        tags: [kv-cache]
+        icon: embed
+        at: [1, 2]
+        requires: 2
+        from: [{node: kv_norm, label: "{kv_rank}"}, {node: k_rope}]
+        example: {id: cache_compare}
+        evidence: runtime
+      - id: kv_b
+        op: projection
+        tensor: self_attn.kv_b_proj.weight
+        shape: [seq, heads, [add, nope, v]]
+        attrs: {slice: kv_rank}
+        label: Expand K, V
+        sub: "{kv_rank} → {heads} × ({nope} + {v})"
+        text: kv_b_proj rebuilds per-head keys ({nope} coordinates) and values ({v}) from the latent. Runtimes may fold this matrix into the query and output projections.
+        tags: [mla]
+        icon: full_attention_mla
+        at: [1, 3]
+        from: [{node: cache, label: "{kv_rank}"}]
+        example: {id: kv_expand, args: {nope: nope, v: v}}
+        evidence: reference
+      - id: attend
+        op: attention
+        shape: [seq, heads, v]
+        attrs: {qk: head_dim, rope_key: rope, mask: causal}
+        label: Causal attention
+        sub: "{heads} heads · 1/√{head_dim}"
+        text: Queries [{nope} + {rope}] meet keys [expanded {nope} + shared rotated {rope}]. Scores are scaled by 1/√{head_dim}, future positions are masked and the softmax weights mix {v}-wide values.
+        tags: []
+        icon: full_attention_mla
+        at: [1, 4]
+        requires: 3
+        from: [{node: q_rope, label: Q}, {node: kv_b, label: "K, V"}, {node: cache, route: {track: 1.62}, label: "rotary key · {rope}"}]
+        example: {id: attention, args: {width: head_dim, nope: nope, rope: rope}}
+        evidence: reference
+      - id: o
+        op: projection
+        tensor: self_attn.o_proj.weight
+        shape: [seq, hidden]
+        label: Project back
+        sub: "{o_in} → {hidden}"
+        text: o_proj merges {heads} heads × {v} values back to the residual width.
+        tags: []
+        icon: out
+        at: [1, 5]
+        from: [{node: attend}]
+        output: "{hidden}"
+        example: {id: projection, args: {in: o_in, out: hidden}}
+        evidence: reference
+
+  swiglu:
+    title: SwiGLU feed-forward block
+    kind: ffn
+    label: SwiGLU FFN
+    overview: Dense FFN
+    marker: dense
+    params:
+      hidden: hidden_size
+      width: ffn_intermediate      # rebind per use, e.g. width: dense_ffn_intermediate
+      activation: activation
+    variants:
+      silu:
+        note: down(SiLU(gate(x)) × up(x)).
+        requires: [[eq, activation, silu]]
+    tensors:
+      mlp.gate_proj.weight: [width, hidden]
+      mlp.up_proj.weight: [width, hidden]
+      mlp.down_proj.weight: [hidden, width]
+    evidence: [config, headers, reference]
+    lanes: [Gate, Features]
+    input: normalized h
+    nodes:
+      - id: gate
+        op: projection
+        tensor: mlp.gate_proj.weight
+        shape: [seq, width]
+        label: Gate proj
+        sub: "{hidden} → {width}"
+        text: gate_proj maps the normalized hidden state to {width} gate values.
+        icon: ff
+        at: [0, 0]
+        from: [{input: true}]
+        example: {id: projection, args: {in: hidden, out: width}}
+        evidence: reference
+      - id: act
+        op: silu
+        shape: [seq, width]
+        label: SiLU
+        sub: "{width} wide"
+        text: SiLU(x) = x × sigmoid(x) on the gate values.
+        tags: [silu]
+        icon: ff
+        at: [0, 1]
+        from: [{node: gate}]
+        example: {id: silu}
+        evidence: reference
+      - id: up
+        op: projection
+        tensor: mlp.up_proj.weight
+        shape: [seq, width]
+        label: Up proj
+        sub: "{hidden} → {width}"
+        text: up_proj maps the same normalized input to {width} feature values, in parallel with the gate.
+        icon: ff
+        at: [1, 0]
+        from: [{input: true}]
+        example: {id: projection, args: {in: hidden, out: width}}
+        evidence: reference
+      - id: mul
+        op: multiply
+        shape: [seq, width]
+        label: Multiply
+        sub: gate × features
+        text: Multiply the activated gate and the features coordinate by coordinate.
+        icon: gate
+        at: [0, 2]
+        requires: 2
+        from: [{node: act}, {node: up}]
+        example: {id: multiply}
+        evidence: reference
+      - id: down
+        op: projection
+        tensor: mlp.down_proj.weight
+        shape: [seq, hidden]
+        label: Down proj
+        sub: "{width} → {hidden}"
+        text: down_proj returns to the residual width.
+        icon: out
+        at: [0, 3]
+        from: [{node: mul}]
+        output: "{hidden}"
+        example: {id: projection, args: {in: width, out: hidden}}
+        evidence: reference
+
+  moe:
+    title: Mixture of experts with sigmoid routing and a shared expert
+    kind: ffn
+    label: MoE
+    overview: MoE
+    marker: experts
+    placement: after_dense      # MoE layers start right after the verified dense_layers
+    params:
+      hidden: hidden_size
+      experts: moe_num_experts
+      k: moe_active_experts
+      width: moe_expert_intermediate
+      shared: moe_shared_experts
+      shared_width: moe_shared_expert_intermediate
+      dense: dense_layers
+      topk_method: moe_routing.topk_method
+      scoring: moe_scoring
+      norm: moe_routing.norm_topk_prob
+      scale: moe_routing.routed_scaling_factor
+      n_group: moe_routing.n_group
+      topk_group: moe_routing.topk_group
+    derived:
+      routed_params: [mul, experts, [mul, 3, [mul, width, hidden]]]
+      group_size: [div, experts, n_group]
+      shared_drawn: 1   # the diagram draws one shared expert unless the multi_shared feature says otherwise
+    checks:
+      - [eq, shared_width, [mul, shared, width]]
+      - [eq, shared, shared_drawn]
+      - [gt, k, 0]
+      - [gt, experts, k]
+    variants:
+      sigmoid_noaux_tc:
+        note: Sigmoid scores; a bias added only to choose the top-k; weights from the unbiased scores, normalized and scaled; shared experts added unweighted.
+        derived: {uses_bias: 1}
+        requires:
+          - [eq, scoring, sigmoid]
+          - [eq, topk_method, noaux_tc]
+          - [eq, norm, true]
+          - [eq, n_group, topk_group]
+          - [gt, scale, 0]
+          - [gt, shared, 0]
+      sigmoid_noaux_tc_grouped:
+        note: As sigmoid_noaux_tc, but expert groups are ranked first (sum of each group's two highest biased scores) and only the best topk_group groups compete for the final top-k.
+        derived: {uses_bias: 1}
+        requires:
+          - [eq, scoring, sigmoid]
+          - [eq, topk_method, noaux_tc]
+          - [eq, norm, true]
+          - [gt, n_group, topk_group]
+          - [gt, topk_group, 0]
+          - [gt, scale, 0]
+          - [gt, shared, 0]
+        nodes:
+          add:
+            - id: groups
+              op: group_select
+              shape: [seq, experts]
+              attrs: {groups: n_group, keep: topk_group, rank: top2_sum}
+              label: "Top-{topk_group|raw} groups"
+              sub: "{topk_group} of {n_group} groups · top-2 sum"
+              text: "Split the {experts} biased scores into {n_group} groups of {group_size}. Score each group by the sum of its two highest biased scores and keep {topk_group} groups; experts in the other groups are masked before the final top-{k|raw}."
+              tags: [moe, group-routing]
+              icon: moe
+              at: [0, 3]
+              from: [{node: bias}]
+              example: {id: router.groups, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+              evidence: reference
+          patch:
+            topk: {at: [0, 4], from: [{node: groups, label: "{topk_group} groups"}], text: "Keep the {k} experts with the highest biased scores among the {topk_group} kept groups ({topk_method|raw})."}
+            normalize: {at: [1, 4]}
+            scale: {at: [1, 5]}
+            routed: {at: [2, 4]}
+            wsum: {at: [2, 5]}
+            shared_expert: {at: [3, 4]}
+            add: {at: [2, 6]}
+      softmax_greedy:
+        note: Softmax over all experts, greedy top-k, and the chosen probabilities used as weights without renormalization (norm_topk_prob false), times the routing scale.
+        drop_params: []
+        derived: {uses_bias: 0}
+        requires:
+          - [eq, scoring, softmax]
+          - [eq, topk_method, greedy]
+          - [eq, norm, false]
+          - [gt, scale, 0]
+          - [gt, shared, 0]
+        drop_tensors: [mlp.gate.e_score_correction_bias]
+        nodes:
+          remove: [bias]
+          patch:
+            sigmoid: {op: score_softmax, label: Softmax, sub: "{experts} probabilities", text: "A softmax over all {experts} logits: the scores compete and sum to one."}
+            topk: {from: [{node: sigmoid}], text: "Keep the {k} experts with the highest probabilities ({topk_method|raw})."}
+            normalize: {tags: [moe, unnormalized-gates], from: [{node: topk, route: down, label: indices}, {node: sigmoid, route: {track: 1}, label: probabilities}], op: gather, label: Gather, sub: "no renormalization", text: "Take the softmax probabilities of the chosen experts as their weights. norm_topk_prob is false, so they are not renormalized and sum to less than one."}
+      softmax_topk_norm:
+        note: Softmax over all experts, top-k (one expert group), the chosen probabilities renormalized to sum to one, times the routing scale.
+        drop_params: [topk_method]
+        derived: {uses_bias: 0}
+        requires:
+          - [eq, scoring, softmax]
+          - [eq, norm, true]
+          - [eq, n_group, topk_group]
+          - [gt, scale, 0]
+          - [gt, shared, 0]
+        drop_tensors: [mlp.gate.e_score_correction_bias]
+        nodes:
+          remove: [bias]
+          patch:
+            sigmoid: {op: score_softmax, label: Softmax, sub: "{experts} probabilities", text: "A softmax over all {experts} logits: the scores compete and sum to one."}
+            topk: {from: [{node: sigmoid}], text: "Keep the {k} experts with the highest probabilities. n_group = topk_group = {n_group}, so every expert competes."}
+            normalize: {from: [{node: topk, route: down, label: indices}, {node: sigmoid, route: {track: 1}, label: probabilities}], text: "Gather the softmax probabilities of the chosen experts and divide by their sum (norm_topk_prob)."}
+    features:
+      multi_shared:
+        note: Several shared experts, stored fused as one SwiGLU block whose width is their sum.
+        derived: {shared_drawn: shared}
+        requires: [[gt, shared, 1]]
+        nodes:
+          patch:
+            shared_expert: {label: Shared experts, text: "{shared} shared experts run on every token, in parallel with the routed experts. They are stored fused as one SwiGLU block of width {shared_width} ({shared} × {width}); their output is added unweighted and unscaled."}
+    tensors:
+      mlp.gate.weight: [experts, hidden]
+      mlp.gate.e_score_correction_bias: [experts]
+      mlp.shared_experts.gate_proj.weight: [shared_width, hidden]
+      mlp.shared_experts.up_proj.weight: [shared_width, hidden]
+      mlp.shared_experts.down_proj.weight: [hidden, shared_width]
+    extra_params: routed_params   # routed experts are counted from the verified width (not in block_shapes)
+    evidence: [config, headers, reference]   # a report, where one exists, adds notes
+    lanes: ["Router: choose experts", Routing weights, Routed experts, Shared expert]
+    input: normalized h
+    nodes:
+      - id: router
+        op: projection
+        tensor: mlp.gate.weight
+        shape: [seq, experts]
+        label: Router
+        sub: "{experts} logits"
+        text: gate.weight ({experts} × {hidden}) scores the normalized hidden state, one logit per expert.
+        tags: [moe]
+        icon: moe
+        at: [0, 0]
+        from: [{input: true}]
+        example: {id: router.logits, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+      - id: sigmoid
+        op: score_sigmoid
+        shape: [seq, experts]
+        label: Sigmoid
+        sub: "{experts} scores in (0, 1)"
+        text: Each logit passes through a sigmoid on its own; the scores do not compete through a softmax.
+        tags: [moe]
+        icon: out
+        at: [0, 1]
+        from: [{node: router}]
+        example: {id: router.sigmoid, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+      - id: bias
+        op: bias_add
+        tensor: mlp.gate.e_score_correction_bias
+        shape: [seq, experts]
+        label: + Bias
+        sub: selection only
+        text: Add e_score_correction_bias ({experts} values) to every score. The biased scores only choose experts; they never weight an output. Training adjusts this bias to balance expert load.
+        tags: [moe, selection-bias]
+        icon: norm
+        at: [0, 2]
+        from: [{node: sigmoid}]
+        example: {id: router.bias, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+      - id: topk
+        op: topk
+        shape: [seq, k]
+        label: "Top-{k|raw}"
+        sub: "{k} of {experts} · {n_group} group"
+        text: Keep the {k} experts with the highest biased scores. n_group = topk_group = {n_group}, so the group mask keeps every expert ({topk_method|raw}).
+        tags: [moe]
+        icon: moe
+        at: [0, 3]
+        from: [{node: bias}]
+        example: {id: router.topk, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+      - id: normalize
+        op: gather_normalize
+        shape: [seq, k]
+        label: Normalize
+        sub: "÷ sum of {k}"
+        text: Gather the unbiased sigmoid scores of the chosen experts and divide by their sum (norm_topk_prob).
+        tags: [moe]
+        icon: norm
+        at: [1, 3]
+        requires: 2
+        from: [{node: topk, route: down, label: indices}, {node: sigmoid, route: {track: 1}, label: unbiased scores}]
+        example: {id: router.normalize, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+      - id: scale
+        op: scale
+        shape: [seq, k]
+        attrs: {factor: scale}
+        label: "× {scale|raw}"
+        sub: routed_scaling_factor
+        text: Multiply the normalized weights by {scale|raw}; they now sum to {scale|raw}.
+        tags: [moe]
+        icon: out
+        at: [1, 4]
+        from: [{node: normalize}]
+        example: {id: router.scale, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+      - id: routed
+        op: routed_experts
+        shape: [seq, hidden]
+        attrs: {count: experts, active: k, width: width}
+        label: Experts
+        sub: "{k} of {experts} · SwiGLU {width}"
+        text: "Each chosen expert is a SwiGLU block of width {width}: down(SiLU(gate(h)) × up(h)). Only these {k} of {experts} run for this token."
+        tags: [moe, silu]
+        icon: moe
+        at: [2, 3]
+        requires: 2
+        from: [{input: true}, {node: normalize, route: down, label: "{k} chosen"}]
+        example: {id: experts.run, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+      - id: wsum
+        op: weighted_sum
+        shape: [seq, hidden]
+        label: Weighted sum
+        sub: Σ weight × output
+        text: Multiply each chosen expert output by its scaled weight and add them.
+        tags: [moe]
+        icon: out
+        at: [2, 4]
+        requires: 2
+        from: [{node: routed}, {node: scale, route: down, label: weights}]
+        example: {id: experts.weighted_sum, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+      - id: shared_expert
+        op: shared_experts
+        tensor: mlp.shared_experts.gate_proj.weight
+        shape: [seq, hidden]
+        attrs: {count: shared_drawn, width: shared_width}
+        label: Shared expert
+        sub: "{shared} · SwiGLU {shared_width}"
+        text: A SwiGLU block of width {shared_width} runs on every token, in parallel with the routed experts. Its output is added unweighted and unscaled.
+        tags: [moe, silu, shared-experts]
+        icon: ff
+        at: [3, 3]
+        from: [{input: true}]
+        example: {id: experts.shared, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+      - id: add
+        op: add
+        shape: [seq, hidden]
+        label: Add
+        sub: routed + shared
+        text: Routed sum plus shared expert output, the MoE update returned to the residual add.
+        tags: [moe]
+        icon: add
+        at: [2, 5]
+        requires: 2
+        from: [{node: wsum}, {node: shared_expert, label: shared}]
+        output: "{hidden}"
+        example: {id: experts.add, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+
+  mtp_decoding:
+    title: Next-token decoding with an optional multi-token-prediction draft layer
+    kind: output
+    label: "Next + MTP"
+    concept: mtp
+    concept_label: "{mtp_layers} module"
+    params:
+      hidden: hidden_size
+      vocab: vocab_size
+      layers: num_layers
+      mtp_layers: num_mtp_layers
+      mtp_params: params_mtp
+      experts: moe_num_experts
+      k: moe_active_experts
+    derived:
+      concat: [mul, 2, hidden]
+      mtp_index: [add, layers, 1]
+      # enorm + hnorm + eh_proj + embedding + head norm + head, on top of one decoder layer (checked by the compiler)
+      mtp_extra: [add, [mul, 3, hidden], [add, [mul, concat, hidden], [mul, 2, [mul, vocab, hidden]]]]
+    checks:
+      - [eq, mtp_layers, 1]
+    variants:
+      single_layer:
+        note: One MTP layer (DeepSeek-style enorm/hnorm/eh_proj/shared_head tensors). Execution order and inputs follow the serving runtime when the reference implementation does not run the layer.
+        requires: [[eq, mtp_layers, 1]]
+    layer_params_check: [mtp_params, mtp_extra]   # mtp_params = one decoder layer of the last schedule entry + mtp_extra
+    evidence: [config, headers, reference, card, runtime]
+    lanes: [Main decoding, Next-token embedding · optional, MTP input · speculative decoding (optional), MTP layer and head · optional]
+    input: "decoder hidden state after layer {layers|raw}"
+    nodes:
+      - id: final_norm
+        op: rmsnorm
+        tensor: norm.weight
+        shape: [seq, hidden]
+        label: Final norm
+        sub: "{hidden} · RMSNorm"
+        text: The main model's one final RMSNorm (norm.weight, {hidden} values), the same part as in the Output head stage, shown again here so the hidden-state bypass is visible. Its output feeds the output projection and, bypassing it, the MTP branch's hnorm.
+        icon: norm
+        at: [0, 0]
+        from: [{input: true}]
+        example: {id: rmsnorm}
+        evidence: config
+      - id: out_head
+        op: projection
+        tensor: lm_head.weight
+        shape: [seq, vocab]
+        label: Output projection
+        sub: "{hidden} → {vocab}"
+        text: The main model's one output projection (lm_head.weight, {vocab} × {hidden}), the same part as in the Output head stage, scores the vocabulary for token t+1 (logits).
+        icon: embed
+        at: [0, 1]
+        from: [{node: final_norm}]
+        example: {id: decode.logits}
+        evidence: config
+      - id: next
+        op: select_token
+        shape: [seq]
+        label: Next token
+        sub: t + 1
+        text: Choose the next token from the logits (greedy or sampled). Normal decoding needs only this path.
+        icon: embed
+        at: [0, 2]
+        from: [{node: out_head, label: logits}]
+        example: {id: decode.next}
+        evidence: config
+      - id: append
+        op: append
+        shape: [seq]
+        label: Append
+        sub: one token per pass
+        text: Append t+1 and run the main model again. This is the whole loop when MTP is not used.
+        icon: out
+        at: [0, 3]
+        from: [{node: next}]
+        loop: next pass
+        example: {id: decode.append}
+        evidence: config
+      - id: embed
+        op: lookup
+        shape: [seq, hidden]
+        label: Embed t+1
+        sub: "{vocab} × {hidden}"
+        text: Look up token t+1 in the MTP layer's own embedding table (model.layers.{layers|raw}.embed_tokens, {vocab} × {hidden}).
+        tags: [mtp]
+        icon: embed
+        at: [1, 2]
+        optional: true
+        from: [{node: next, route: down, label: t + 1, optional: true}]
+        example: {id: lookup}
+        evidence: headers
+      - id: enorm
+        op: rmsnorm
+        shape: [seq, hidden]
+        label: enorm
+        sub: "{hidden} · RMSNorm"
+        text: RMSNorm of the token embedding (model.layers.{layers|raw}.enorm).
+        tags: [mtp, rmsnorm]
+        icon: norm
+        at: [1, 3]
+        optional: true
+        from: [{node: embed}]
+        example: {id: rmsnorm}
+        evidence: headers
+      - id: hnorm
+        op: rmsnorm
+        shape: [seq, hidden]
+        label: hnorm
+        sub: "{hidden} · RMSNorm"
+        text: RMSNorm of the main model's hidden state at position t (model.layers.{layers|raw}.hnorm). The source drawn here is the final-norm output, a serving-runtime convention.
+        tags: [mtp, rmsnorm]
+        icon: norm
+        at: [2, 0]
+        optional: true
+        from: [{node: final_norm, route: down, label: hidden state, optional: true}]
+        example: {id: rmsnorm}
+        evidence: runtime
+        qualified: Which hidden state feeds hnorm is a serving-runtime convention.
+      - id: concat
+        op: concat
+        shape: [seq, concat]
+        attrs: {order: [enorm, hnorm]}
+        label: Concat
+        sub: "{concat} values"
+        text: Join the two normalized vectors, {hidden} + {hidden} = {concat}, in the order this node's attrs.order states (numbered on its input wires). The checkpoint fixes the width of eh_proj, not the order of its inputs.
+        tags: [mtp]
+        icon: embed
+        at: [2, 3]
+        optional: true
+        requires: 2
+        from: [{node: enorm, route: down, label: e}, {node: hnorm, label: h}]
+        example: {id: mtp.concat, args: {hidden: hidden}}
+        evidence: runtime
+        qualified: Input order is a serving-runtime convention.
+      - id: project
+        op: projection
+        shape: [seq, hidden]
+        label: Project
+        sub: "{concat} → {hidden}"
+        text: eh_proj ({hidden} × {concat}) projects back to the model width.
+        tags: [mtp]
+        icon: out
+        at: [2, 4]
+        optional: true
+        from: [{node: concat}]
+        example: {id: mtp.project, args: {hidden: hidden}}
+        evidence: headers
+      - id: mtp_layer
+        op: decoder_layer
+        shape: [seq, hidden]
+        label: MTP layer
+        sub: "MLA + MoE · layer {mtp_index|raw}"
+        text: One more decoder layer with its own weights and the same shapes as the MoE layers, MLA and {k} of {experts} routed experts plus a shared expert. The module holds {mtp_params} parameters including its embedding and head.
+        tags: [mtp, mla, moe]
+        icon: moe
+        at: [3, 4]
+        optional: true
+        from: [{node: project, route: down}]
+        example: {id: mtp.layer}
+        evidence: headers
+      - id: head
+        op: mtp_head
+        shape: [seq, vocab]
+        label: MTP head
+        sub: "norm + {hidden} → {vocab}"
+        text: shared_head.norm and shared_head.head ({vocab} × {hidden}) score a draft for token t+2.
+        tags: [mtp]
+        icon: out
+        at: [3, 5]
+        optional: true
+        from: [{node: mtp_layer}]
+        example: {id: mtp.head}
+        evidence: headers
+      - id: verify
+        op: verify_draft
+        shape: [seq]
+        label: Verify
+        sub: accept or reject draft
+        text: Speculative decoding, optional. The next main-model pass scores the draft t+2 alongside t+1. If it agrees, two tokens come from one pass; otherwise the main model's token is kept.
+        tags: [mtp]
+        icon: gate
+        at: [1, 5]
+        optional: true
+        from: [{node: head, route: up, label: draft t + 2, optional: true}]
+        output: tokens
+        example: {id: mtp.verify}
+        evidence: card
+
+  decoding:
+    title: Next-token decoding
+    kind: output
+    label: Next token
+    params: {hidden: hidden_size, vocab: vocab_size, layers: num_layers}
+    variants:
+      standard: {note: "One token per forward pass; no stored multi-token-prediction layer."}
+    evidence: [config]
+    lanes: [Normal decoding]
+    input: "from the output head"
+    nodes:
+      - id: logits
+        op: logits
+        shape: [seq, vocab]
+        label: Logits
+        sub: "{vocab} scores"
+        text: The output head scores the vocabulary for the next token t+1.
+        icon: out
+        at: [0, 0]
+        from: [{input: true}]
+        example: {id: decode.logits}
+        evidence: config
+      - id: next
+        op: select_token
+        shape: [seq]
+        label: Next token
+        sub: t + 1
+        text: Choose the next token from the logits (greedy or sampled).
+        icon: embed
+        at: [0, 1]
+        from: [{node: logits}]
+        example: {id: decode.next}
+        evidence: config
+      - id: append
+        op: append
+        shape: [seq]
+        label: Append
+        sub: one token per pass
+        text: Append t+1 and run the model again.
+        icon: out
+        at: [0, 2]
+        from: [{node: next}]
+        loop: next pass
+        example: {id: decode.append}
+        evidence: config
+
+  pixtral_vision:
+    title: Pixtral vision encoder with a patch-merging projector
+    kind: input
+    label: Text + images
+    params:
+      v_layers: vision_encoder_layers
+      v_hidden: vision_hidden_size
+      v_inter: vision_intermediate_size
+      v_heads: vision_num_heads
+      v_head_dim: vision_head_dim
+      patch: vision_patch_size
+      channels: vision_num_channels
+      image: vision_image_size
+      merge: vision_spatial_merge_size
+      v_act: vision_activation
+      proj_act: vision_projector_activation
+      v_theta: vision_rope_theta
+      feature_layer: vision_feature_layer
+      token: image_token_index
+      hidden: hidden_size
+      vocab: vocab_size
+    derived:
+      patch_in: [mul, channels, [mul, patch, patch]]
+      merged_in: [mul, v_hidden, [mul, merge, merge]]
+      v_attn: [mul, v_heads, v_head_dim]
+      grid: [div, image, patch]
+    checks:
+      - [eq, v_attn, v_hidden]
+    variants:
+      patch_merge_projector:
+        note: "Pixtral encoder (RMSNorm, 2D axial RoPE, SwiGLU), last-layer features, RMSNorm, learned 2 × 2 patch merging, two-layer GELU projector; image features replace image tokens in the text embeddings."
+        requires: [[eq, v_act, silu], [eq, proj_act, gelu], [eq, feature_layer, -1]]
+    tensors:
+      stem.patch_conv.weight: [v_hidden, channels, patch, patch]
+      stem.ln_pre.weight: [v_hidden]
+      layer.attention.q_proj.weight: [v_hidden, v_hidden]
+      layer.attention.k_proj.weight: [v_hidden, v_hidden]
+      layer.attention.v_proj.weight: [v_hidden, v_hidden]
+      layer.attention.o_proj.weight: [v_hidden, v_hidden]
+      layer.attention_norm.weight: [v_hidden]
+      layer.ffn_norm.weight: [v_hidden]
+      layer.feed_forward.gate_proj.weight: [v_inter, v_hidden]
+      layer.feed_forward.up_proj.weight: [v_inter, v_hidden]
+      layer.feed_forward.down_proj.weight: [v_hidden, v_inter]
+      projector.norm.weight: [v_hidden]
+      projector.patch_merger.merging_layer.weight: [v_hidden, merged_in]
+      projector.linear_1.weight: [hidden, v_hidden]
+      projector.linear_2.weight: [hidden, hidden]
+    evidence: [config, headers, vision, card]
+    lanes: [Text tokens, Image path]
+    input: prompt
+    nodes:
+      - id: tokens
+        op: token_ids
+        shape: [seq]
+        label: Token IDs
+        sub: "{vocab} vocabulary"
+        text: The tokenizer turns text into IDs; each image becomes a run of image tokens (ID {token|raw}) in the same sequence.
+        icon: out
+        at: [0, 0]
+        from: [{input: true}]
+        example: {id: lookup}
+        evidence: config
+      - id: lookup
+        op: lookup
+        shape: [seq, hidden]
+        label: Lookup
+        sub: "{vocab} × {hidden}"
+        text: Every ID, including the image placeholders, selects a {hidden}-wide row of the input embedding table.
+        icon: embed
+        at: [0, 1]
+        from: [{node: tokens}]
+        example: {id: lookup}
+        evidence: config
+      - id: image
+        op: image
+        shape: [patches, patch_in]
+        label: Image
+        sub: "up to {image} × {image} px"
+        text: "Pixels are cut into {patch} × {patch} patches (at most {grid} × {grid} per image at {image} px)."
+        icon: embed
+        at: [1, 0]
+        from: [{input: true}]
+        example: {id: patch_embed, args: {patch: patch, channels: channels, width: v_hidden}}
+        evidence: vision
+      - id: patch
+        op: patch_embed
+        tensor: stem.patch_conv.weight
+        shape: [patches, v_hidden]
+        label: Patch embed
+        tags: [vision-patches]
+        sub: "{patch}² × {channels} → {v_hidden}"
+        text: "A {patch} × {patch} convolution with stride {patch} maps each patch ({patch_in} values) to a {v_hidden}-wide vector, followed by RMSNorm (ln_pre)."
+        icon: short_conv
+        at: [1, 1]
+        from: [{node: image}]
+        example: {id: patch_embed, args: {patch: patch, channels: channels, width: v_hidden}}
+        evidence: vision
+      - id: encoder
+        op: vision_encoder
+        shape: [patches, v_hidden]
+        attrs: {layers: v_layers}
+        label: Vision encoder
+        tags: [vision-encoder]
+        sub: "{v_layers} layers · {v_hidden} wide"
+        text: "{v_layers} identical pre-norm layers: RMSNorm → attention ({v_heads} heads × {v_head_dim}, 2D axial RoPE, θ {v_theta}) → add → RMSNorm → SwiGLU ({v_inter}, {v_act|raw}) → add. The last layer's output is used (vision_feature_layer {feature_layer|raw})."
+        icon: full_attention
+        at: [1, 2]
+        from: [{node: patch}]
+        example: {id: vision_encoder, args: {layers: v_layers, width: v_hidden}}
+        expand: pixtral_layer
+        evidence: vision
+      - id: proj_norm
+        op: rmsnorm
+        tensor: projector.norm.weight
+        shape: [patches, v_hidden]
+        label: Norm
+        sub: "{v_hidden} · RMSNorm"
+        text: The projector starts with an RMSNorm over each {v_hidden}-wide patch feature.
+        icon: norm
+        at: [1, 3]
+        from: [{node: encoder}]
+        example: {id: rmsnorm}
+        evidence: vision
+      - id: merge
+        op: patch_merge
+        tensor: projector.patch_merger.merging_layer.weight
+        shape: [image_tokens, v_hidden]
+        attrs: {factor: merge}
+        label: Patch merge
+        tags: [patch-merge]
+        sub: "{merge} × {merge} · {merged_in} → {v_hidden}"
+        text: "Each {merge} × {merge} block of neighbouring patch features ({merged_in} values) is concatenated and projected back to {v_hidden} (patch_merger.merging_layer), so an image yields {merge}² times fewer tokens."
+        icon: gate
+        at: [1, 4]
+        from: [{node: proj_norm}]
+        example: {id: patch_merge, args: {merge: merge, width: v_hidden, patch: patch}}
+        evidence: vision
+      - id: projector
+        op: mlp_projector
+        tensor: projector.linear_1.weight
+        shape: [image_tokens, hidden]
+        label: Projector
+        tags: [multimodal-projector]
+        sub: "{v_hidden} → {hidden} → {hidden} · {proj_act|raw}"
+        text: "linear_1 ({v_hidden} → {hidden}), {proj_act|raw}, linear_2 ({hidden} → {hidden}) map merged features into the language model's width."
+        icon: ff
+        at: [1, 5]
+        from: [{node: merge}]
+        example: {id: vision_projector, args: {width: v_hidden, hidden: hidden}}
+        evidence: vision
+      - id: insert
+        op: replace
+        shape: [seq, hidden]
+        attrs: {token: token}
+        label: Replace image tokens
+        tags: [image-token-replacement]
+        sub: "masked scatter · {hidden} wide"
+        text: "The projected features replace the embeddings of the image tokens (ID {token|raw}), one feature per image token in order (masked_scatter). Nothing is added: text positions keep their embeddings, image positions take the image features, and the {hidden}-wide sequence enters layer 1."
+        icon: replace
+        at: [0, 5]
+        requires: 2
+        from: [{node: lookup, label: text}, {node: projector, route: up, label: image}]
+        output: "{hidden}"
+        example: {id: image_insert, args: {token: token}}
+        evidence: vision
+
+  pixtral_layer:
+    title: Pixtral vision encoder layer
+    kind: vision_layer
+    label: "each of {v_layers} layers"
+    params:
+      v_hidden: vision_hidden_size
+      v_inter: vision_intermediate_size
+      v_heads: vision_num_heads
+      v_head_dim: vision_head_dim
+      v_theta: vision_rope_theta
+      v_layers: vision_encoder_layers
+      v_act: vision_activation
+    derived:
+      v_attn: [mul, v_heads, v_head_dim]
+    checks:
+      - [eq, v_attn, v_hidden]
+    variants:
+      standard:
+        note: "Pre-norm layer: RMSNorm → q, k, v → 2D axial RoPE on q and k → attention within each image (block-diagonal mask) → o_proj → residual add; RMSNorm → SwiGLU → residual add."
+        requires: [[eq, v_act, silu]]
+    tensors:
+      layer.attention_norm.weight: [v_hidden]
+      layer.attention.q_proj.weight: [v_hidden, v_hidden]
+      layer.attention.k_proj.weight: [v_hidden, v_hidden]
+      layer.attention.v_proj.weight: [v_hidden, v_hidden]
+      layer.attention.o_proj.weight: [v_hidden, v_hidden]
+      layer.ffn_norm.weight: [v_hidden]
+      layer.feed_forward.gate_proj.weight: [v_inter, v_hidden]
+      layer.feed_forward.up_proj.weight: [v_inter, v_hidden]
+      layer.feed_forward.down_proj.weight: [v_hidden, v_inter]
+    evidence: [vision]
+    lanes: [Attention block, Keys, Values, Feed-forward block, Features]
+    input: "patch features"
+    nodes:
+      - id: attn_norm
+        op: rmsnorm
+        tensor: layer.attention_norm.weight
+        shape: [patches, v_hidden]
+        label: Attention norm
+        sub: "{v_hidden} · RMSNorm"
+        text: RMSNorm over each {v_hidden}-wide patch feature before attention.
+        tags: [rmsnorm]
+        icon: norm
+        at: [0, 0]
+        from: [{input: true}]
+        example: {id: rmsnorm}
+        evidence: vision
+      - id: q
+        op: projection
+        tensor: layer.attention.q_proj.weight
+        shape: [patches, v_heads, v_head_dim]
+        label: Queries
+        sub: "{v_hidden} → {v_heads} × {v_head_dim}"
+        text: q_proj maps each normalized patch to {v_heads} query heads of {v_head_dim}.
+        icon: full_attention
+        at: [0, 1]
+        from: [{node: attn_norm}]
+        example: {id: projection, args: {in: v_hidden, out: v_attn}}
+        evidence: vision
+      - id: k
+        op: projection
+        tensor: layer.attention.k_proj.weight
+        shape: [patches, v_heads, v_head_dim]
+        label: Keys
+        sub: "{v_hidden} → {v_heads} × {v_head_dim}"
+        text: k_proj maps each normalized patch to {v_heads} key heads of {v_head_dim}.
+        icon: full_attention
+        at: [1, 1]
+        from: [{node: attn_norm}]
+        example: {id: projection, args: {in: v_hidden, out: v_attn}}
+        evidence: vision
+      - id: v
+        op: projection
+        tensor: layer.attention.v_proj.weight
+        shape: [patches, v_heads, v_head_dim]
+        label: Values
+        sub: "{v_hidden} → {v_heads} × {v_head_dim}"
+        text: v_proj maps each normalized patch to {v_heads} value heads of {v_head_dim}.
+        icon: full_attention
+        at: [2, 1]
+        from: [{node: attn_norm}]
+        example: {id: projection, args: {in: v_hidden, out: v_attn}}
+        evidence: vision
+      - id: rope2d
+        op: rope2d
+        shape: [patches, v_heads, v_head_dim]
+        attrs: {rotated: v_head_dim}
+        label: 2D RoPE
+        sub: "row and column · θ {v_theta}"
+        text: Axial rotary encoding rotates queries and keys by each patch's row and column position (half the frequencies for each axis). Values are not rotated.
+        tags: [rope, vision-patches]
+        icon: full_attention
+        at: [0, 2]
+        requires: 2
+        from: [{node: q}, {node: k}]
+        example: {id: rope, args: {rot: v_head_dim}}
+        evidence: vision
+      - id: attend
+        op: attention
+        shape: [patches, v_heads, v_head_dim]
+        attrs: {qk: v_head_dim, mask: block_diagonal}
+        label: Image attention
+        tags: [vision-encoder]
+        sub: "{v_heads} heads · 1/√{v_head_dim} · per image"
+        text: "Every patch attends to every patch of the same image and to no other image (block-diagonal mask, not causal). Scores are scaled by 1/√{v_head_dim}."
+        icon: full_attention
+        at: [0, 3]
+        requires: 2
+        from: [{node: rope2d, label: "Q, K"}, {node: v, label: V}]
+        example: {id: block_attention, args: {width: v_head_dim, heads: v_heads}}
+        evidence: vision
+      - id: o
+        op: projection
+        tensor: layer.attention.o_proj.weight
+        shape: [patches, v_hidden]
+        label: Project back
+        sub: "{v_attn} → {v_hidden}"
+        text: o_proj merges the {v_heads} heads back to {v_hidden}.
+        icon: out
+        at: [0, 4]
+        from: [{node: attend}]
+        example: {id: projection, args: {in: v_attn, out: v_hidden}}
+        evidence: vision
+      - id: add1
+        op: add
+        shape: [patches, v_hidden]
+        label: Add attention
+        sub: "{v_hidden} values"
+        text: The attention update is added to the layer input (residual connection).
+        icon: add
+        at: [0, 5]
+        requires: 2
+        from: [{node: o}, {input: true, route: {track: 2.45}, label: residual}]
+        example: {id: residual_add}
+        evidence: vision
+      - id: ffn_norm
+        op: rmsnorm
+        tensor: layer.ffn_norm.weight
+        shape: [patches, v_hidden]
+        label: FFN norm
+        sub: "{v_hidden} · RMSNorm"
+        text: RMSNorm over the residual sum before the feed-forward block.
+        tags: [rmsnorm]
+        icon: norm
+        at: [3, 0]
+        from: [{node: add1, route: {track: 2.75}}]
+        example: {id: rmsnorm}
+        evidence: vision
+      - id: gate
+        op: projection
+        tensor: layer.feed_forward.gate_proj.weight
+        shape: [patches, v_inter]
+        label: Gate proj
+        sub: "{v_hidden} → {v_inter}"
+        text: gate_proj maps the normalized features to {v_inter} gate values.
+        icon: ff
+        at: [3, 1]
+        from: [{node: ffn_norm}]
+        example: {id: projection, args: {in: v_hidden, out: v_inter}}
+        evidence: vision
+      - id: up
+        op: projection
+        tensor: layer.feed_forward.up_proj.weight
+        shape: [patches, v_inter]
+        label: Up proj
+        sub: "{v_hidden} → {v_inter}"
+        text: up_proj maps the same normalized features to {v_inter} values, in parallel with the gate.
+        icon: ff
+        at: [4, 1]
+        from: [{node: ffn_norm}]
+        example: {id: projection, args: {in: v_hidden, out: v_inter}}
+        evidence: vision
+      - id: act
+        op: silu
+        shape: [patches, v_inter]
+        label: SiLU
+        sub: "{v_inter} wide"
+        text: SiLU(x) = x × sigmoid(x) on the gate values.
+        tags: [silu]
+        icon: ff
+        at: [3, 2]
+        from: [{node: gate}]
+        example: {id: silu}
+        evidence: vision
+      - id: mul
+        op: multiply
+        shape: [patches, v_inter]
+        label: Multiply
+        sub: gate × features
+        text: Multiply the activated gate and the features coordinate by coordinate.
+        icon: gate
+        at: [3, 3]
+        requires: 2
+        from: [{node: act}, {node: up}]
+        example: {id: multiply}
+        evidence: vision
+      - id: down
+        op: projection
+        tensor: layer.feed_forward.down_proj.weight
+        shape: [patches, v_hidden]
+        label: Down proj
+        sub: "{v_inter} → {v_hidden}"
+        text: down_proj returns to {v_hidden}.
+        icon: out
+        at: [3, 4]
+        from: [{node: mul}]
+        example: {id: projection, args: {in: v_inter, out: v_hidden}}
+        evidence: vision
+      - id: add2
+        op: add
+        shape: [patches, v_hidden]
+        label: Add FFN
+        sub: "{v_hidden} values"
+        text: The feed-forward update is added to the first residual sum; the result feeds the next layer (the last layer's output goes to the projector).
+        icon: add
+        at: [3, 5]
+        requires: 2
+        from: [{node: down}, {node: add1, route: down, label: residual}]
+        output: "{v_hidden}"
+        example: {id: residual_add}
+        evidence: vision
+
+  token_embedding:
+    title: Token embedding
+    kind: embedding
+    params: {hidden: hidden_size, vocab: vocab_size, tied: tied_embeddings}
+    variants:
+      untied: {note: Separate input and output matrices., requires: [[eq, tied, false]]}
+    tensors: {}
+    evidence: [config, headers]
+    nodes:
+      - {id: token, label: Token ID, text: The token keeps its position while its vector changes., icon: out}
+      - {id: lookup, label: Lookup, text: "Read one of {vocab} rows of {hidden} values from the input embedding table.", icon: embed}
+      - {id: vector, label: Vector, text: The vector enters layer 1., icon: norm}
+
+  output_head:
+    title: Output head
+    kind: head
+    params: {hidden: hidden_size, vocab: vocab_size, layers: num_layers, tied: tied_embeddings}
+    variants:
+      untied: {note: A separate output matrix., requires: [[eq, tied, false]]}
+    tensors: {}
+    evidence: [config, headers]
+    nodes:
+      - {id: norm, label: Final norm, text: "RMSNorm over {hidden} values after layer {layers|raw}.", icon: norm}
+      - {id: proj, label: Output projection, text: "A separate {vocab} × {hidden} output matrix scores the vocabulary. Input and output weights are untied.", icon: embed}
+      - {id: logits, label: Logits, text: One raw score per vocabulary entry., icon: out}

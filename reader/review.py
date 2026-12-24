@@ -66,6 +66,17 @@ if __name__ == "__main__":
     print({key: len(rows) for key, rows in report.items()}, flush=True)
     if args.full:
         build(ROOT / "index.html")
-        subprocess.run([sys.executable, "-m", "pytest", "-q", str(ROOT / "checks/test_reader.py")], check=True)
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pytest",
+                "-q",
+                str(ROOT / "checks/test_reader.py"),
+                str(ROOT / "checks/test_graph.py"),
+                str(ROOT / "checks/test_phase44.py"),
+            ],
+            check=True,
+        )
         subprocess.run([sys.executable, str(ROOT / "checks/browser.py"), str(replay())], check=True)
         pack()

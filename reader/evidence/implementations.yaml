@@ -1,0 +1,206 @@
+# Implementation evidence: pinned modeling code, with line anchors per mechanism node (mechanism.node).
+#
+# An entry applies only where `applies_to` matches exactly:
+#   checkpoint: <repo>@<40-hex revision>   code shipped with that checkpoint (read as text, never executed)
+#   model_type (+ requires_fields)          a library implementation of a model type
+# `facts` are behaviours the code fixes and the config does not state (with their line anchor); admission
+# checks them against the config where both exist. `caches` lists the cache representations the code uses.
+version: 1
+implementations:
+
+  transformers-glm4_moe_lite@76732b4:
+    kind: implementation
+    title: Transformers modeling_glm4_moe_lite.py (pinned)
+    url: https://github.com/huggingface/transformers/blob/76732b4e7120808ff989edbd16401f61fa6a0afa/src/transformers/models/glm4_moe_lite/modeling_glm4_moe_lite.py
+    applies_to: {model_type: glm4_moe_lite}
+    facts:
+      moe_scoring: {value: sigmoid, lines: L470}
+    caches:
+      expanded_kv: {lines: L320–324, note: The Transformers reference caches expanded keys and values after kv_b_proj (L320–324).}
+    lines:
+      mla.q_a: L299
+      mla.q_norm: L254, L299
+      mla.q_b: L299–301
+      mla.q_rope: L311–318
+      mla.kv_a: L303–304
+      mla.kv_norm: L306
+      mla.k_rope: L309–316
+      mla.kv_b: L306–307
+      mla.attend: L275, L318–341
+      mla.o: L348
+      swiglu.gate: L361
+      swiglu.act: L365
+      swiglu.up: L362
+      swiglu.mul: L365
+      swiglu.down: L363, L365
+      moe.router: L497
+      moe.sigmoid: L470
+      moe.bias: L471, L486, L571
+      moe.topk: L472–486
+      moe.normalize: L487–490
+      moe.scale: L491
+      moe.routed: L499
+      moe.wsum: L499
+      moe.shared_expert: L459–460, L500
+      moe.add: L500–501
+    notes:
+      mtp_decoding.mtp_layer: The Transformers reference skips this layer on load (L586).
+
+  deepseek-v3-base-shipped@afb92e1:
+    kind: implementation
+    title: modeling_deepseek.py shipped with DeepSeek-V3-Base (pinned, read as text)
+    url: https://huggingface.co/deepseek-ai/DeepSeek-V3-Base/blob/afb92e1fa402c2be2a9eb085312bb02e0384d6c7/modeling_deepseek.py
+    applies_to: {checkpoint: deepseek-ai/DeepSeek-V3-Base@afb92e1fa402c2be2a9eb085312bb02e0384d6c7}
+    facts:
+      moe_scoring: {value: sigmoid, lines: L429–430}
+      group_score: {value: top2_sum, lines: L440–442}
+    caches:
+      expanded_kv: {lines: L811, note: The eager attention caches expanded keys and values (L811).}
+      expanded_kv_padded: {lines: L942–946, note: "The FlashAttention-2 path pads values to the query/key width before caching (L942–946)."}
+    lines:
+      mla.q_a: L769
+      mla.q_norm: L769
+      mla.q_b: L769
+      mla.q_rope: L800–804
+      mla.kv_a: L775
+      mla.kv_norm: L781
+      mla.k_rope: L800, L808
+      mla.kv_b: L781
+      mla.attend: L689–695, L815
+      mla.o: L851
+      swiglu.gate: L389
+      swiglu.act: L389
+      swiglu.up: L389
+      swiglu.mul: L389
+      swiglu.down: L389
+      moe.router: L426
+      moe.sigmoid: L430
+      moe.bias: L412, L439
+      moe.groups: L440–457
+      moe.topk: L458
+      moe.normalize: L461–470
+      moe.scale: L471
+      moe.routed: L529
+      moe.wsum: L529
+      moe.shared_expert: L518, L531
+      moe.add: L531
+    notes:
+      mtp_decoding.mtp_layer: The shipped modeling code does not build the MTP layer; it is defined by the tensors and served by the runtime.
+
+  kimi-k2-base-shipped@ce72df0:
+    kind: implementation
+    title: modeling_deepseek.py shipped with Kimi-K2-Base (pinned, read as text)
+    url: https://huggingface.co/moonshotai/Kimi-K2-Base/blob/ce72df012259dcc55d945e890f815fe7ef69159c/modeling_deepseek.py
+    applies_to: {checkpoint: moonshotai/Kimi-K2-Base@ce72df012259dcc55d945e890f815fe7ef69159c}
+    facts:
+      moe_scoring: {value: sigmoid, lines: L430–431}
+      group_score: {value: top2_sum, lines: L441–443}
+    caches:
+      expanded_kv: {lines: L812, note: The eager attention caches expanded keys and values (L812).}
+      expanded_kv_padded: {lines: L943–947, note: "The FlashAttention-2 path pads values to the query/key width before caching (L943–947)."}
+    lines:
+      mla.q_a: L770
+      mla.q_norm: L770
+      mla.q_b: L770
+      mla.q_rope: L801–805
+      mla.kv_a: L776
+      mla.kv_norm: L782
+      mla.k_rope: L801, L809
+      mla.kv_b: L782
+      mla.attend: L690–696, L816
+      mla.o: L852
+      swiglu.gate: L389
+      swiglu.act: L389
+      swiglu.up: L389
+      swiglu.mul: L389
+      swiglu.down: L389
+      moe.router: L427
+      moe.sigmoid: L431
+      moe.bias: L413, L440
+      moe.topk: L441–459
+      moe.normalize: L462–471
+      moe.scale: L472
+      moe.routed: L530
+      moe.wsum: L530
+      moe.shared_expert: L519, L532
+      moe.add: L532
+
+  deepseek-v2-lite-shipped@604d566:
+    kind: implementation
+    title: modeling_deepseek.py shipped with DeepSeek-V2-Lite (pinned, read as text)
+    url: https://huggingface.co/deepseek-ai/DeepSeek-V2-Lite/blob/604d5664dddd88a0433dbae533b7fe9472482de0/modeling_deepseek.py
+    applies_to: {checkpoint: deepseek-ai/DeepSeek-V2-Lite@604d5664dddd88a0433dbae533b7fe9472482de0}
+    facts:
+      moe_scoring: {value: softmax, lines: L427–428}
+    caches:
+      expanded_kv: {lines: L867, note: The eager attention caches expanded keys and values (L867).}
+      expanded_kv_padded: {lines: L998–1002, note: "The FlashAttention-2 path pads values to the query/key width before caching (L998–1002)."}
+    lines:
+      mla.q_proj: L823
+      mla.q_rope: L856–860
+      mla.kv_a: L831
+      mla.kv_norm: L837
+      mla.k_rope: L856, L864
+      mla.kv_b: L837
+      mla.attend: L745–751, L871
+      mla.o: L907
+      swiglu.gate: L389
+      swiglu.act: L389
+      swiglu.up: L389
+      swiglu.mul: L389
+      swiglu.down: L389
+      moe.router: L424
+      moe.sigmoid: L428
+      moe.topk: L435–438
+      moe.normalize: L463–467
+      moe.scale: L467
+      moe.routed: L585
+      moe.wsum: L585
+      moe.shared_expert: L564, L587
+      moe.add: L587
+
+  transformers-mistral4@c23aa74:
+    kind: implementation
+    title: Transformers modeling_mistral4.py (pinned)
+    url: https://github.com/huggingface/transformers/blob/c23aa74ff04364e6fcf88e97c5a4a256f0bbeb70/src/transformers/models/mistral4/modeling_mistral4.py
+    applies_to: {model_type: mistral3, requires_fields: [mla_kv_lora_rank, moe_num_experts]}
+    facts:
+      moe_scoring: {value: softmax, lines: L148}
+    caches:
+      mla_latent: {lines: L461–463, note: This Transformers version caches the normalized latent and the rotated key before expansion (L461–463).}
+    lines:
+      mla.q_a: L443
+      mla.q_norm: L443
+      mla.q_b: L443
+      mla.q_rope: L454–457
+      mla.q_scale: L343–345, L465–469
+      mla.kv_a: L447–448
+      mla.kv_norm: L450
+      mla.k_rope: L454–457
+      mla.kv_b: L417
+      mla.attend: L405, L471–485
+      mla.o: L490
+      moe.router: L146–147
+      moe.sigmoid: L148
+      moe.topk: L149–161
+      moe.normalize: L162–165
+      moe.scale: L166
+      moe.routed: L229
+      moe.wsum: L229
+      moe.shared_expert: L220–221, L230
+      moe.add: L230
+
+  transformers-mistral3-pixtral@c23aa74:
+    kind: implementation
+    role: vision
+    title: Transformers modeling_mistral3.py and modeling_pixtral.py (pinned)
+    url: https://github.com/huggingface/transformers/blob/c23aa74ff04364e6fcf88e97c5a4a256f0bbeb70/src/transformers/models/mistral3/modeling_mistral3.py
+    applies_to: {model_type: mistral3, requires_fields: [vision_encoder_layers, vision_spatial_merge_size]}
+    lines:
+      pixtral_vision.image: modeling_pixtral.py L404–416
+      pixtral_vision.patch: modeling_pixtral.py L384, L416
+      pixtral_vision.encoder: modeling_pixtral.py L39, L424–426; modeling_mistral3.py L210–211
+      pixtral_vision.proj_norm: modeling_mistral3.py L128
+      pixtral_vision.merge: modeling_mistral3.py L70–100, L129
+      pixtral_vision.projector: modeling_mistral3.py L130–132
+      pixtral_vision.insert: modeling_mistral3.py L233–237, L291

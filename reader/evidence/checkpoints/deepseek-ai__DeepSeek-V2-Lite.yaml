@@ -1,0 +1,21 @@
+version: 1
+checkpoint: deepseek-ai/DeepSeek-V2-Lite@604d5664dddd88a0433dbae533b7fe9472482de0
+replaces_approved: true
+card:
+  lines: {mla.q_proj: L144, moe.routed: L144}
+  notes:
+    mla.q_proj: "The card states the queries are not compressed (L144)."
+headers:
+  notes: {}
+cache_used_by:
+  mla_latent: {used_by: vLLM, evidence: runtime}
+  expanded_kv: {used_by: "shipped modeling code, eager attention", evidence: reference}
+  expanded_kv_padded: {used_by: "shipped modeling code, FlashAttention-2", evidence: reference}
+uncertainties:
+  - "The pinned Transformers port (deepseek_v2, 76732b4) does not apply YaRN mscale² to the softmax scale (L336); the shipped modeling code (L745–751) and vLLM do. The diagram follows the shipped code."
+  - "The card rounds the total to 16B (L67, L86); the report and the headers give 15.7B (15,706,484,224)."
+  - "The card's 2.4B active (L67, L86) is not the rounding of 2,451,435,008 (convention 2: 2.45B, which rounds to 2.5B at one decimal) nor of 2,241,719,808 (without the output head) or 2,661,150,208 (with the input embedding). The publisher's counting convention is not stated: unresolved."
+context:
+  advertised: {wording: "32k", lines: L86}
+  note: "The card's vLLM example (L227–230) sets max_model_len 8192 for DeepSeek-V2-Lite-Chat, another checkpoint; it is not recorded as a runtime value for this one."
+holds: []
