@@ -328,8 +328,29 @@ def _load_records(root):
     }
 
 
+def select_for_processing(admitted: list, policy: dict) -> list:
+    """Order admitted rows for analysis: core slots, outside slots, then the rest, capped at max_process.
+
+    Pure: the same admitted list and policy always give the same selection. The run loop and the
+    opt-in selection experiment (tools/selection_experiment.py) share this one implementation.
+    """
+    selected = []
+    for pool, slots in (("core", policy["core_slots"]), ("outside", policy["outside_slots"])):
+        selected.extend([row for row in admitted if row[0]["pool"] == pool][:slots])
+    selected.extend(row for row in admitted if row not in selected)
+    return selected[: policy["max_process"]]
+
+
 def run(
-    root: Path, policy: dict, *, source=None, repos=None, process=False, retry_review=False, reprocess=False
+    root: Path,
+    policy: dict,
+    *,
+    source=None,
+    repos=None,
+    process=False,
+    retry_review=False,
+    reprocess=False,
+    observe=None,
 ) -> dict:
     source = source or HubSource(policy)
     path = root / "data/seen.json"
@@ -525,12 +546,11 @@ def run(
                     "family": entry["family"],
                 },
             )
+    if observe is not None:
+        # Opt-in instrumentation for offline comparison; it never alters state or the selection.
+        observe(candidates=candidates, admitted=admitted, selected=select_for_processing(admitted, policy))
     if process:
-        selected = []
-        for pool, slots in (("core", policy["core_slots"]), ("outside", policy["outside_slots"])):
-            selected.extend([row for row in admitted if row[0]["pool"] == pool][:slots])
-        selected.extend(row for row in admitted if row not in selected)
-        for candidate, info, config in selected[: policy["max_process"]]:
+        for candidate, info, config in select_for_processing(admitted, policy):
             repo, entry = candidate["id"], entries[candidate["id"]]
             entry["attempts"] = entry.get("attempts", 0) + 1
             try:

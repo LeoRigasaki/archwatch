@@ -18,7 +18,11 @@ SCALE_SUFFIXES = (
     "qscale_weight",
     "k_scale",  # KV-cache quantization scales (modelopt NVFP4 exports): metadata, not weights
     "v_scale",
+    "_scale_inv",  # block or per-tensor FP8 dequantization scales (weight_scale_inv, gate_up_proj_scale_inv)
+    "activation_scale",  # static FP8 activation scales
 )
+# Non-parameter buffers some checkpoints serialize (recomputable from the config).
+BUFFER_SUFFIXES = ("rotary_emb.inv_freq",)
 
 
 def annotate_packed_fp4(tensors: dict[str, dict]) -> dict[str, dict]:
@@ -28,7 +32,8 @@ def annotate_packed_fp4(tensors: dict[str, dict]) -> dict[str, dict]:
     dimension, covering twice the stored columns, holds two 4-bit values per byte.
     """
     for name, t in tensors.items():
-        if not name.endswith(".weight") or t["dtype"] not in ("U8", "I8") or len(t["shape"]) < 2:
+        # `.weight`, or a fused expert stack such as `experts.w13_weight` (Inkling 2 stores its experts this way)
+        if not name.endswith((".weight", "_weight")) or t["dtype"] not in ("U8", "I8") or len(t["shape"]) < 2:
             continue
         scale = tensors.get(name + "_scale")
         if not scale or len(scale["shape"]) != len(t["shape"]) or scale["shape"][:-1] != t["shape"][:-1]:
@@ -47,6 +52,8 @@ GPT2_MLP = re.compile(r"(?:^|\.)h\.\d+\.mlp\.c_(fc|proj)\.")
 def logical_elements(name, tensor, quant_bits=None, native_expert_bits=None):
     """Exclude recognized storage metadata; unpack only an explicitly supported format."""
     if name.endswith(SCALE_SUFFIXES) or (name.endswith(".scale") and tensor["dtype"] == "F8_E8M0"):
+        return None
+    if name.endswith(BUFFER_SUFFIXES):
         return None
     if tensor["dtype"] == "I64" and not name.endswith(".weight"):
         return None  # e.g. n-gram hash multipliers, offsets and vocabulary sizes
@@ -84,7 +91,9 @@ def main_language_tensor(name, num_layers=None):
     return num_layers is None or index is None or index < num_layers
 
 
-LOOKUP_TABLE = re.compile(r"engram\.embed|ngram_embed|ple_embedding|embed_tokens_per_layer|per_layer_embed")
+LOOKUP_TABLE = re.compile(
+    r"engram\.embed|engram_layer\.multi_head_embedding|ngram_embed|ple_embedding|embed_tokens_per_layer|per_layer_embed"
+)
 INPUT_EMBED = re.compile(r"(?:^|\.)llm\.embed\.weight$")
 MISTRAL_ATTN = re.compile(r"(?:^|\.)layers\.\d+\.attention\.w")  # Mistral-native wq/wk/wv/wo, MLA wq_a/wkv_b
 GPT2_TOKENS = re.compile(r"(?:^|\.)wte\.weight$")
@@ -166,7 +175,7 @@ def count(tensors: dict[str, dict], quant_bits: int | None, *, native_expert_bit
     for name, t in sorted(tensors.items()):
         n = logical_elements(name, t, quant_bits, native_expert_bits)
         if n is None:
-            if t["dtype"] == "I64":
+            if t["dtype"] == "I64" or name.endswith(BUFFER_SUFFIXES):
                 skipped_buffers += 1
             else:
                 skipped_scales += 1
@@ -470,4 +479,37 @@ def block_shapes(tensors: dict[str, dict], layer_types: list[str] | None, *, num
             ffn_groups.setdefault(key, {"layer_ranges": [], "tensors": ffn})["layer_ranges"].append(index)
     ffns = [dict(group, layer_ranges=_ranges(group["layer_ranges"])) for group in ffn_groups.values()]
     ffns.sort(key=lambda g: g["layer_ranges"][0][0])
-    return {"mixers": mixers, "ffns": ffns, "globals": dict(sorted(global_shapes.items()))}
+    out = {"mixers": mixers, "ffns": ffns, "globals": dict(sorted(global_shapes.items()))}
+    if vision := vision_block_shapes(tensors, quant_bits):
+        out["vision"] = vision
+    return out
+
+
+VISION_LAYER = re.compile(r"^(?:model\.)?vision_tower\.transformer\.layers\.(\d+)\.(.+)$")
+VISION_PREFIXES = ("model.vision_tower.", "vision_tower.")
+PROJECTOR_PREFIXES = ("model.multi_modal_projector.", "multi_modal_projector.")
+
+
+def vision_block_shapes(tensors, quant_bits=None):
+    """Pixtral-style vision tower (stem + identical transformer layers) and multimodal projector shapes, or None."""
+    layers, stem, projector = {}, {}, {}
+    for name, t in tensors.items():
+        if logical_elements(name, t, quant_bits) is None:
+            continue
+        if m := VISION_LAYER.match(name):
+            layers.setdefault(int(m.group(1)), {})[m.group(2)] = list(t["shape"])
+        elif name.startswith(VISION_PREFIXES):
+            stem[name.split("vision_tower.", 1)[1]] = list(t["shape"])
+        elif name.startswith(PROJECTOR_PREFIXES):
+            projector[name.split("multi_modal_projector.", 1)[1]] = list(t["shape"])
+    if not layers:
+        return None
+    first = layers[min(layers)]
+    if sorted(layers) != list(range(len(layers))) or any(layer != first for layer in layers.values()):
+        return None  # not a uniform stack: leave it unpublished
+    return {
+        "layers": len(layers),
+        "tensors": dict(sorted(first.items())),
+        "stem": dict(sorted(stem.items())),
+        "projector": dict(sorted(projector.items())),
+    }

@@ -1,0 +1,11 @@
+{
+ "checkpoint": "mistralai/Mistral-Small-4-119B-2603@a11f36bebf709121056b1dbcc943d1c6afbe494d",
+ "files": {
+  "README.md": "243f9d4f6cdb5644ca93d34d2e002822cb946803a6a7e3aed39b56d6ceeb1996",
+  "config.json": "113ea221dcf0dc7adc2af52ad84933a5830b663b679a4753a78a98f757de8737",
+  "model.safetensors.index.json.gz": "93c8bb2ca0fde3210c1242097534eadeeb545675ce3eba142b1b0ec435526152",
+  "params.json": "d18e00ba8bd5722364cb629ea541c56b3b49ff0780f35a203b04c87291fbd535",
+  "repo_info.json": "7937d06c66f4a56876a9eaec879cbd26039fc0566ab7f195a4ebe61da0d67132",
+  "tensors.json.gz": "46cf35b404d7a35942e1394b819a2a5bf5afaddf7abc11946ae49eea67a25319"
+ }
+}

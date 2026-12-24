@@ -1,0 +1,27 @@
+{
+ "README.md": {
+  "bytes": 24919,
+  "sha256": "2640030b9d1f37481ebb055b78a57a7b7b9f6caf26038852349ca98b3d0da7d4",
+  "url": "https://huggingface.co/moonshotai/Kimi-K2-Base/resolve/ce72df012259dcc55d945e890f815fe7ef69159c/README.md"
+ },
+ "config.json": {
+  "bytes": 1725,
+  "sha256": "8c13ae1049df55f29b3bdcae69a562433f243ff70dac251d819ecad8dbdf7439",
+  "url": "https://huggingface.co/moonshotai/Kimi-K2-Base/resolve/ce72df012259dcc55d945e890f815fe7ef69159c/config.json"
+ },
+ "configuration_deepseek.py": {
+  "bytes": 10652,
+  "sha256": "54f29dd0d56e9a13f639c703e524daa71794e360050012aea3788ad7cfc38b17",
+  "url": "https://huggingface.co/moonshotai/Kimi-K2-Base/resolve/ce72df012259dcc55d945e890f815fe7ef69159c/configuration_deepseek.py"
+ },
+ "model.safetensors.index.json": {
+  "bytes": 12529626,
+  "sha256": "c1f1d16c853f20467ae81361d2a92223650d39efa005f9c872a7cc14425ddcbc",
+  "url": "https://huggingface.co/moonshotai/Kimi-K2-Base/resolve/ce72df012259dcc55d945e890f815fe7ef69159c/model.safetensors.index.json"
+ },
+ "modeling_deepseek.py": {
+  "bytes": 75769,
+  "sha256": "ce753fc9076ce13ce9557e680e2f5bd68ae8929a8225772968a9a22a1d17b7d4",
+  "url": "https://huggingface.co/moonshotai/Kimi-K2-Base/resolve/ce72df012259dcc55d945e890f815fe7ef69159c/modeling_deepseek.py"
+ }
+}

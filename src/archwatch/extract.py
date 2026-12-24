@@ -108,7 +108,39 @@ def _num_layers(text: dict, prefix: str) -> Fact:
 
 
 def _layer_types(text: dict, prefix: str, n_layers: int) -> tuple[list[str], str, int | None]:
-    """Return a per-layer mixer list (0-based), the evidence, and the index base the config used."""
+    """Return a per-layer mixer list (0-based), the evidence, and the index base the config used.
+
+    Config keys that state a per-layer difference refine the base list; the weight-level check confirms or rejects
+    every position, so a wrong rule sends the pattern to review instead of publishing it."""
+    types, ev, base = _base_layer_types(text, prefix, n_layers)
+    if text.get("layer_group_size") and "linear_attention" not in types and _has_linear_attention_keys(text):
+        # Hybrid groups (e.g. bailing_hybrid): the last layer of each group is attention, the rest linear attention.
+        g = int(text["layer_group_size"])
+        attn = types[0] if types else "full_attention"
+        types = [attn if (i + 1) % g == 0 else "linear_attention" for i in range(n_layers)]
+        ev = f"config:{prefix}layer_group_size (last layer of each group of {g} is attention)"
+    if any(k.startswith("indexer_") for k in text) and "linear_attention" in types and "full_attention" in types:
+        # Attention layers that carry a top-k indexer are sparse attention, not full attention (Qwen4).
+        types = [
+            "qwen_sparse_attention" if t == "full_attention" else "gated_delta_net" if t == "linear_attention" else t
+            for t in types
+        ]
+        ev += f" + config:{prefix}indexer_* (full_attention layers carry an indexer)"
+    idx = text.get("indexer_types")
+    if isinstance(idx, list) and len(idx) == n_layers and set(idx) <= {"full", "shared"}:
+        # DSA index sharing: "full" layers compute their own top-k indices (indexer weights); "shared" layers reuse them.
+        mla = ("full_attention_mla", "indexed_mla")
+        if all(t in mla for t in types):
+            types = ["indexed_mla" if i == "full" else "indexed_mla_shared_index" for i in idx]
+            ev += f" + config:{prefix}indexer_types"
+    return types, ev, base
+
+
+def _has_linear_attention_keys(text: dict) -> bool:
+    return any(k.startswith(("linear_", "num_kv_heads_for_linear")) for k in text)
+
+
+def _base_layer_types(text: dict, prefix: str, n_layers: int) -> tuple[list[str], str, int | None]:
     model_type = str(text.get("model_type") or "")
     if model_type.startswith("deepseek_v4"):
         return ["compressed_attention"] * n_layers, f"config:{prefix}model_type/compress_ratios", None
@@ -362,6 +394,22 @@ def _extract(config: dict) -> dict[str, Fact]:
             f["moe_active_experts"] = top
         if text.get("moe_router_activation_func"):
             f["moe_router"] = (text["moe_router_activation_func"], f"config:{prefix}moe_router_activation_func")
+        if text.get("topk_method") is not None or {"n_group", "topk_group"} <= text.keys():
+            # DeepSeek-style routing as the config states it (Mistral 4 states groups without a method). The scoring
+            # function is not always a config key; family adapters confirm it from the reference implementation.
+            routing = {
+                key: text[key]
+                for key in (
+                    "topk_method",
+                    "norm_topk_prob",
+                    "routed_scaling_factor",
+                    "n_group",
+                    "topk_group",
+                    "scoring_func",
+                )
+                if key in text
+            }
+            f["moe_routing"] = (routing, f"config:{prefix}" + "/".join(sorted(routing)))
     else:
         mixers = set(types)
         hybrid = len(mixers) > 1 and any(
@@ -445,6 +493,29 @@ def _extract(config: dict) -> dict[str, Fact]:
             "config:vision_config",
         )
         f["vision_hidden_size"] = (vc.get("vt_hidden_size") or vc.get("hidden_size"), "config:vision_config")
+        # Pixtral-style towers and their projector: read only what the config states (each optional).
+        for field, key in (
+            ("vision_intermediate_size", "intermediate_size"),
+            ("vision_patch_size", "patch_size"),
+            ("vision_num_channels", "num_channels"),
+            ("vision_num_heads", "num_attention_heads"),
+            ("vision_head_dim", "head_dim"),
+            ("vision_image_size", "image_size"),
+            ("vision_activation", "hidden_act"),
+        ):
+            if vc.get(key) is not None:
+                f[field] = (vc[key], f"config:vision_config.{key}")
+        theta = (vc.get("rope_parameters") or {}).get("rope_theta", vc.get("rope_theta"))
+        if theta is not None:
+            f["vision_rope_theta"] = (theta, "config:vision_config.rope_parameters.rope_theta")
+        for field, key in (
+            ("vision_spatial_merge_size", "spatial_merge_size"),
+            ("vision_projector_activation", "projector_hidden_act"),
+            ("vision_feature_layer", "vision_feature_layer"),
+            ("image_token_index", "image_token_index"),
+        ):
+            if config.get(key) is not None:
+                f[field] = (config[key], f"config:{key}")
     f.update(config_facts(config))
     return f
 

@@ -1,0 +1,8 @@
+{
+ "checkpoint": "deepseek-ai/DeepSeek-V3-Base@afb92e1fa402c2be2a9eb085312bb02e0384d6c7",
+ "files": {
+  "repo_info.json": "c1a900d2ca3654aeaa0f9a765086cb702fc86ba319ea269d2b142942fe8b2de4",
+  "sources.json": "0ab77af2b822fe745397fb051bf7dcda7d7379b85573ca0b46dd1f02e9f4574d",
+  "tensors.json.gz": "2c2d5302241f51daebec4c8eb33a0b1225cddceffda8b3d0ec78c3ccf0357a7d"
+ }
+}

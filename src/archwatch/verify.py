@@ -78,6 +78,8 @@ TO_WEIGHT_KIND = {
     "gated_delta_net": "linear_delta",
     "qwen_sparse_attention": "qsa",
     "indexed_mla": "dsa_mla",
+    "indexed_mla_shared_index": "mla",  # reuses an earlier layer's top-k indices: no indexer weights of its own
+    "linear_attention": "linear_delta",  # generic config name; the weights must show a DeltaNet-style recurrent layer
     "mamba2": "mamba2",
     "mlp": "mlp",
     "moe": "moe",
@@ -318,13 +320,17 @@ def verify(
         )
     if "activation" in V and "activation" in card:
         cv, raw = str(V["activation"][0]).lower(), card["activation"]["raw"]
+        # A gated-unit name on the card ("SwiGLU") names the configured activation (silu) of a gated FFN.
+        gated_unit = {"swiglu": "silu", "geglu": "gelu", "reglu": "relu"}.get(raw.strip().lower())
+        # gate/up/down tensors confirm a gated FFN, so the card's gated-unit name agrees with the activation
+        names_it = cv in raw.lower() or (gated_unit == cv and wshape.get("ffn_gated") is True)
         out.append(
             check(
                 "activation",
                 [
                     c("activation"),
                     {
-                        "value": V["activation"][0] if cv in raw.lower() else raw,
+                        "value": V["activation"][0] if names_it else raw,
                         "evidence": "card:activation",
                         "raw": raw,
                     },
@@ -433,7 +439,20 @@ def verify(
         "v_head_dim",
         "dense_ffn_intermediate",
         "moe_router",
+        "moe_routing",
         "vision_encoder_layers",
+        "vision_intermediate_size",
+        "vision_patch_size",
+        "vision_num_channels",
+        "vision_num_heads",
+        "vision_head_dim",
+        "vision_image_size",
+        "vision_activation",
+        "vision_rope_theta",
+        "vision_spatial_merge_size",
+        "vision_projector_activation",
+        "vision_feature_layer",
+        "image_token_index",
         "vision_hidden_size",
         "activation",
         "released_weights_format",
