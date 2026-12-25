@@ -91,11 +91,11 @@
     "openbmb/MiniCPM5-15B-A2.5B": {
       "spec_sha256": "a41903fd271e376cb78d8be962fdfb0cf2f44ddbcde59bc9d8616b194b078641",
       "template": "v2",
-      "status": "error",
-      "version": null,
+      "status": "passed",
+      "version": 1,
       "folder": "data/generated-diagrams/openbmb__MiniCPM5-15B-A2.5B/a41903fd271e",
-      "calls": 2,
-      "updated": "2026-12-09"
+      "calls": 1,
+      "updated": "2026-12-25"
     },
     "PaddlePaddle/PaddleOCR-VL-1.8": {
       "spec_sha256": "091d612803aa368f2f921173cf51449d88a165660b12c52755b71ea471b5d7b6",
@@ -118,20 +118,38 @@
     "RecursiveSI/flint-v1.1": {
       "spec_sha256": "0cd1b5d9ef5cd61ea17ac5782ed504c36cdaffb80ea1f1ede49b2ec49c8051ec",
       "template": "v2",
-      "status": "error",
-      "version": null,
+      "status": "passed",
+      "version": 2,
       "folder": "data/generated-diagrams/RecursiveSI__flint-v1.1/0cd1b5d9ef5c",
-      "calls": 2,
-      "updated": "2026-12-21"
+      "calls": 3,
+      "updated": "2026-12-25"
     },
     "openai/gpt-oss-20b": {
       "spec_sha256": "20139408f2a50518f41261411f8b83ad1babc6eea7004392cb29766b33cc0491",
       "template": "v2",
-      "status": "error",
-      "version": null,
+      "status": "passed",
+      "version": 3,
       "folder": "data/generated-diagrams/openai__gpt-oss-20b/20139408f2a5",
-      "calls": 2,
-      "updated": "2026-12-18"
+      "calls": 4,
+      "updated": "2026-12-25"
+    },
+    "MiniMaxAI/MiniMax-M3.1-Flash": {
+      "spec_sha256": "3ec06bcb8aec9c76b96ecb955859331540ff2229994e3ae07ba3689505ad0852",
+      "template": "v2",
+      "status": "passed",
+      "version": 2,
+      "folder": "data/generated-diagrams/MiniMaxAI__MiniMax-M3.1-Flash/3ec06bcb8aec",
+      "calls": 3,
+      "updated": "2026-12-23"
+    },
+    "meta-models/Muse-Glimmer-1.5-30B": {
+      "spec_sha256": "b69c553e12e10f02a8a4512bdaf315d827b0bd580f77212e14677331e29a7edb",
+      "template": "v2",
+      "status": "passed",
+      "version": 2,
+      "folder": "data/generated-diagrams/meta-models__Muse-Glimmer-1.5-30B/b69c553e12e1",
+      "calls": 3,
+      "updated": "2026-12-25"
     }
   },
   "runs": [
@@ -531,6 +549,94 @@
         "openai/gpt-oss-20b",
         "openbmb/MiniCPM5-15B-A2.5B"
       ]
+    },
+    {
+      "date": "2026-12-23",
+      "processed": [
+        {
+          "model": "MiniMaxAI/MiniMax-M3.1-Flash",
+          "status": "passed",
+          "calls": 3,
+          "responses": 2
+        },
+        {
+          "model": "meta-models/Muse-Glimmer-1.5-30B",
+          "status": "error",
+          "calls": 2,
+          "responses": 0
+        }
+      ],
+      "skipped": [
+        {
+          "model": "LiquidAI/LFM2.5-24B-A2B-Base",
+          "reason": "Published tensor shapes lack self_attn.o_proj.weight / self_attn.dense.weight"
+        },
+        {
+          "model": "MiniMaxAI/MiniMax-M3",
+          "reason": "Record has no published tensor shapes (block_shapes); reprocess it first"
+        },
+        {
+          "model": "mistralai/Mistral-Large-3-675B-Base-2512",
+          "reason": "Record has no published tensor shapes (block_shapes); reprocess it first"
+        }
+      ],
+      "calls": 5,
+      "responses": 2,
+      "queued": 5,
+      "stopped": "provider error: Gemini request failed (HTTP 503); no fallback attempted",
+      "waiting": [
+        "RecursiveSI/flint-v1.1",
+        "openai/gpt-oss-20b",
+        "openbmb/MiniCPM5-15B-A2.5B"
+      ]
+    },
+    {
+      "date": "2026-12-25",
+      "processed": [
+        {
+          "model": "RecursiveSI/flint-v1.1",
+          "status": "passed",
+          "calls": 3,
+          "responses": 2
+        },
+        {
+          "model": "meta-models/Muse-Glimmer-1.5-30B",
+          "status": "passed",
+          "calls": 3,
+          "responses": 2
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "status": "passed",
+          "calls": 4,
+          "responses": 3
+        },
+        {
+          "model": "openbmb/MiniCPM5-15B-A2.5B",
+          "status": "passed",
+          "calls": 1,
+          "responses": 1
+        }
+      ],
+      "skipped": [
+        {
+          "model": "LiquidAI/LFM2.5-24B-A2B-Base",
+          "reason": "Published tensor shapes lack self_attn.o_proj.weight / self_attn.dense.weight"
+        },
+        {
+          "model": "MiniMaxAI/MiniMax-M3",
+          "reason": "Record has no published tensor shapes (block_shapes); reprocess it first"
+        },
+        {
+          "model": "mistralai/Mistral-Large-3-675B-Base-2512",
+          "reason": "Record has no published tensor shapes (block_shapes); reprocess it first"
+        }
+      ],
+      "calls": 11,
+      "responses": 8,
+      "queued": 4,
+      "stopped": null,
+      "waiting": []
     }
   ]
 }

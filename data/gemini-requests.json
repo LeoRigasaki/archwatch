@@ -1721,5 +1721,138 @@
     "experiment": "diagram-model-trial",
     "for": "google/gemma-3-1b-pt",
     "version": 1
+  },
+  {
+    "time": 1798023029.2336435,
+    "day": "2026-12-23",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "MiniMaxAI/MiniMax-M3.1-Flash",
+    "version": 1
+  },
+  {
+    "time": 1798023091.9226768,
+    "day": "2026-12-23",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "MiniMaxAI/MiniMax-M3.1-Flash",
+    "version": 1,
+    "retry": "after HTTP 503"
+  },
+  {
+    "time": 1798023200.4973764,
+    "day": "2026-12-23",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "MiniMaxAI/MiniMax-M3.1-Flash",
+    "version": 2
+  },
+  {
+    "time": 1798023282.468508,
+    "day": "2026-12-23",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "meta-models/Muse-Glimmer-1.5-30B",
+    "version": 1
+  },
+  {
+    "time": 1798023435.4270241,
+    "day": "2026-12-23",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "meta-models/Muse-Glimmer-1.5-30B",
+    "version": 1,
+    "retry": "after HTTP 503"
+  },
+  {
+    "time": 1798196538.111852,
+    "day": "2026-12-25",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "RecursiveSI/flint-v1.1",
+    "version": 1
+  },
+  {
+    "time": 1798196601.180467,
+    "day": "2026-12-25",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "RecursiveSI/flint-v1.1",
+    "version": 1,
+    "retry": "after HTTP 503"
+  },
+  {
+    "time": 1798196708.4787545,
+    "day": "2026-12-25",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "RecursiveSI/flint-v1.1",
+    "version": 2
+  },
+  {
+    "time": 1798196801.4743083,
+    "day": "2026-12-25",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "meta-models/Muse-Glimmer-1.5-30B",
+    "version": 1
+  },
+  {
+    "time": 1798196897.402406,
+    "day": "2026-12-25",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "meta-models/Muse-Glimmer-1.5-30B",
+    "version": 2
+  },
+  {
+    "time": 1798196959.6227846,
+    "day": "2026-12-25",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "meta-models/Muse-Glimmer-1.5-30B",
+    "version": 2,
+    "retry": "after HTTP 503"
+  },
+  {
+    "time": 1798197292.8831103,
+    "day": "2026-12-25",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "openai/gpt-oss-20b",
+    "version": 1
+  },
+  {
+    "time": 1798197377.2772481,
+    "day": "2026-12-25",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "openai/gpt-oss-20b",
+    "version": 2
+  },
+  {
+    "time": 1798197564.0839815,
+    "day": "2026-12-25",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "openai/gpt-oss-20b",
+    "version": 2,
+    "retry": "after HTTP 503"
+  },
+  {
+    "time": 1798197631.6562045,
+    "day": "2026-12-25",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "openai/gpt-oss-20b",
+    "version": 3
+  },
+  {
+    "time": 1798197703.1091933,
+    "day": "2026-12-25",
+    "model": "gemini-3.6-flash",
+    "experiment": "diagram-gen-v2",
+    "for": "openbmb/MiniCPM5-15B-A2.5B",
+    "version": 1
   }
 ]

@@ -1,0 +1,306 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 1660">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#333333"/>
+    </marker>
+    <style>
+      text { font-family: Helvetica, Arial, sans-serif; fill: #1F2937; }
+      .title { font-size: 34px; font-weight: 700; text-anchor: middle; }
+      .summary { font-size: 16px; fill: #4B5563; text-anchor: middle; }
+      .panel-title { font-size: 18px; font-weight: 700; }
+      .box-label { font-size: 14px; text-anchor: middle; dominant-baseline: central; }
+      .bar-label { font-size: 14px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+      .repeat-label { font-size: 16px; font-weight: 700; fill: #374151; dominant-baseline: central; }
+      .caption { font-size: 14px; fill: #6B7280; }
+      .callout { font-size: 14px; font-weight: 700; fill: #1F2937; }
+      .edge { fill: none; stroke: #333333; stroke-width: 1.6; }
+      .node-box { fill: #FFFFFF; stroke: #4B5563; stroke-width: 1.5; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect x="0" y="0" width="1480" height="1660" fill="#FFFFFF"/>
+
+  <!-- Title Band -->
+  <g data-section="title">
+    <text x="740" y="62" class="title">MiniCPM5-15B-A2.5B</text>
+    <text x="740" y="94" class="summary">15.0B parameters, 2.50B active, 28 layers, 512K context</text>
+  </g>
+
+  <!-- Left Panel: Main Stack + Callouts -->
+  <g data-section="stack">
+    <rect x="24" y="130" width="756" height="730" rx="12" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="1.5"/>
+
+    <!-- Arrow Out of Top -->
+    <line x1="224" y1="170" x2="224" y2="142" class="edge" marker-end="url(#arrow)"/>
+
+    <!-- Top IO: LM Head -->
+    <g data-io="lm_head">
+      <rect x="48" y="170" width="352" height="44" rx="8" class="node-box"/>
+      <text x="224" y="192" class="box-label">LM head 2048 -&gt; 130,560</text>
+    </g>
+    <!-- Note for LM Head -->
+    <text x="415" y="192" class="caption" style="dominant-baseline: central;">LM head is not tied to the embedding</text>
+
+    <line x1="224" y1="240" x2="224" y2="214" class="edge" marker-end="url(#arrow)"/>
+
+    <!-- Top IO: Final Norm -->
+    <g data-io="final_norm">
+      <rect x="48" y="240" width="352" height="44" rx="8" class="node-box"/>
+      <text x="224" y="262" class="box-label">Final norm</text>
+    </g>
+
+    <line x1="224" y1="310" x2="224" y2="284" class="edge" marker-end="url(#arrow)"/>
+
+    <!-- Compressed View Group 2 (Top Layer Entry: GQA + MoE) -->
+    <g data-group="2" data-repeat="27">
+      <rect x="36" y="310" width="376" height="150" rx="8" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.5"/>
+      <rect data-layer="GQA + MoE" x="48" y="340" width="352" height="90" rx="6" fill="#F4A8A4" stroke="#B84742" stroke-width="1.2"/>
+      <text x="224" y="385" class="bar-label" fill="#1F2937">GQA + MoE</text>
+      <text x="426" y="385" class="repeat-label">27 x</text>
+    </g>
+
+    <line x1="224" y1="500" x2="224" y2="460" class="edge" marker-end="url(#arrow)"/>
+
+    <!-- Compressed View Group 1 (Lowest Layer Entry: GQA + dense FFN) -->
+    <g data-group="1" data-repeat="1">
+      <rect x="36" y="500" width="376" height="110" rx="8" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.5"/>
+      <rect data-layer="GQA + dense FFN" x="48" y="533" width="352" height="44" rx="6" fill="#F4A8A4" stroke="#B84742" stroke-width="1.2"/>
+      <text x="224" y="555" class="bar-label" fill="#1F2937">GQA + dense FFN</text>
+      <text x="426" y="555" class="repeat-label">1 x</text>
+    </g>
+
+    <!-- Total Stack Brace -->
+    <path d="M 454 310 C 464 310 464 320 464 332 L 464 445 C 464 455 470 460 476 460 C 470 460 464 465 464 475 L 464 588 C 464 600 464 610 454 610" fill="none" stroke="#4B5563" stroke-width="1.8"/>
+    <text x="484" y="460" class="repeat-label" style="dominant-baseline: central;">28 layers</text>
+
+    <line x1="224" y1="650" x2="224" y2="610" class="edge" marker-end="url(#arrow)"/>
+
+    <!-- Bottom IO: Token Embedding -->
+    <g data-io="embedding">
+      <rect x="48" y="650" width="352" height="44" rx="8" class="node-box"/>
+      <text x="224" y="672" class="box-label">Token embedding 130,560 x 2048</text>
+    </g>
+
+    <line x1="224" y1="720" x2="224" y2="694" class="edge" marker-end="url(#arrow)"/>
+
+    <!-- Bottom IO: Text -->
+    <g data-io="text">
+      <rect x="48" y="720" width="352" height="44" rx="8" class="node-box"/>
+      <text x="224" y="742" class="box-label">Tokenized text</text>
+    </g>
+
+    <!-- Callouts inside Left Panel -->
+    <g data-callout="1">
+      <text x="564" y="262" class="callout" style="dominant-baseline: central;">Context length: 512K tokens</text>
+    </g>
+    <g data-callout="3">
+      <text x="564" y="385" class="callout" style="dominant-baseline: central;">160 experts, 16 active + 1 shared</text>
+    </g>
+    <g data-callout="2">
+      <text x="564" y="535" class="callout">Layer 1 dense FFN;
+        <tspan x="564" dy="18">layers 2-28 MoE</tspan>
+      </text>
+    </g>
+    <g data-callout="4">
+      <text x="564" y="585" class="callout" style="dominant-baseline: central;">32 Q / 2 KV heads</text>
+    </g>
+    <g data-callout="5">
+      <text x="564" y="615" class="callout" style="dominant-baseline: central;">KV cache: 28 KB per token</text>
+    </g>
+  </g>
+
+  <!-- Left Column Bottom: Each Layer Graph -->
+  <g data-section="each-layer">
+    <rect x="24" y="890" width="756" height="720" rx="10" fill="#FFFFFF" stroke="#9CA3AF" stroke-width="1.5"/>
+    <text x="44" y="922" class="panel-title">Each layer</text>
+
+    <g data-node="out">
+      <rect x="460" y="950" width="160" height="40" rx="8" class="node-box"/>
+      <text x="540" y="970" class="box-label">layer output</text>
+    </g>
+    <g data-node="res2">
+      <rect x="460" y="1030" width="160" height="40" rx="8" class="node-box"/>
+      <text x="540" y="1050" class="box-label">residual add</text>
+    </g>
+    <g data-node="ffn">
+      <rect x="140" y="1110" width="200" height="40" rx="8" class="node-box"/>
+      <text x="240" y="1130" class="box-label">FFN: dense FFN or MoE</text>
+    </g>
+    <g data-node="pre_ffn_norm">
+      <rect x="150" y="1190" width="180" height="40" rx="8" class="node-box"/>
+      <text x="240" y="1210" class="box-label">norm (pre-FFN)</text>
+    </g>
+    <g data-node="res1">
+      <rect x="460" y="1270" width="160" height="40" rx="8" class="node-box"/>
+      <text x="540" y="1290" class="box-label">residual add</text>
+    </g>
+    <g data-node="mixer">
+      <rect x="150" y="1350" width="180" height="40" rx="8" class="node-box"/>
+      <text x="240" y="1370" class="box-label">token mixer: GQA</text>
+    </g>
+    <g data-node="pre_mixer_norm">
+      <rect x="140" y="1430" width="200" height="40" rx="8" class="node-box"/>
+      <text x="240" y="1450" class="box-label">norm (pre-mixer)</text>
+    </g>
+    <g data-node="in">
+      <rect x="460" y="1510" width="160" height="40" rx="8" class="node-box"/>
+      <text x="540" y="1530" class="box-label">layer input</text>
+    </g>
+
+    <!-- Edges for Each Layer -->
+    <polyline data-edge="in->pre_mixer_norm" points="460,1530 240,1530 240,1470" class="edge" marker-end="url(#arrow)"/>
+    <line data-edge="pre_mixer_norm->mixer" x1="240" y1="1430" x2="240" y2="1390" class="edge" marker-end="url(#arrow)"/>
+    <polyline data-edge="mixer->res1" points="240,1350 240,1290 460,1290" class="edge" marker-end="url(#arrow)"/>
+    <line data-edge="in->res1" x1="540" y1="1510" x2="540" y2="1310" class="edge" marker-end="url(#arrow)"/>
+    <polyline data-edge="res1->pre_ffn_norm" points="460,1290 440,1290 440,1250 240,1250 240,1230" class="edge" marker-end="url(#arrow)"/>
+    <line data-edge="pre_ffn_norm->ffn" x1="240" y1="1190" x2="240" y2="1150" class="edge" marker-end="url(#arrow)"/>
+    <polyline data-edge="ffn->res2" points="240,1110 240,1050 460,1050" class="edge" marker-end="url(#arrow)"/>
+    <line data-edge="res1->res2" x1="540" y1="1270" x2="540" y2="1070" class="edge" marker-end="url(#arrow)"/>
+    <line data-edge="res2->out" x1="540" y1="1030" x2="540" y2="990" class="edge" marker-end="url(#arrow)"/>
+
+    <text x="44" y="1582" class="caption">dense FFN: layer 1; MoE: layers 2-28</text>
+  </g>
+
+  <!-- Right Zoom Column -->
+  <g data-section="zooms">
+    <!-- Zoom Panel 1: GQA attention -->
+    <g data-zoom="gqa">
+      <rect x="810" y="130" width="640" height="510" rx="10" fill="#FFFFFF" stroke="#B84742" stroke-width="2" stroke-dasharray="6,5"/>
+      <text x="830" y="160" class="panel-title" style="fill: #B84742;">GQA attention (28 layers)</text>
+
+      <g data-node="out">
+        <rect x="1055" y="180" width="150" height="36" rx="8" class="node-box"/>
+        <text x="1130" y="198" class="box-label">output (2048)</text>
+      </g>
+      <g data-node="oproj">
+        <rect x="980" y="236" width="300" height="36" rx="8" class="node-box"/>
+        <text x="1130" y="254" class="box-label">output projection: 4096 -&gt; 2048</text>
+      </g>
+      <g data-node="attn">
+        <rect x="990" y="292" width="280" height="36" rx="8" class="node-box"/>
+        <text x="1130" y="310" class="box-label">attention: 32 q / 2 kv heads</text>
+      </g>
+      <g data-node="rotary">
+        <rect x="950" y="348" width="200" height="36" rx="8" class="node-box"/>
+        <text x="1050" y="366" class="box-label">rotary on q and k</text>
+      </g>
+      <g data-node="q">
+        <rect x="830" y="404" width="200" height="36" rx="8" class="node-box"/>
+        <text x="930" y="422" class="box-label">q: Linear 2048 -&gt; 8192</text>
+      </g>
+      <g data-node="k">
+        <rect x="1040" y="404" width="180" height="36" rx="8" class="node-box"/>
+        <text x="1130" y="422" class="box-label">k: Linear 2048 -&gt; 256</text>
+      </g>
+      <g data-node="v">
+        <rect x="1230" y="404" width="180" height="36" rx="8" class="node-box"/>
+        <text x="1320" y="422" class="box-label">v: Linear 2048 -&gt; 256</text>
+      </g>
+      <g data-node="in">
+        <rect x="1055" y="476" width="150" height="36" rx="8" class="node-box"/>
+        <text x="1130" y="494" class="box-label">input (2048)</text>
+      </g>
+
+      <!-- Edges for GQA -->
+      <polyline data-edge="in->q" points="1080,476 1080,456 930,456 930,440" class="edge" marker-end="url(#arrow)"/>
+      <polyline data-edge="q->rotary" points="930,404 930,384 1000,384" class="edge" marker-end="url(#arrow)"/>
+      <line data-edge="in->k" x1="1130" y1="476" x2="1130" y2="440" class="edge" marker-end="url(#arrow)"/>
+      <polyline data-edge="k->rotary" points="1130,404 1130,384" class="edge" marker-end="url(#arrow)"/>
+      <line data-edge="rotary->attn" x1="1050" y1="348" x2="1050" y2="328" class="edge" marker-end="url(#arrow)"/>
+      <polyline data-edge="in->v" points="1180,476 1180,456 1320,456 1320,440" class="edge" marker-end="url(#arrow)"/>
+      <polyline data-edge="v->attn" points="1320,404 1320,310 1270,310" class="edge" marker-end="url(#arrow)"/>
+      <line data-edge="attn->oproj" x1="1130" y1="292" x2="1130" y2="272" class="edge" marker-end="url(#arrow)"/>
+      <line data-edge="oproj->out" x1="1130" y1="236" x2="1130" y2="216" class="edge" marker-end="url(#arrow)"/>
+
+      <text x="830" y="580" class="caption">32 query heads, 2 key/value heads, head size 128</text>
+      <text x="830" y="600" class="caption">rotary position encoding, theta 5,000,000</text>
+    </g>
+
+    <!-- Zoom Panel 2: Dense FFN -->
+    <g data-zoom="dense_ffn">
+      <rect x="810" y="660" width="640" height="420" rx="10" fill="#FFFFFF" stroke="#5A6270" stroke-width="2" stroke-dasharray="6,5"/>
+      <text x="830" y="690" class="panel-title" style="fill: #1F2937;">Dense FFN (layer 1 only)</text>
+
+      <g data-node="out">
+        <rect x="1055" y="710" width="150" height="36" rx="8" class="node-box"/>
+        <text x="1130" y="728" class="box-label">output (2048)</text>
+      </g>
+      <g data-node="down">
+        <rect x="1010" y="766" width="240" height="36" rx="8" class="node-box"/>
+        <text x="1130" y="784" class="box-label">down: Linear 8192 -&gt; 2048</text>
+      </g>
+      <g data-node="mul">
+        <rect x="1075" y="822" width="110" height="36" rx="8" class="node-box"/>
+        <text x="1130" y="840" class="box-label">multiply</text>
+      </g>
+      <g data-node="act">
+        <rect x="920" y="878" width="100" height="36" rx="8" class="node-box"/>
+        <text x="970" y="896" class="box-label">SiLU</text>
+      </g>
+      <g data-node="gate">
+        <rect x="835" y="934" width="220" height="36" rx="8" class="node-box"/>
+        <text x="945" y="952" class="box-label">gate: Linear 2048 -&gt; 8192</text>
+      </g>
+      <g data-node="up">
+        <rect x="1175" y="934" width="210" height="36" rx="8" class="node-box"/>
+        <text x="1280" y="952" class="box-label">up: Linear 2048 -&gt; 8192</text>
+      </g>
+      <g data-node="in">
+        <rect x="1055" y="1010" width="150" height="36" rx="8" class="node-box"/>
+        <text x="1130" y="1028" class="box-label">input (2048)</text>
+      </g>
+
+      <!-- Edges for Dense FFN -->
+      <polyline data-edge="in->gate" points="1090,1010 1090,990 945,990 945,970" class="edge" marker-end="url(#arrow)"/>
+      <polyline data-edge="in->up" points="1170,1010 1170,990 1280,990 1280,970" class="edge" marker-end="url(#arrow)"/>
+      <line data-edge="gate->act" x1="945" y1="934" x2="945" y2="914" class="edge" marker-end="url(#arrow)"/>
+      <polyline data-edge="act->mul" points="945,878 945,840 1075,840" class="edge" marker-end="url(#arrow)"/>
+      <polyline data-edge="up->mul" points="1280,934 1280,840 1185,840" class="edge" marker-end="url(#arrow)"/>
+      <line data-edge="mul->down" x1="1130" y1="822" x2="1130" y2="802" class="edge" marker-end="url(#arrow)"/>
+      <line data-edge="down->out" x1="1130" y1="766" x2="1130" y2="746" class="edge" marker-end="url(#arrow)"/>
+    </g>
+
+    <!-- Zoom Panel 3: MoE FFN -->
+    <g data-zoom="moe">
+      <rect x="810" y="1100" width="640" height="510" rx="10" fill="#FFFFFF" stroke="#5A6270" stroke-width="2" stroke-dasharray="6,5"/>
+      <text x="830" y="1130" class="panel-title" style="fill: #1F2937;">MoE FFN (layers 2-28)</text>
+
+      <g data-node="out">
+        <rect x="1055" y="1165" width="150" height="36" rx="8" class="node-box"/>
+        <text x="1130" y="1183" class="box-label">output (2048)</text>
+      </g>
+      <g data-node="sum">
+        <rect x="1075" y="1225" width="110" height="36" rx="8" class="node-box"/>
+        <text x="1130" y="1243" class="box-label">sum</text>
+      </g>
+      <g data-node="experts">
+        <rect x="940" y="1295" width="240" height="36" rx="8" class="node-box"/>
+        <text x="1060" y="1313" class="box-label">16 experts: 2048 -&gt; 512 -&gt; 2048</text>
+      </g>
+      <g data-node="shared">
+        <rect x="1200" y="1295" width="210" height="36" rx="8" class="node-box"/>
+        <text x="1305" y="1313" class="box-label">1 shared experts (512)</text>
+      </g>
+      <g data-node="router">
+        <rect x="830" y="1375" width="210" height="36" rx="8" class="node-box"/>
+        <text x="935" y="1393" class="box-label">router: 160 experts, top 16</text>
+      </g>
+      <g data-node="in">
+        <rect x="1055" y="1455" width="150" height="36" rx="8" class="node-box"/>
+        <text x="1130" y="1473" class="box-label">input (2048)</text>
+      </g>
+
+      <!-- Edges for MoE FFN -->
+      <polyline data-edge="in->router" points="1080,1455 1080,1430 935,1430 935,1411" class="edge" marker-end="url(#arrow)"/>
+      <line data-edge="in->experts" x1="1060" y1="1455" x2="1060" y2="1331" class="edge" marker-end="url(#arrow)"/>
+      <polyline data-edge="in->shared" points="1180,1455 1180,1430 1305,1430 1305,1331" class="edge" marker-end="url(#arrow)"/>
+      <polyline data-edge="router->experts" points="935,1375 935,1350 980,1350 980,1331" class="edge" marker-end="url(#arrow)"/>
+      <polyline data-edge="experts->sum" points="1060,1295 1060,1270 1110,1270 1110,1261" class="edge" marker-end="url(#arrow)"/>
+      <polyline data-edge="shared->sum" points="1305,1295 1305,1243 1185,1243" class="edge" marker-end="url(#arrow)"/>
+      <line data-edge="sum->out" x1="1130" y1="1225" x2="1130" y2="1201" class="edge" marker-end="url(#arrow)"/>
+
+      <text x="830" y="1575" class="caption">shared experts: combined width 512, every token, full 2048 space</text>
+    </g>
+  </g>
+</svg>
