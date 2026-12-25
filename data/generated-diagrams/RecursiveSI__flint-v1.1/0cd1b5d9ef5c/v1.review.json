@@ -1,0 +1,127 @@
+{
+  "passed": false,
+  "checks": {
+    "svg_valid_and_safe": {
+      "passed": true,
+      "problems": []
+    },
+    "canvas_size": {
+      "passed": true,
+      "problems": []
+    },
+    "numbers_from_spec": {
+      "passed": true,
+      "problems": []
+    },
+    "labels_from_spec": {
+      "passed": true,
+      "problems": []
+    },
+    "do_not_include": {
+      "passed": true,
+      "problems": []
+    },
+    "layer_sum": {
+      "passed": true,
+      "problems": [],
+      "drawn_total": 49,
+      "expected": 49
+    },
+    "repeat_counts_once": {
+      "passed": true,
+      "problems": []
+    },
+    "fixed_layout_sections": {
+      "passed": true,
+      "problems": []
+    },
+    "zoom_panels_present": {
+      "passed": true,
+      "problems": []
+    },
+    "dimensions_connect": {
+      "passed": true,
+      "problems": []
+    },
+    "graph_nodes_match_spec": {
+      "passed": true,
+      "problems": []
+    },
+    "graph_edges_match_spec": {
+      "passed": true,
+      "problems": []
+    },
+    "callouts_present": {
+      "passed": true,
+      "problems": []
+    },
+    "layer_bars_match_spec": {
+      "passed": false,
+      "problems": [
+        "group 2: bars from bottom to top are ['Global GQA + MoE', 'Sliding-window GQA + MoE', 'Sliding-window GQA + MoE', 'Sliding-window GQA + MoE'], spec says ['Sliding-window GQA + MoE', 'Sliding-window GQA + MoE', 'Sliding-window GQA + MoE', 'Global GQA + MoE'] (data-layer must be each layer's exact label)"
+      ]
+    },
+    "edges_connect_their_nodes": {
+      "passed": true,
+      "problems": []
+    },
+    "fixed_layout_positions": {
+      "passed": true,
+      "problems": []
+    },
+    "columns_balanced": {
+      "passed": true,
+      "problems": []
+    },
+    "lines_avoid_other_boxes": {
+      "passed": false,
+      "problems": [
+        "edge in->experts crosses or runs along the box \"router: 256 experts, top 6\""
+      ]
+    },
+    "callouts_beside_their_part": {
+      "passed": true,
+      "problems": []
+    },
+    "no_text_overlap": {
+      "passed": true,
+      "problems": []
+    },
+    "no_covered_text": {
+      "passed": true,
+      "problems": []
+    },
+    "no_lines_through_text": {
+      "passed": false,
+      "problems": [
+        "a line or arrow passes through the text \"token mixer: Global GQA or Sliding-window GQA\"",
+        "a line or arrow passes through the text \"router: 256 experts, top 6\""
+      ]
+    },
+    "no_box_edge_through_text": {
+      "passed": true,
+      "problems": []
+    },
+    "no_leader_lines": {
+      "passed": true,
+      "problems": []
+    },
+    "inside_canvas_with_margin": {
+      "passed": true,
+      "problems": []
+    },
+    "readable_font_sizes": {
+      "passed": false,
+      "problems": [
+        "text \"LM head is not tied to the embedding\" is smaller than 13.5 px"
+      ]
+    }
+  },
+  "failures": [
+    "group 2: bars from bottom to top are ['Global GQA + MoE', 'Sliding-window GQA + MoE', 'Sliding-window GQA + MoE', 'Sliding-window GQA + MoE'], spec says ['Sliding-window GQA + MoE', 'Sliding-window GQA + MoE', 'Sliding-window GQA + MoE', 'Global GQA + MoE'] (data-layer must be each layer's exact label)",
+    "edge in->experts crosses or runs along the box \"router: 256 experts, top 6\"",
+    "a line or arrow passes through the text \"token mixer: Global GQA or Sliding-window GQA\"",
+    "a line or arrow passes through the text \"router: 256 experts, top 6\"",
+    "text \"LM head is not tied to the embedding\" is smaller than 13.5 px"
+  ]
+}

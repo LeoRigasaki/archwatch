@@ -1,0 +1,23 @@
+{
+  "model": "gemini-3.6-flash",
+  "finish_reason": "STOP",
+  "provider_model_version": "gemini-3.6-flash",
+  "usage": {
+    "promptTokenCount": 14115,
+    "candidatesTokenCount": 7545,
+    "totalTokenCount": 33930,
+    "promptTokensDetails": [
+      {
+        "modality": "IMAGE",
+        "tokenCount": 1073
+      },
+      {
+        "modality": "TEXT",
+        "tokenCount": 13042
+      }
+    ],
+    "thoughtsTokenCount": 12270,
+    "serviceTier": "standard"
+  },
+  "elapsed_seconds": 96.581
+}
