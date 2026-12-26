@@ -193,10 +193,17 @@ def validate_spec(model, rec):
     for field in () if "graph" in rec else RENDERER_FIELDS.get(p.get("model_type"), ()):
         if field not in p:
             raise ValueError(f"{mid}: the {p['model_type']} renderer needs {field}")
-    if "linear_attention" in p["layer_types"] and (
-        p.get("linear_num_key_heads") != p.get("linear_num_value_heads")
-        or p.get("linear_key_head_dim") != p.get("linear_value_head_dim")
-    ):
+    if "linear_attention" in p["layer_types"] and p.get("linear_num_key_heads") != p.get("linear_num_value_heads"):
+        keys, values = p.get("linear_num_key_heads"), p.get("linear_num_value_heads")
+        g = rec.get("graph", {})
+        if not keys or not values or values % keys or len(g.get("layers", [])) != len(p["layer_types"]):
+            raise ValueError(f"{mid}: linear attention text assumes equal key and value heads and widths")
+        for i, kind in enumerate(p["layer_types"]):
+            if kind == "linear_attention":
+                section = g["sections"][g["layers"][i][0]]
+                if section.get("mechanism") != "delta_recurrence" or section.get("head_groups") != [keys, values]:
+                    raise ValueError(f"{mid}: missing grouped Q/K explanation")
+    if "linear_attention" in p["layer_types"] and (p.get("linear_key_head_dim") != p.get("linear_value_head_dim")):
         # core.js describes Q, K and V as one set of heads; unequal key/value shapes need their own wording
         raise ValueError(f"{mid}: linear attention text assumes equal key and value heads and widths")
 
@@ -271,6 +278,13 @@ def render(data, diagram):
     markup = "<style>" + read("diagram/skin.css") + "</style>" + read("diagram/frame.html")
     graphs = any("graph" in m for m in diagram["models"])
     names = MODULES[:-1] + (["graph"] if graphs else []) + MODULES[-1:]
+    hybrid = any(
+        "delta_recurrence" == sec.get("mechanism")
+        for m in diagram["models"]
+        for sec in m.get("graph", {}).get("sections", {}).values()
+    )
+    if hybrid:
+        names.insert(-1, "hybrid")
     code = "\n".join(read(f"diagram/{name}.js") for name in names)
     extra = "\n" + read("src/runtimes.js") if any("runtimes" in m.get("cache", {}) for m in data["models"]) else ""
     by_id = {d["id"]: d for d in diagram["models"]}
@@ -282,6 +296,15 @@ def render(data, diagram):
         + "\n}\n"
     )
     app = read("src/app.js")
+    if hybrid:
+        app = app.replace(
+            "function archText(x){",
+            "function archText(x){if(x.diagram?.graph?.sections?.linear_attention||x.diagram?.graph?.sections?.kda_linear)return esc(x.profile.intro);",
+        )
+        app = app.replace(
+            "x.layers.includes('linear_attention')?",
+            "(x.layers.includes('linear_attention')||x.layers.includes('kda_linear'))?",
+        )
     # Preserve the approved standalone Reader byte for byte.
     if graphs:
         before_start, start, after_start = app.rpartition("startReader();")

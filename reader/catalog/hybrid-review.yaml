@@ -1,0 +1,39 @@
+# Review-only building blocks. Never loaded by admission or the production catalog.
+# Transformers c23aa74ff04364e6fcf88e97c5a4a256f0bbeb70 modeling_qwen3_5.py
+# and modeling_qwen3_next.py. Kimi Linear Base 3b171c17bfc4ee348599b6781a2ca8715c21c8dc modeling_kimi.py.
+delta_recurrence:
+  kind: attention
+  title: Delta recurrence
+  input: Normalized stream
+  lanes: [Local features, State update, Update strength, Output gate]
+  nodes:
+    - {id: qkv, at: [0,0], icon: ff, op: projection, label: QKV projection, from: [{input: true}]}
+    - {id: conv, at: [0,1], icon: short_conv, op: causal_conv, label: Causal convolution, sub: "{channels} channels · kernel {kernel}", from: [{node: qkv}]}
+    - {id: norm, at: [0,2], icon: norm, op: l2_norm, label: Normalize Q and K, from: [{node: conv}]}
+    - {id: decay, at: [1,0], icon: gate, op: log_decay, label: Head decay, from: [{input: true}]}
+    - {id: beta, at: [2,0], icon: gate, op: sigmoid_beta, label: Update strength, from: [{input: true}]}
+    - {id: state, at: [1,3], icon: full_attention, op: delta_rule, label: Recurrent update, sub: "{heads} × {key} × {value}", requires: 4, from: [{node: norm, label: "Q, K"}, {node: decay}, {node: beta}, {node: conv, label: V, route: {track: 0.67}}]}
+    - {id: z, at: [3,3], icon: gate, op: projection, label: Gate projection, from: [{input: true}]}
+    - {id: gate, at: [1,4], icon: norm, op: gated_rmsnorm, label: Gated RMSNorm, requires: 2, from: [{node: state}, {node: z}]}
+    - {id: out, at: [1,5], icon: out, op: projection, label: Project back, sub: "{width} → {hidden}", from: [{node: gate}], output: Residual branch}
+  variants:
+    gated_delta_net:
+      label: Gated DeltaNet
+    gated_delta_net_fused:
+      label: Gated DeltaNet · fused projections
+      nodes:
+        patch:
+          qkv: {label: Split QKVZ, op: fused_qkvz}
+          z: {label: Z split, op: split, from: [{node: qkv, route: {track: 2.65}}]}
+          beta: {label: Split B · sigmoid, at: [2,1], from: [{node: ba}]}
+          decay: {label: Split A · decay, at: [1,2], from: [{node: ba}]}
+        add:
+          - {id: ba, at: [1,0], icon: ff, op: fused_ba, label: BA projection, from: [{input: true}]}
+    kda:
+      label: Kimi Delta Attention
+      nodes:
+        patch:
+          qkv: {label: Three projections, sub: "Q · K · V projections", op: separate_qkv}
+          conv: {label: Three convolutions}
+          decay: {label: Channel decay, op: per_channel_log_decay}
+          z: {label: Low-rank gate, op: low_rank_projection}

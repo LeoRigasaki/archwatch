@@ -117,7 +117,20 @@ def qwen35_gated_deltanet(p):
     return tensors, vh * kd * vd * 4 + conv * ck * 2
 
 
-LINEAR_MIXERS = {"qwen3_5": qwen35_gated_deltanet}
+def fused_delta(p):
+    tensors, size = qwen35_gated_deltanet(p)
+    for key, pair in (("qkvz", ("qkv", "z")), ("ba", ("b", "a"))):
+        width = sum(tensors.pop(f"linear_attn.in_proj_{k}.weight")[0] for k in pair)
+        tensors[f"linear_attn.in_proj_{key}.weight"] = [width, p["hidden_size"]]
+    return tensors, size
+
+
+LINEAR_MIXERS = {
+    "qwen3_5": qwen35_gated_deltanet,
+    "qwen3_5_text": qwen35_gated_deltanet,
+    "qwen3_5_moe_text": qwen35_gated_deltanet,
+    "qwen3_next": fused_delta,
+}
 
 
 def validate_linear_attention(p, cache):

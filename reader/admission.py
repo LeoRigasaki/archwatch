@@ -83,9 +83,21 @@ def check_qwen(values):
     )
 
 
-def compile_record(record, diagram, qualification=False):
+def compile_record(record, diagram, qualification=False, *, return_spec=False):
     """`qualification=True` (review previews only) lets a model type under a publication hold through admission so
     a proposed drawing rule can be checked; it is never used for a candidate or the approved Reader."""
+    if "hybrid_inputs" in record:
+        from catalog import compile_model
+        from hybrid import admit
+
+        entry = admit(record, qualification)
+        if return_spec:
+            return entry
+        from catalog import load_catalog
+
+        data, drawings = load_catalog()
+        old = next(((m, d) for m, d in zip(data["models"], drawings["models"]) if m["id"] == record["id"]), None)
+        return compile_model(entry, allow_graph=True, approved=old)
     mid, sha = record["id"], record["source_commit"]
     require(re.fullmatch(r"[\w-][\w.-]*/[\w-][\w.-]*", mid, re.ASCII), "Invalid repository ID")
     require(re.fullmatch("[a-f0-9]{40}", sha), "Pin a full source revision")

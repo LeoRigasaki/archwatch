@@ -142,6 +142,16 @@ def _has_linear_attention_keys(text: dict) -> bool:
 
 def _base_layer_types(text: dict, prefix: str, n_layers: int) -> tuple[list[str], str, int | None]:
     model_type = str(text.get("model_type") or "")
+    if model_type == "qwen3_next" and text.get("layer_types") is None and "full_attention_interval" in text:
+        # Transformers c23aa74, configuration_qwen3_next.py:126-131. Never infer this from a sibling.
+        interval = text["full_attention_interval"]
+        if type(interval) is not int or interval < 1:
+            raise ValueError("Invalid Qwen3-Next full_attention_interval")
+        return (
+            ["full_attention" if i % interval == 0 else "linear_attention" for i in range(1, n_layers + 1)],
+            f"config:{prefix}full_attention_interval",
+            None,
+        )
     if model_type.startswith("deepseek_v4"):
         return ["compressed_attention"] * n_layers, f"config:{prefix}model_type/compress_ratios", None
     if text.get("model_type") == "nemotron_h" and text.get("hybrid_override_pattern"):

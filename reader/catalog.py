@@ -61,6 +61,10 @@ def compile_model(entry, *, concepts=None, library=None, allow_graph=False, appr
     } | ({"graph", "replaces", "qualification"} if allow_graph else set())
     if unknown := entry.keys() - fields:
         raise ValueError(f"Unknown model keys {unknown}")
+    if allow_graph and "hybrid" in entry.get("graph", {}):
+        from hybrid import compile_hybrid
+
+        return compile_hybrid(entry, concepts, approved)
     mid, revision = entry["id"], entry["revision"]
     if not re.fullmatch(r"[\w-][\w.-]*/[\w-][\w.-]*", mid, re.ASCII):
         raise ValueError(f"Invalid model ID {mid}")

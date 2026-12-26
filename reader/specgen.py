@@ -281,6 +281,11 @@ def generate(record, qualification=False):
     """A version-2 specification for an admitted record. `qualification=True` (review previews only) admits a
     model type under a publication hold; the specification is marked and only a qualification build loads it."""
     data, diagrams = load_catalog()
+    if "hybrid_inputs" in record:
+        return {
+            "version": 2,
+            "models": [compile_record(record, diagrams, qualification=qualification, return_spec=True)],
+        }
     model, drawing = compile_record(record, diagrams, qualification=qualification)  # family verification and checks
     p = dict(drawing["p"])
     graph = propose_graph(p)
