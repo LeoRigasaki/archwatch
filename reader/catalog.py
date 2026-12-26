@@ -242,11 +242,27 @@ def load_catalog(path=CATALOG, extra=(), qualification=False):
             or set(add) - {"version", "models", "concepts"}
         ):
             raise ValueError(f"{more}: expected a version-2 catalog with models (and new concepts)")
-        if any(e.get("qualification") for e in add["models"]) and not qualification:
-            raise ValueError(
-                f"{more}: a qualification preview of a held model type; load it only with qualification=True"
-            )
         docs.append(add)
+    # A spec can be edited after admission. Recheck policy on both the primary
+    # catalog and extras, even if the qualification marker has been stripped.
+    for source in docs:
+        if source["version"] != 2:
+            continue
+        from archwatch.publication import held
+
+        for entry in source["models"]:
+            marked = entry.get("qualification", False)
+            if type(marked) is not bool:
+                raise ValueError(f"{entry['id']}: qualification must be boolean")
+            if marked and not qualification:
+                raise ValueError(
+                    f"{entry['id']}: a qualification preview of a held model type; load it only with qualification=True"
+                )
+            if reason := held(entry["architecture"]):
+                if not (qualification and marked):
+                    raise ValueError(
+                        f"{entry['id']}: publication hold requires a marked qualification preview: {reason}"
+                    )
     concepts = dict(doc["concepts"])
     for add in docs[1:]:
         if clash := {k for k, v in (add.get("concepts") or {}).items() if k in concepts and concepts[k] != v}:

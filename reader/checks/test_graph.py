@@ -506,3 +506,15 @@ def test_template_branches_must_start_with_attention_and_ffn(glm_doc):
     lib["layers"][glm_doc["models"][0]["graph"]["layer"]]["branches"] = [{"slot": "ffn"}, {"slot": "attention"}]
     with pytest.raises(GraphError, match="unsupported branches"):
         compile_entry(glm_doc, library=lib)
+
+
+@pytest.mark.parametrize("primary", [False, True])
+@pytest.mark.parametrize("marked,review", [(False, False), (False, True), (True, False)])
+def test_catalog_rechecks_publication_policy(tmp_path, primary, marked, review):
+    entry = {"id": "test/held", "architecture": {"model_type": "gemma4"}}
+    if marked:
+        entry["qualification"] = True
+    path = tmp_path / "held.yaml"
+    path.write_text(yaml.safe_dump({"version": 2, "models": [entry], "concepts": {}}))
+    with pytest.raises(ValueError, match="publication hold|qualification preview"):
+        load_catalog(qualification=review, **({"path": path} if primary else {"extra": [path]}))
