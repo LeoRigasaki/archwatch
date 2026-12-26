@@ -15,17 +15,14 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "checks"), str(REPO / "tools")]
 import reader_candidate as rc  # noqa: E402
-import yaml  # noqa: E402
-from gqa_oracle import LAYOUTS, compare  # noqa: E402
+from gqa_oracle import LAYOUTS  # noqa: E402
+from graph_inputs import FIX, compiled, record  # noqa: E402
 
 from admission import compile_record, publisher_name, resolve_record  # noqa: E402
-from catalog import load_catalog, stack  # noqa: E402
-from graph import compile_graph, load_library  # noqa: E402
-from graph_evidence import check_graph_evidence, select  # noqa: E402
-from semantics import SemanticError, cache_bytes, validate  # noqa: E402
+from catalog import load_catalog  # noqa: E402
+from semantics import SemanticError, validate  # noqa: E402
 from specgen import dump, generate  # noqa: E402
 
-FIX = ROOT / "checks" / "fixtures" / "popular"
 WAVE2 = list(LAYOUTS)
 CONTEXT = {  # configured (config), advertised wording, card line
     "meta-llama/Meta-Llama-3-8B-Instruct": (8192, "8k", "L245"),
@@ -37,50 +34,9 @@ CONTEXT = {  # configured (config), advertised wording, card line
 }
 
 
-def record(mid):
-    return json.loads((FIX / (mid.replace("/", "__") + ".json")).read_text())
-
-
 @pytest.fixture(scope="module")
 def specs():
     return {mid: generate(record(mid)) for mid in WAVE2}
-
-
-def compiled(specs, mid):
-    entry = specs[mid]["models"][0]
-    p = stack(copy.deepcopy(entry["architecture"]))
-    p.setdefault("config_file", "config.json")
-    concepts = {
-        **yaml.safe_load((ROOT / "catalog" / "archwatch.yaml").read_text())["concepts"],
-        **(specs[mid].get("concepts") or {}),
-    }
-    g, derived = compile_graph(entry["graph"], p, concepts=concepts, library=load_library(), model_id=mid)
-    return g, p, select(mid, entry["revision"], p)["facts"], derived["cache"]
-
-
-@pytest.mark.parametrize("mid", WAVE2)
-def test_records_are_pinned(mid):
-    assert record(mid)["source_commit"] == rc.POPULAR[mid]
-
-
-@pytest.mark.parametrize("mid", WAVE2)
-def test_specification_passes_every_layer(specs, mid):
-    g, p, facts, cache = compiled(specs, mid)
-    validate(mid, g, p, facts, cache)
-    entry = specs[mid]["models"][0]
-    check_graph_evidence(mid, entry["revision"], p, entry["graph"]["evidence"])
-    assert cache["runtimes"][0]["grow"] == cache_bytes(p)["kv"]
-
-
-@pytest.mark.parametrize("mid", WAVE2)
-def test_tensor_oracle_matches_the_raw_headers(mid):
-    try:
-        cfg = rc.config(mid, rc.POPULAR[mid])
-    except FileNotFoundError as e:
-        pytest.skip(f"needs the checksum-pinned evidence: {e}")
-    r = compare(cfg, rc.headers(mid, rc.POPULAR[mid]), LAYOUTS[mid])
-    assert r["matches"], (mid, r["missing"], r["unexpected"], r["mismatched"])
-    assert r["totals"]["total"] == record(mid)["published"]["params_total"]
 
 
 @pytest.mark.parametrize("mid", WAVE2)

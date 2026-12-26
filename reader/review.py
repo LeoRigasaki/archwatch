@@ -74,7 +74,7 @@ if __name__ == "__main__":
                 "-q",
                 str(ROOT / "checks/test_reader.py"),
                 str(ROOT / "checks/test_graph.py"),
-                str(ROOT / "checks/test_phase44.py"),
+                str(ROOT / "checks/test_mla_moe.py"),
             ],
             check=True,
         )

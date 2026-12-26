@@ -1,6 +1,6 @@
 """Phase 4.4.1 browser checks: responsive rendering, interaction, previews, context and memory presentation.
 
-  python reader/checks/phase441_browser.py <output-dir>      (expects <output-dir>/candidate.html and preview/*.html)
+  python reader/checks/responsive_browser.py <output-dir>      (expects <output-dir>/candidate.html and preview/*.html)
 
 At 1440, 1024, 768, 390 and 320 px, for every diagram Phase 4.4.1 changed (MTP output of GLM-4.7-Flash and
 DeepSeek-V3-Base, Mistral's vision input and its expanded encoder layer, an MLA and a MoE layer of each model):

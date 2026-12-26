@@ -132,6 +132,23 @@ def numbers(text):
     return [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?", text.replace("−", "-"))]
 
 
+def diagram_controls(page, find, demo, shadow):
+    def slide(value):
+        find(".demo input[type=range]").first.evaluate(
+            "(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}", value
+        )
+        return demo()
+
+    def inspect(label):
+        find(f'#stage [aria-label="Inspect {label}"]').first.click()
+        return shadow()
+
+    def drawn():
+        return {e for e, _ in edges(page)}
+
+    return slide, inspect, drawn
+
+
 def edges(page):
     return page.evaluate(
         "()=>[...document.querySelector('#diagram').shadowRoot.querySelectorAll('[data-edge]')]"

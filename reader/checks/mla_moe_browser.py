@@ -1,6 +1,6 @@
 """Browser checks for the Phase 4.4 candidate: Kimi-K2-Base, DeepSeek-V3-Base, DeepSeek-V2-Lite, Mistral-Small-4.
 
-  python reader/checks/phase44_browser.py <candidate.html> <screenshot-dir>
+  python reader/checks/mla_moe_browser.py <candidate.html> <screenshot-dir>
 
 Expectations are independent of the YAML under test:
   - operation flows: written here from each pinned implementation's forward pass (cited per flow);
@@ -16,7 +16,7 @@ import re
 import sys
 from pathlib import Path
 
-from candidate_browser import DENSE_FLOW, MLA_FLOW, check_mtp_order, edges, numbers
+from candidate_browser import DENSE_FLOW, MLA_FLOW, check_mtp_order, diagram_controls, edges, numbers
 from offline_browser import offline
 from playwright.sync_api import sync_playwright
 
@@ -206,18 +206,7 @@ def main(html: Path, shots: Path, models=None):
         shadow = lambda: page.evaluate("()=>document.querySelector('#diagram').shadowRoot.textContent")  # noqa: E731
         demo = lambda: find(".demo output").first.inner_text()  # noqa: E731
 
-        def slide(value):
-            find(".demo input[type=range]").first.evaluate(
-                "(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}", value
-            )
-            return demo()
-
-        def inspect(label):
-            find(f'#stage [aria-label="Inspect {label}"]').first.click()
-            return shadow()
-
-        def drawn():
-            return {e for e, _ in edges(page)}
+        slide, inspect, drawn = diagram_controls(page, find, demo, shadow)
 
         for mid in models:
             e, c = expect(mid), None

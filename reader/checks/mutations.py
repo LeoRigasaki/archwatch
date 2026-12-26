@@ -16,7 +16,7 @@ Then it runs the layers independently, each on the mutated input:
   Evidence  reader/graph_evidence.py check_graph_evidence (specification evidence equals the registry selection)
 
 A layer that cannot run because an earlier stage failed is reported as "–". The browser column is filled by the
-browser oracle (reader/checks/phase441_browser.py) for the mutations it covers; see MUTATION-MATRIX.md.
+browser oracle (reader/checks/responsive_browser.py) for the mutations it covers; see MUTATION-MATRIX.md.
 """
 
 from __future__ import annotations

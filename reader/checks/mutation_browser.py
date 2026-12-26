@@ -4,7 +4,7 @@
 
 For each selected library-level mutation (checks/mutations.py) a mutated candidate is built with the semantic and
 evidence layers switched off — the Phase 4.4 pipeline — and the browser oracle that covers the model runs on it
-(checks/phase44_browser.py for Kimi, DeepSeek and Mistral; checks/candidate_browser.py for GLM). "caught" means the
+(checks/mla_moe_browser.py for Kimi, DeepSeek and Mistral; checks/candidate_browser.py for GLM). "caught" means the
 oracle failed; its expectations come from the pinned fixtures and Python router ports, never from the YAML.
 Writes <work-dir>/mutation-browser.json.
 """
@@ -89,7 +89,7 @@ def main(work: Path, ids):
                 "29",
             ]
         else:
-            cmd = [sys.executable, str(ROOT / "checks/phase44_browser.py"), str(html), str(work / f"{key}-shots")]
+            cmd = [sys.executable, str(ROOT / "checks/mla_moe_browser.py"), str(html), str(work / f"{key}-shots")]
         proc = subprocess.run(cmd, cwd=ROOT / "checks", capture_output=True, text=True, timeout=1800)
         text = proc.stdout + proc.stderr
         tail = text.strip().splitlines()[-1:] or [""]

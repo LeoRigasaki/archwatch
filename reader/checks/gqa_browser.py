@@ -14,9 +14,9 @@ import math
 import sys
 from pathlib import Path
 
-from candidate_browser import edges, numbers
+from candidate_browser import diagram_controls, numbers
+from mla_moe_browser import VISION
 from offline_browser import offline
-from phase44_browser import VISION
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -83,18 +83,7 @@ def main(html: Path, shots: Path):
         shadow = lambda: page.evaluate("()=>document.querySelector('#diagram').shadowRoot.textContent")  # noqa: E731
         demo = lambda: find(".demo output").first.inner_text()  # noqa: E731
 
-        def slide(value):
-            find(".demo input[type=range]").first.evaluate(
-                "(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))}", value
-            )
-            return demo()
-
-        def inspect(label):
-            find(f'#stage [aria-label="Inspect {label}"]').first.click()
-            return shadow()
-
-        def drawn():
-            return {e for e, _ in edges(page)}
+        slide, inspect, drawn = diagram_controls(page, find, demo, shadow)
 
         order = page.evaluate("M.map(m=>m.id)")
         for mid, (att_flow, ffn_kind, wording) in MODELS.items():

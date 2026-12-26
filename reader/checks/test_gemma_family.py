@@ -61,6 +61,8 @@ def test_kv_reuse_layers_match_the_code():
 
 def test_global_kv_heads_follow_k_eq_v():
     for mid in MODELS:
+        if mid.startswith("google/gemma-3-"):  # No global_head_dim in this family.
+            continue
         config, headers = raw(mid)
         t = text_config(config)
         if "global_head_dim" not in t:

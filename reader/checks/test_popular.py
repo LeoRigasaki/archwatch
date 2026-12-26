@@ -16,21 +16,14 @@ REPO = ROOT.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "checks"), str(REPO / "tools")]
 import reader_candidate as rc  # noqa: E402
 import yaml  # noqa: E402
-from mla_moe_oracle import LAYOUTS, compare  # noqa: E402
+from graph_inputs import record  # noqa: E402
 
 from catalog import load_catalog, stack  # noqa: E402
-from graph import compile_graph, load_library  # noqa: E402
-from graph_evidence import check_graph_evidence, select  # noqa: E402
-from semantics import validate  # noqa: E402
+from graph_evidence import select  # noqa: E402
 from specgen import dump, generate  # noqa: E402
 
-FIX = ROOT / "checks" / "fixtures" / "popular"
 REGISTRY = yaml.safe_load((ROOT / "evidence" / "implementations.yaml").read_text())["implementations"]
 WAVE1 = ["deepseek-ai/DeepSeek-R1", "deepseek-ai/DeepSeek-V3", "moonshotai/Kimi-K2-Instruct"]
-
-
-def record(mid):
-    return json.loads((FIX / (mid.replace("/", "__") + ".json")).read_text())
 
 
 @pytest.fixture(scope="module")
@@ -40,12 +33,6 @@ def specs():
 
 def sources(mid, rev):
     return json.loads((rc.folder(mid, rev) / "sources.json").read_text())
-
-
-@pytest.mark.parametrize("mid", WAVE1)
-def test_records_are_pinned_and_clean(mid):
-    r = record(mid)
-    assert r["source_commit"] == rc.POPULAR[mid] and r["review_queue"] == []
 
 
 @pytest.mark.parametrize("mid", WAVE1)
@@ -67,31 +54,6 @@ def test_evidence_selects_the_checkpoints_own_files(mid):
     sel = select(mid, rev, stack(copy.deepcopy(generate(record(mid))["models"][0]["architecture"])))
     assert f"/{mid}/blob/{rev}/" in sel["entries"]["reference"]["url"]
     assert sel["checkpoint"]["checkpoint"] == f"{mid}@{rev}"
-
-
-@pytest.mark.parametrize("mid", WAVE1)
-def test_specification_passes_schema_semantic_and_evidence(specs, mid):
-    entry = specs[mid]["models"][0]
-    p = stack(copy.deepcopy(entry["architecture"]))
-    p.setdefault("config_file", "config.json")
-    concepts = {
-        **yaml.safe_load(Path(ROOT / "catalog" / "archwatch.yaml").read_text())["concepts"],
-        **(specs[mid].get("concepts") or {}),
-    }
-    g, derived = compile_graph(entry["graph"], p, concepts=concepts, library=load_library(), model_id=mid)
-    validate(mid, g, p, select(mid, entry["revision"], p)["facts"], derived["cache"])
-    check_graph_evidence(mid, entry["revision"], p, entry["graph"]["evidence"])
-
-
-@pytest.mark.parametrize("mid", WAVE1)
-def test_tensor_oracle_matches_the_raw_headers(mid):
-    rev = rc.POPULAR[mid]
-    try:
-        cfg = rc.config(mid, rev)
-    except FileNotFoundError as e:
-        pytest.skip(f"needs the checksum-pinned evidence: {e}")
-    r = compare(cfg, rc.headers(mid, rev), *LAYOUTS[mid])
-    assert r["matches"], (mid, r["missing"], r["unexpected"], r["mismatched"])
 
 
 CONTEXT = {

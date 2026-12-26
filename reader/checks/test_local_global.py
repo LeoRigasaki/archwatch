@@ -61,9 +61,11 @@ def build(mid, lib=None, record=None):
 
 
 @pytest.fixture(scope="module", autouse=True)
-def shared_library():
+def shared_library(request):
     _BUILT["_lib"] = load_library()
     for mid in MODELS:
+        if request.config.getoption("--public-reader") and mid.startswith("google/gemma-3-"):
+            continue
         _BUILT[mid] = build(mid, lib=_BUILT["_lib"])
     yield
     _BUILT.clear()

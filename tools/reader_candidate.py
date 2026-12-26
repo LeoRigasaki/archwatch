@@ -242,7 +242,13 @@ def refresh(accept: bool, staging: Path, only=None):
             dest = folder(mid, rev)
             dest.mkdir(parents=True, exist_ok=True)
             for p in out.iterdir():
-                shutil.copy2(p, dest / p.name)
+                target = dest / p.name
+                # Never overwrite a shared inventory when refreshing a single revision.
+                if target.is_symlink():
+                    if target.read_bytes() == p.read_bytes():
+                        continue
+                    target.unlink()
+                shutil.copy2(p, target)
             (dest / "MANIFEST.json").write_text(
                 json.dumps(
                     {"checkpoint": f"{mid}@{rev}", "files": fixture_manifest(mid, rev)}, indent=1, sort_keys=True
@@ -253,8 +259,11 @@ def refresh(accept: bool, staging: Path, only=None):
     print(json.dumps(report, indent=1, sort_keys=True))
 
 
-def fetch_sources():
+def fetch_sources(*, public_only=False):
     for mid, rev in PINNED.items():
+        if public_only and mid.startswith(("google/gemma-3-", "meta-llama/")):
+            print(mid, "omitted from public CI")
+            continue
         f = folder(mid, rev)
         if (f / "sources.json").exists():
             for name, entry in json.loads((f / "sources.json").read_text()).items():
@@ -289,7 +298,8 @@ def main(argv=None):
     r.add_argument("--accept", action="store_true", help="replace the committed fixtures with the refreshed files")
     r.add_argument("--staging", type=Path, default=ROOT / "build" / "evidence-refresh")
     r.add_argument("--only", action="append", help="refresh only these checkpoints (repeatable)")
-    sub.add_parser("fetch-sources", help="online: download checksum-pinned files listed in sources.json")
+    fetch = sub.add_parser("fetch-sources", help="online: download checksum-pinned files listed in sources.json")
+    fetch.add_argument("--public-only", action="store_true", help="omit gated checkpoints")
     v = sub.add_parser("verify", help="build and verify the candidate from pinned evidence")
     v.add_argument("--suite", default="mla-moe", choices=["mla-moe", "popular"])
     v.add_argument("--offline", action="store_true", help="block network access for the whole run")
@@ -322,7 +332,7 @@ def main(argv=None):
     if args.command == "refresh":
         refresh(args.accept, args.staging, args.only)
     elif args.command == "fetch-sources":
-        fetch_sources()
+        fetch_sources(public_only=args.public_only)
     elif args.command == "verify":
         from reader_verify import verify  # noqa: PLC0415  (tools/reader_verify.py)
 

@@ -10,7 +10,7 @@ verify (orchestrates the existing Reader code; no separate build system):
    6. the independent tensor oracle (checks/mla_moe_oracle.py) on the raw header inventories;
    7. the mutation matrix (checks/mutations.py);
    8. the Reader test suites (pytest);
-   9. browser checks (checks/phase44_browser.py, checks/candidate_browser.py, checks/phase441_browser.py);
+   9. browser checks (checks/mla_moe_browser.py, checks/candidate_browser.py, checks/responsive_browser.py);
   10. fact sheets, JSON and Markdown (factsheets.py);
   11. the approved 25-model Reader rebuilt and compared byte for byte; the frozen selection manifest;
   12. results/verify.json and checksums.sha256.
@@ -316,17 +316,17 @@ def verify(args) -> int:
         omitted.append("browser checks (--skip-browser)")
     else:
         b = {}
-        b["phase44"] = run([sys.executable, "phase44_browser.py", str(out / "candidate.html"), str(out / "screenshots")], env=env,
+        b["phase44"] = run([sys.executable, "mla_moe_browser.py", str(out / "candidate.html"), str(out / "screenshots")], env=env,
                            cwd=READER / "checks", log=out / "results" / "browser-phase44.log")[0]  # fmt: skip
         b["candidate"] = run([sys.executable, str(READER / "checks/candidate_browser.py"), str(out / "candidate.html"),
                               str(out / "screenshots/glm"), str(suite["models"])], env=env, log=out / "results" / "browser-candidate.log")[0]  # fmt: skip
         b["parts"] = run([sys.executable, str(READER / "checks/parts_browser.py"), str(out / "candidate.html")], env=env,
                          log=out / "results" / "browser-parts.log")[0]  # fmt: skip
         if results["suite"] == "mla-moe":
-            b["phase441"] = run([sys.executable, str(READER / "checks/phase441_browser.py"), str(out)], env=env,
+            b["phase441"] = run([sys.executable, str(READER / "checks/responsive_browser.py"), str(out)], env=env,
                                 log=out / "results" / "browser-phase441.log")[0]  # fmt: skip
         else:  # the popular checkpoint: its own oracles; Phase 4.4.1's responsive suite is the reviewed 29-model one
-            b["phase44_popular"] = run([sys.executable, "phase44_browser.py", str(out / "candidate.html"), str(out / "screenshots/popular"), "--popular"],
+            b["phase44_popular"] = run([sys.executable, "mla_moe_browser.py", str(out / "candidate.html"), str(out / "screenshots/popular"), "--popular"],
                                        env=env, cwd=READER / "checks", log=out / "results" / "browser-phase44-popular.log")[0]  # fmt: skip
             b["gqa"] = run([sys.executable, "gqa_browser.py", str(out / "candidate.html"), str(out / "screenshots/gqa")], env=env,
                            cwd=READER / "checks", log=out / "results" / "browser-gqa.log")[0]  # fmt: skip

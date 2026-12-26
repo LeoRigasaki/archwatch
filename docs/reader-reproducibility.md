@@ -77,7 +77,7 @@ differ.
 Individual pieces can also be run directly:
 
 ```sh
-(cd reader && ../.venv/bin/python -m pytest -q checks/)                    # Reader suites, incl. test_phase441.py
+(cd reader && ../.venv/bin/python -m pytest -q checks/)                    # Reader suites, incl. test_reader_semantics.py
 .venv/bin/python reader/checks/mutations.py --markdown /tmp/matrix.md       # mutation matrix
 .venv/bin/python reader/factsheets.py build/research/phase-4.4.1/catalog/*.yaml --output <dir>
 .venv/bin/python tools/count_rule_compare.py --output <dir>                 # counting-rule before/after report

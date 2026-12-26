@@ -1,0 +1,43 @@
+name: Reader verification
+on:
+  pull_request:
+  push:
+    branches: [main, feat/reader]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: reader-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  reader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
+        with:
+          version: "0.11.8"
+      - run: uv sync --locked --python 3.12
+      - name: Fetch public evidence by checksum
+        run: .venv/bin/python tools/reader_candidate.py fetch-sources --public-only
+      - name: Public Reader checks (partial, excludes gated inputs)
+        run: .venv/bin/python tools/reader_ci.py --public
+      - name: Fetch gated evidence only on trusted branch pushes
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/reader')
+        id: evidence
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::warning::Partial Reader checks only. Full verification requires a gated-read HF_TOKEN."
+            echo "Full Reader verification omitted because HF_TOKEN is unavailable." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          .venv/bin/python tools/reader_candidate.py fetch-sources
+          echo 'full=true' >> "$GITHUB_OUTPUT"
+      - name: Full offline browser and qualification checks
+        if: steps.evidence.outputs.full == 'true'
+        run: .venv/bin/python tools/reader_ci.py
