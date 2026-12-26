@@ -1,0 +1,8 @@
+{
+ "checkpoint": "meta-llama/Meta-Llama-3-8B-Instruct@8afb486c1db24fe5011ec46dfbe5b5dccdb575c2",
+ "files": {
+  "repo_info.json": "6099f2a556cba57a857852de91f6dc7829821f92e659feaa355325557ccee273",
+  "sources.json": "4cfa4f1e386a79cba2b4f95652361e777bb886e15bff903a61a4adee733becbb",
+  "tensors.json.gz": "ef0b5d991ddc5e74a4aa7e34f996609e7f4f90405c8751df658197a27f008af9"
+ }
+}

@@ -26,6 +26,8 @@ def environment(p, cache):
         last_dense_layer=dense,  # 1-based index of the last dense layer
         moe_first_layer=dense + 1,
         cache_bits=8 * BYTES_PER_CACHE_VALUE,
+        sliding_layers=(p.get("layer_type_counts") or {}).get("sliding_attention"),
+        global_layers=(p.get("layer_type_counts") or {}).get("full_attention"),
         expanded_values_per_layer=p["num_attention_heads"] * (p["head_dim"] + p["v_head_dim"])
         if {"num_attention_heads", "head_dim", "v_head_dim"} <= p.keys()
         else None,

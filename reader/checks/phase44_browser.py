@@ -30,15 +30,33 @@ MODELS = {
     "deepseek-ai/DeepSeek-V2-Lite": "604d5664dddd88a0433dbae533b7fe9472482de0",
     "mistralai/Mistral-Small-4-119B-2603": "a11f36bebf709121056b1dbcc943d1c6afbe494d",
 }
+# Popular-models wave 1: their shipped modeling code is byte-identical to the reviewed file of the family named here
+# (sha256 checked in checks/test_popular.py), so the same independent router port applies.
+POPULAR = {
+    "deepseek-ai/DeepSeek-R1": "56d4cbbb4d29f4355bab4b9a39ccb717a14ad5ad",
+    "deepseek-ai/DeepSeek-V3": "e815299b0bcbac849fa540c768ef21845365c9eb",
+    "moonshotai/Kimi-K2-Instruct": "fd1984e2b7a3350dbf7305fe73a4ede25c14de50",
+}
+# Which reviewed implementation each checkpoint runs (never inferred from a name at check time).
+FAMILY = {
+    "moonshotai/Kimi-K2-Base": "kimi",
+    "moonshotai/Kimi-K2-Instruct": "kimi",
+    "deepseek-ai/DeepSeek-V3-Base": "v3",
+    "deepseek-ai/DeepSeek-V3": "v3",
+    "deepseek-ai/DeepSeek-R1": "v3",
+    "deepseek-ai/DeepSeek-V2-Lite": "v2",
+    "mistralai/Mistral-Small-4-119B-2603": "mistral",
+}
+REVISIONS = {**MODELS, **POPULAR}
 
 
 def config(mid):
-    c = rc.config(mid, MODELS[mid])
+    c = rc.config(mid, REVISIONS[mid])
     return c.get("text_config", c), c
 
 
 def headers(mid):
-    return rc.headers(mid, MODELS[mid])
+    return rc.headers(mid, REVISIONS[mid])
 
 
 # ---------------------------------------------------------------- flows from the pinned forward passes
@@ -157,13 +175,14 @@ def expect(mid):
     )
     e = dict(c=c, full=full, n=n, dense=dense, k=k, E=E, scale=scale, mult=yarn_mult(rs["factor"], rs["mscale_all_dim"]),
              cache=[2 * (kv + rope) * n, 2 * heads * (qk + v) * n, 2 * heads * (qk + qk) * n])  # fmt: skip
-    if mid.startswith("moonshotai"):
+    family = FAMILY[mid]
+    if family == "kimi":
         e.update(mla=MLA_LORA, moe=moe_flow(k, scale_label, scoring="sigmoid", bias=True, groups=None, gather=False), out=DECODE, runtimes=3,
                  router=lambda x: route_deepseek_v3([x, 1, 0.5, -1], [0, 0, 0.5, -0.4], 2, 1, 1, True, scale, 0.0))  # fmt: skip
-    elif "V3" in mid:
+    elif family == "v3":
         e.update(mla=MLA_LORA, moe=moe_flow(k, scale_label, scoring="sigmoid", bias=True, groups=c["topk_group"], gather=False), out=MTP, runtimes=3,
                  router=lambda x: route_deepseek_v3([x, 1, 0.5, -1], [0, 0, 0.5, -0.4], 2, 2, 1, True, scale, float("-inf")))  # fmt: skip
-    elif "V2-Lite" in mid:
+    elif family == "v2":
         e.update(mla=MLA_DIRECT, moe=moe_flow(k, scale_label, scoring="softmax", bias=False, groups=None, gather=True, shared="Shared experts"), out=DECODE, runtimes=3,
                  router=lambda x: route_deepseek_v2([x, 1, 0.5, -1], 2, c["norm_topk_prob"], scale))  # fmt: skip
     else:
@@ -172,7 +191,8 @@ def expect(mid):
     return e
 
 
-def main(html: Path, shots: Path):
+def main(html: Path, shots: Path, models=None):
+    models = models or list(MODELS)
     shots.mkdir(parents=True, exist_ok=True)
     problems, report = [], {}
     with sync_playwright() as pw:
@@ -199,7 +219,7 @@ def main(html: Path, shots: Path):
         def drawn():
             return {e for e, _ in edges(page)}
 
-        for mid in MODELS:
+        for mid in models:
             e, c = expect(mid), None
             c, heads_ = e["c"], headers(mid)
             slug = mid.split("/")[1].lower()
@@ -207,7 +227,7 @@ def main(html: Path, shots: Path):
             assert index >= 0, mid
             n, dense = e["n"], e["dense"]
             moe_layer = dense  # first MoE layer index (0-based)
-            prefix = "language_model." if "mistral" in mid else ""
+            prefix = "language_model." if FAMILY[mid] == "mistral" else ""
             shape = lambda name: heads_[prefix + name]["shape"]  # noqa: E731
             for width in (1440, 390):
                 page.set_viewport_size({"width": width, "height": 1100})
@@ -440,4 +460,5 @@ def main(html: Path, shots: Path):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    # Optional: --popular checks the popular-models wave instead of the Phase 4.4 checkpoints.
+    main(Path(sys.argv[1]), Path(sys.argv[2]), list(POPULAR) if "--popular" in sys.argv[3:] else None)

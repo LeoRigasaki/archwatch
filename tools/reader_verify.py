@@ -47,6 +47,23 @@ RECORDS = {
     "deepseek-ai/DeepSeek-V2-Lite": "checks/fixtures/phase44/deepseek-ai__DeepSeek-V2-Lite.json",
     "mistralai/Mistral-Small-4-119B-2603": "checks/fixtures/phase44/mistralai__Mistral-Small-4-119B-2603.json",
 }
+POPULAR_RECORDS = {
+    **{m: f"checks/fixtures/popular/{m.replace('/', '__')}.json" for m in (
+        "deepseek-ai/DeepSeek-R1", "deepseek-ai/DeepSeek-V3", "moonshotai/Kimi-K2-Instruct",
+        "meta-llama/Meta-Llama-3-8B-Instruct", "Qwen/Qwen3-30B-A3B", "Qwen/Qwen3-235B-A22B",
+        "Qwen/Qwen3-Coder-30B-A3B-Instruct", "microsoft/phi-4", "mistralai/Mistral-Small-3.1-24B-Instruct-2503")},
+}  # fmt: skip
+# Suites: the reviewed MLA/MoE candidate (29 models), and the popular-models checkpoint built on it (38 models).
+# Held or blocked checkpoints (Qwen/Qwen3-0.6B: conflicting output tying; meta-llama/Llama-3.2-3B-Instruct: gated,
+# no record) are not in any suite until their evidence is resolved.
+SUITES = {
+    "mla-moe": {"records": RECORDS, "models": 29, "start": "moonshotai/Kimi-K2-Base"},
+    "popular": {
+        "records": {**RECORDS, **POPULAR_RECORDS},
+        "models": 38,
+        "start": "meta-llama/Meta-Llama-3-8B-Instruct",
+    },
+}
 GUARD = '''"""Offline guard (written by tools/reader_verify.py): refuse every non-local connection."""
 import socket
 
@@ -188,8 +205,12 @@ def verify(args) -> int:
     # 2. Pinned fixtures
     import reader_candidate as rc
 
+    suite = SUITES[getattr(args, "suite", "mla-moe")]
+    records = suite["records"]
+    results["suite"] = getattr(args, "suite", "mla-moe")
+
     missing_sources = []
-    for mid, rev in rc.SUITE.items():
+    for mid, rev in ((m, rc.PINNED[m]) for m in records):
         for name in rc.FILES[mid]:
             try:
                 rc.read_file(mid, rev, name)
@@ -213,12 +234,12 @@ def verify(args) -> int:
     # 3. YAML specifications, repeated
     from specgen import dump, generate
 
-    order = list(RECORDS)[::-1] if getattr(args, "reverse_order", False) else list(RECORDS)
+    order = list(records)[::-1] if getattr(args, "reverse_order", False) else list(records)
     cat = out / "catalog"
     cat.mkdir(exist_ok=True)
     digests = []
     for _ in range(max(1, args.repeat)):
-        texts = {mid: dump(generate(json.loads((READER / RECORDS[mid]).read_text()))) for mid in order}
+        texts = {mid: dump(generate(json.loads((READER / records[mid]).read_text()))) for mid in order}
         digests.append({mid: hashlib.sha256(t.encode()).hexdigest() for mid, t in sorted(texts.items())})
     for mid, t in texts.items():
         (cat / (mid.replace("/", "__") + ".yaml")).write_text(t)
@@ -231,10 +252,10 @@ def verify(args) -> int:
     (out / "preview").mkdir(exist_ok=True)
     try:
         for i in range(max(1, args.repeat)):
-            builds.append(build_html([sys.executable, str(READER / "build.py"), *add, "--model", "moonshotai/Kimi-K2-Base",
+            builds.append(build_html([sys.executable, str(READER / "build.py"), *add, "--model", suite["start"],
                                       "--output", str(out / "candidate.html")], out / "candidate.html", env=env,
                                      log=out / "results" / f"build-candidate-{i}.log"))  # fmt: skip
-        for mid in RECORDS:
+        for mid in records:
             target = out / "preview" / (mid.split("/")[1] + ".html")
             previews[mid] = build_html([sys.executable, str(READER / "build.py"), *add, "--model", mid, "--output", str(target)],
                                        target, env=env, log=out / "results" / f"build-preview-{mid.split('/')[1]}.log")  # fmt: skip
@@ -250,21 +271,25 @@ def verify(args) -> int:
     graph_ids = [d["id"] for d in diagrams["models"] if "graph" in d]
     steps["validation"] = {"models": len(ids), "unique": len(set(ids)), "graph_models": graph_ids,
                            "schema": "pass", "semantic": "pass", "evidence": "pass",
-                           "status": "pass" if len(set(ids)) == len(ids) == 29 and sorted(graph_ids) == sorted(RECORDS) else "fail"}  # fmt: skip
+                           "status": "pass" if len(set(ids)) == len(ids) == suite["models"] and sorted(graph_ids) == sorted(records) else "fail"}  # fmt: skip
 
     # 6. Independent tensor oracle
+    import gqa_oracle
     from mla_moe_oracle import LAYOUTS, compare
 
     oracle = {}
-    for mid, rev in rc.SUITE.items():
+    for mid, rev in ((m, rc.PINNED[m]) for m in records):
         try:
             cfg = rc.config(mid, rev)
         except FileNotFoundError as e:
             oracle[mid] = {"status": "not run", "reason": str(e)}
             omitted.append(f"tensor oracle for {mid}")
             continue
-        layout, artifacts = LAYOUTS[mid]
-        oracle[mid] = compare(cfg, rc.headers(mid, rev), layout, artifacts)
+        if mid in gqa_oracle.LAYOUTS:
+            oracle[mid] = gqa_oracle.compare(cfg, rc.headers(mid, rev), gqa_oracle.LAYOUTS[mid])
+        else:
+            layout, artifacts = LAYOUTS[mid]
+            oracle[mid] = compare(cfg, rc.headers(mid, rev), layout, artifacts)
     (out / "results" / "oracle.json").write_text(json.dumps(oracle, indent=1, sort_keys=True) + "\n")
     steps["oracle"] = {mid: o.get("matches", o.get("status")) for mid, o in oracle.items()}
 
@@ -294,9 +319,17 @@ def verify(args) -> int:
         b["phase44"] = run([sys.executable, "phase44_browser.py", str(out / "candidate.html"), str(out / "screenshots")], env=env,
                            cwd=READER / "checks", log=out / "results" / "browser-phase44.log")[0]  # fmt: skip
         b["candidate"] = run([sys.executable, str(READER / "checks/candidate_browser.py"), str(out / "candidate.html"),
-                              str(out / "screenshots/glm"), "29"], env=env, log=out / "results" / "browser-candidate.log")[0]  # fmt: skip
-        b["phase441"] = run([sys.executable, str(READER / "checks/phase441_browser.py"), str(out)], env=env,
-                            log=out / "results" / "browser-phase441.log")[0]  # fmt: skip
+                              str(out / "screenshots/glm"), str(suite["models"])], env=env, log=out / "results" / "browser-candidate.log")[0]  # fmt: skip
+        b["parts"] = run([sys.executable, str(READER / "checks/parts_browser.py"), str(out / "candidate.html")], env=env,
+                         log=out / "results" / "browser-parts.log")[0]  # fmt: skip
+        if results["suite"] == "mla-moe":
+            b["phase441"] = run([sys.executable, str(READER / "checks/phase441_browser.py"), str(out)], env=env,
+                                log=out / "results" / "browser-phase441.log")[0]  # fmt: skip
+        else:  # the popular checkpoint: its own oracles; Phase 4.4.1's responsive suite is the reviewed 29-model one
+            b["phase44_popular"] = run([sys.executable, "phase44_browser.py", str(out / "candidate.html"), str(out / "screenshots/popular"), "--popular"],
+                                       env=env, cwd=READER / "checks", log=out / "results" / "browser-phase44-popular.log")[0]  # fmt: skip
+            b["gqa"] = run([sys.executable, "gqa_browser.py", str(out / "candidate.html"), str(out / "screenshots/gqa")], env=env,
+                           cwd=READER / "checks", log=out / "results" / "browser-gqa.log")[0]  # fmt: skip
         steps["browser"] = {k: "pass" if v == 0 else f"fail (exit {v})" for k, v in b.items()}
 
     # 10. Fact sheets
@@ -304,7 +337,7 @@ def verify(args) -> int:
 
     verification = {mid: {"schema": "pass", "semantic": "pass", "evidence": "pass",
                           "oracle": "exact match" if oracle[mid].get("matches") else oracle[mid].get("status", "mismatch"),
-                          "browser": "see results/browser-*.log" if not args.skip_browser else "not run"} for mid in RECORDS}  # fmt: skip
+                          "browser": "see results/browser-*.log" if not args.skip_browser else "not run"} for mid in records}  # fmt: skip
     steps["factsheets"] = factsheets.write(specs, out / "factsheets", oracle, verification)
     steps["factsheet_sha256"] = {p.name: sha(p) for p in sorted((out / "factsheets").glob("*.json"))}
 
@@ -561,4 +594,264 @@ def fresh_env(args) -> int:
             r.get("environment"),
         )
     print("fresh-env:", report["verdict"].upper(), "→", base / "fresh-env.json")
+    return 0 if ok else 1
+
+
+# ---------------------------------------------------------------- Gemma 4 qualification (review only)
+
+QUALIFY_MODEL = "google/gemma-4-31B-it"  # the held representative of the first qualified group
+HELD_MESSAGE = "qualification preview of a held model type"
+
+
+def qualify(args) -> int:
+    """Review-only qualification of every Gemma checkpoint in reader_candidate.QUALIFICATION from pinned inputs: never
+    a publishable build. Passes only if every step passes, the qualification tests run with zero skips, every hold is
+    unchanged, a normal build refuses every qualification specification and a normal specification refuses every held
+    model type. Builds one combined review-only candidate (the popular checkpoint plus the qualification models) and one
+    preview per qualification model."""
+    out: Path = args.output.resolve()
+    if getattr(args, "fresh", False):
+        return qualify_fresh(args)
+    (out / "results").mkdir(parents=True, exist_ok=True)
+    results = {
+        "started": time.strftime("%Y-%m-%d %H:%M:%S %Z"),
+        "offline": args.offline,
+        "checkout": str(ROOT),
+        "steps": {},
+    }
+    steps = results["steps"]
+    env = child_env(install_guard(out) if args.offline else None)
+    sys.path[:0] = [str(READER), str(READER / "checks"), str(ROOT / "src"), str(ROOT / "tools")]
+    import qualification_inputs as qi
+    import reader_candidate as rc
+    from gemma_family_oracle import compare
+
+    from specgen import dump, generate
+
+    models = list(rc.QUALIFICATION)
+    # 1. Pinned records and fixtures (checksums).
+    problems = qi.check_all()
+    steps["pins"] = {"problems": problems, "records": qi.manifest(), "status": "fail" if problems else "pass"}
+    if problems:
+        return qualify_finish(out, results)
+    # 2. Independent tensor oracle on every pinned header inventory.
+    oracle = {mid: compare(*qi.raw(mid)) for mid in models}
+    steps["oracle"] = {"models": {m: {"matches": o["matches"], "cache": o["cache"], "split": o["split"]} for m, o in oracle.items()},
+                       "status": "pass" if all(o["matches"] for o in oracle.values()) else "fail"}  # fmt: skip
+    # 3. Specifications from the pinned records, twice each; the popular checkpoint's specifications once.
+    (out / "catalog").mkdir(exist_ok=True)
+    specs, spec_steps = {}, {}
+    for mid in models:
+        texts = [dump(generate(qi.record(mid), qualification=True)) for _ in range(2)]
+        specs[mid] = out / "catalog" / (mid.replace("/", "__") + ".yaml")
+        specs[mid].write_text(texts[0])
+        spec_steps[mid] = {
+            "sha256": sha(specs[mid]),
+            "repeatable": texts[0] == texts[1],
+            "qualification_marked": "qualification: true" in texts[0],
+        }
+    steps["spec"] = {
+        "models": spec_steps,
+        "status": "pass" if all(v["repeatable"] and v["qualification_marked"] for v in spec_steps.values()) else "fail",
+    }
+    popular = SUITES["popular"]
+    base_specs = []
+    for mid, path in popular["records"].items():
+        f = out / "catalog-popular" / (mid.replace("/", "__") + ".yaml")
+        f.parent.mkdir(exist_ok=True)
+        f.write_text(dump(generate(json.loads((READER / path).read_text()))))
+        base_specs.append(f)
+    add = [x for f in [*base_specs, *specs.values()] for x in ("--add", str(f))]
+    # 4. Combined review-only candidate (twice) and one preview per qualification model.
+    candidate = out / "qualification-candidate.html"
+    try:
+        digests = [build_html([sys.executable, str(READER / "build.py"), *add, "--qualification", "--model", models[0], "--output", str(candidate)],
+                              candidate, env=env, log=out / "results" / f"build-candidate-{i}.log") for i in range(2)]  # fmt: skip
+        previews = {}
+        (out / "preview").mkdir(exist_ok=True)
+        for mid in models:
+            target = out / "preview" / (mid.split("/")[1] + ".html")
+            previews[mid] = build_html([sys.executable, str(READER / "build.py"), *add, "--qualification", "--model", mid, "--output", str(target)],
+                                       target, env=env, log=out / "results" / f"build-preview-{mid.split('/')[1]}.log")  # fmt: skip
+    except BuildFailure as e:
+        steps["preview"] = {"status": "fail", "reason": str(e)}
+        return qualify_finish(out, results)
+    from catalog import load_catalog
+
+    data, _ = load_catalog(extra=[str(f) for f in [*base_specs, *specs.values()]], qualification=True)
+    ids = [m["id"] for m in data["models"]]
+    expected = popular["models"] + len(models)
+    steps["preview"] = {"sha256": digests[0], "repeatable": len(set(digests)) == 1, "previews": previews, "models": len(ids),
+                        "unique": len(set(ids)), "expected": expected,
+                        "status": "pass" if len(set(digests)) == 1 and len(ids) == len(set(ids)) == expected else "fail"}  # fmt: skip
+    # 5. Qualification tests: zero skips required (a skip means an input was missing).
+    junit = out / "results" / "pytest-qualification.xml"
+    code, secs, text = run([sys.executable, "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider", f"--junitxml={junit}",
+                            "checks/test_local_global.py", "checks/test_gemma_family.py", "checks/test_graph.py"],
+                           env=env, cwd=READER, log=out / "results" / "pytest-qualification.txt")  # fmt: skip
+    import xml.etree.ElementTree as ET
+
+    suite = ET.parse(junit).getroot()
+    suite = suite if suite.tag == "testsuite" else suite.find("testsuite")
+    counts = {k: int(suite.get(k, 0)) for k in ("tests", "failures", "errors", "skipped")}
+    steps["qualification_tests"] = {"exit": code, "seconds": secs, **counts, "summary": text.strip().splitlines()[-1] if text.strip() else "",
+                                    "status": "pass" if code == 0 and counts["skipped"] == 0 and counts["tests"] > 0 else "fail"}  # fmt: skip
+    # 5b. Evidence matrix by checkpoint (from pinned inputs).
+    import gemma_matrix
+
+    rows = gemma_matrix.main(out)
+    steps["matrix"] = {"checkpoints": len(rows), "sha256": sha(out / "gemma-evidence-matrix.json"),
+                       "status": "pass" if all(r["oracle"]["text_tensors_exact"] for r in rows.values()) else "fail"}  # fmt: skip
+    # 6. Browser: the new connections on every qualification model; the combined candidate (count, every part,
+    #    picker icons) with the existing runners.
+    if args.skip_browser:
+        steps["browser"] = {"status": "not run (--skip-browser)"}
+    else:
+        b = {
+            "gemma": run(
+                [sys.executable, "gemma_browser.py", str(candidate), str(out / "screenshots/gemma"), *models],
+                env=env,
+                cwd=READER / "checks",
+                log=out / "results" / "browser-gemma.log",
+                timeout=7200,
+            )[0],  # fmt: skip
+            "candidate": run(
+                [
+                    sys.executable,
+                    "candidate_browser.py",
+                    str(candidate),
+                    str(out / "screenshots/candidate"),
+                    str(expected),
+                ],
+                env=env,
+                cwd=READER / "checks",
+                log=out / "results" / "browser-candidate.log",
+                timeout=7200,
+            )[0],  # fmt: skip
+            "parts": run(
+                [sys.executable, "parts_browser.py", str(candidate), *models],
+                env=env,
+                cwd=READER / "checks",
+                log=out / "results" / "browser-parts.log",
+                timeout=7200,
+            )[0],  # fmt: skip
+        }
+        steps["browser"] = {**{k: "pass" if v == 0 else f"fail (exit {v})" for k, v in b.items()},
+                            "status": "pass" if not any(b.values()) else "fail"}  # fmt: skip
+    # 7. Every hold stands: a normal build refuses every qualification specification; a normal specification refuses
+    #    every held model type.
+    import yaml
+
+    holds = yaml.safe_load((ROOT / "config" / "publication.yaml").read_text())["holds"]["model_types"]
+    refused, normal_spec = {}, {}
+    for mid in models:
+        normal = out / "results" / "normal-build.html"
+        normal.unlink(missing_ok=True)
+        proc = subprocess.run([sys.executable, str(READER / "build.py"), "--add", str(specs[mid]), "--model", mid, "--output", str(normal)],
+                              env=env, cwd=ROOT, capture_output=True, text=True)  # fmt: skip
+        refused[mid] = proc.returncode != 0 and HELD_MESSAGE in proc.stderr and not normal.exists()
+        model_type = qi.record(mid)["published"]["model_type"]
+        try:
+            generate(qi.record(mid))
+            normal_spec[mid] = {"model_type": model_type, "held": model_type in holds, "refused": False}
+        except Exception as e:  # noqa: BLE001  (the publication gate raises its own error type)
+            normal_spec[mid] = {
+                "model_type": model_type,
+                "held": model_type in holds,
+                "refused": "not qualified" in str(e),
+            }
+    steps["hold"] = {"gemma4_held": "gemma4" in holds, "normal_build_refused": refused, "normal_spec": normal_spec}
+    ok = all(refused.values()) and "gemma4" in holds and all(v["refused"] for v in normal_spec.values() if v["held"])
+    steps["hold"]["status"] = "pass" if ok else "fail"
+    # 8. The approved Reader is byte-identical.
+    approved = out / "results" / "approved-rebuild.html"
+    digest = build_html(
+        [sys.executable, str(READER / "build.py"), "--output", str(approved)],
+        approved,
+        env=env,
+        log=out / "results" / "build-approved.log",
+    )
+    steps["approved"] = {
+        "sha256": digest,
+        "identical": digest == APPROVED_SHA,
+        "status": "pass" if digest == APPROVED_SHA else "fail",
+    }
+    return qualify_finish(out, results)
+
+
+def qualify_finish(out: Path, results: dict) -> int:
+    bad = [k for k, v in results["steps"].items() if v.get("status") not in ("pass", "not run (--skip-browser)")]
+    results["failures"], results["verdict"] = bad, "fail" if bad else "pass"
+    (out / "results" / "qualify.json").write_text(
+        json.dumps(results, indent=1, ensure_ascii=False, sort_keys=True, default=str) + "\n"
+    )
+    print(
+        json.dumps(
+            {
+                k: {
+                    x: y
+                    for x, y in v.items()
+                    if x in ("status", "sha256", "skipped", "tests", "problems", "repeatable")
+                }
+                for k, v in results["steps"].items()
+            },
+            indent=1,
+        )
+    )
+    print("qualify:", results["verdict"].upper(), "→", out / "results" / "qualify.json")
+    return 1 if bad else 0
+
+
+def qualify_fresh(args) -> int:
+    """The same qualification in a clean copy of the source tree (tracked and non-ignored files only: no build/,
+    cache/ or .venv); checksum-pinned sources fetched first (the one online step), then the offline run."""
+    base = args.output.resolve()
+    if not base.is_relative_to(ROOT / "build"):
+        raise SystemExit("qualify --fresh output must be inside the repository's ignored build/ directory")
+    d = base / "clean-checkout" / "archwatch"
+    if d.exists():
+        shutil.rmtree(d)
+    files = source_files()
+    for f in files:
+        (d / f).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / f, d / f)
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "VIRTUAL_ENV", "PYTHONSTARTUP", "PYTHONHOME")}
+    env.update(PYTHONPATH=str(d / "src"), PYTHONHASHSEED="0")
+    report = {"files_copied": len(files), "directory": str(d.relative_to(ROOT)),
+              "present_in_copy_before_run": [x for x in ("build", "cache", ".venv") if (d / x).exists()]}  # fmt: skip
+    report["fetch_exit"] = run(
+        [sys.executable, str(d / "tools/reader_candidate.py"), "fetch-sources"],
+        env=env,
+        cwd=d,
+        log=base / "clean-fetch.log",
+    )[0]
+    cmd = [
+        sys.executable,
+        str(d / "tools/reader_candidate.py"),
+        "qualify",
+        "--offline",
+        "--output",
+        str(d / "build/qualify"),
+    ]
+    if args.skip_browser:
+        cmd.append("--skip-browser")
+    report["qualify_exit"], report["seconds"], _ = run(
+        cmd, env=env, cwd=d, log=base / "clean-qualify.log", timeout=7200
+    )
+    res_path = d / "build/qualify/results/qualify.json"
+    res = json.loads(res_path.read_text()) if res_path.exists() else {}
+    report.update(verdict=res.get("verdict"), steps=res.get("steps"))
+    ok = (
+        report["qualify_exit"] == 0
+        and report["fetch_exit"] == 0
+        and res.get("verdict") == "pass"
+        and not report["present_in_copy_before_run"]
+    )
+    report["verdict"] = "pass" if ok else "fail"
+    base.mkdir(parents=True, exist_ok=True)
+    (base / "clean-checkout.json").write_text(
+        json.dumps(report, indent=1, ensure_ascii=False, sort_keys=True, default=str) + "\n"
+    )
+    print(json.dumps({k: v for k, v in report.items() if k != "steps"}, indent=1, default=str))
+    print("qualify --fresh:", report["verdict"].upper(), "→", base / "clean-checkout.json")
     return 0 if ok else 1

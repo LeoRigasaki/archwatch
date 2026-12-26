@@ -18,6 +18,11 @@ examples:
   rope: [rot]
   attention: [width, nope, rope]
   attention_yarn: [width, mult, factor]
+  gqa_attention: [width, heads, kv_heads]
+  split: []
+  gelu_tanh: []
+  softcap: [cap]
+  gemma_attention: [width, heads, kv_heads, window, scalar]
   position_scale: [beta, original]
   router.groups: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
   patch_embed: [patch, channels, width]
@@ -36,6 +41,7 @@ examples:
   router.topk: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
   router.normalize: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
   router.scale: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
+  router.expert_scale: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
   experts.run: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
   experts.weighted_sum: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
   experts.shared: [k, experts, norm, scale, scoring, uses_bias, n_group, topk_group]
@@ -58,6 +64,50 @@ markers: [experts, dense]
 
 # Decoder layer templates. Only the pre-norm residual block is supported: norm → mixer → add, norm → ffn → add.
 layers:
+  sandwich_residual:
+    sandwich: true
+    note: "norm → attention → norm → add, norm → FFN → norm → add, then the layer output × layer_scalar."
+    slots: [norm, attention, norm, add, norm, ffn, norm, add, scale]
+    params: {hidden: hidden_size}
+    tensors:
+      input_layernorm.weight: [hidden]
+      post_attention_layernorm.weight: [hidden]
+      pre_feedforward_layernorm.weight: [hidden]
+      post_feedforward_layernorm.weight: [hidden]
+      layer_scalar: [1]
+    # Stored with the weights but registered as buffers, not learned parameters (Gemma4TextDecoderLayer: an
+    # nn.Buffer of ones, modeling_gemma4.py L1334, multiplied into the layer output at L1408).
+    buffers: [layer_scalar]
+  # Sandwich layer with a third residual branch for the per-layer input (no pre-norm, a post-norm), then the
+  # layer scalar (Gemma4TextDecoderLayer.forward L1365–1408).
+  sandwich_residual_ple:
+    sandwich: true
+    note: "norm → attention → norm → add, norm → FFN → norm → add, per-layer input → norm → add, then × layer_scalar."
+    slots: [norm, attention, norm, add, norm, ffn, norm, add, per_layer, norm, add, scale]
+    branches:
+      - {slot: attention, pre_norm: true, post_norm: true}
+      - {slot: ffn, pre_norm: true, post_norm: true}
+      - {slot: per_layer, pre_norm: false, post_norm: true}
+    params: {hidden: hidden_size}
+    tensors:
+      input_layernorm.weight: [hidden]
+      post_attention_layernorm.weight: [hidden]
+      pre_feedforward_layernorm.weight: [hidden]
+      post_feedforward_layernorm.weight: [hidden]
+      post_per_layer_input_norm.weight: [hidden]
+      layer_scalar: [1]
+    buffers: [layer_scalar]
+  # Sandwich layer without a layer scalar (Gemma3DecoderLayer).
+  sandwich_residual_plain:
+    sandwich: true
+    note: "norm → attention → norm → add, norm → FFN → norm → add."
+    slots: [norm, attention, norm, add, norm, ffn, norm, add]
+    params: {hidden: hidden_size}
+    tensors:
+      input_layernorm.weight: [hidden]
+      post_attention_layernorm.weight: [hidden]
+      pre_feedforward_layernorm.weight: [hidden]
+      post_feedforward_layernorm.weight: [hidden]
   pre_norm_residual:
     slots: [norm, attention, add, norm, ffn, add]
     params: {hidden: hidden_size}
@@ -355,6 +405,72 @@ mechanisms:
       silu:
         note: down(SiLU(gate(x)) × up(x)).
         requires: [[eq, activation, silu]]
+      gelu_tanh:
+        note: down(GELU_tanh(gate(x)) × up(x)) (GeGLU, gelu_pytorch_tanh).
+        requires: [[eq, activation, gelu_pytorch_tanh]]
+        label: GeGLU FFN
+        nodes:
+          patch:
+            act: {op: gelu_tanh, label: GELU (tanh), text: "GELU with the tanh approximation on the gate values: 0.5 · x · (1 + tanh(√(2/π) · (x + 0.044715 x³))).", tags: [], example: {id: gelu_tanh}}
+      gelu_tanh_double_wide:
+        note: "GeGLU at twice ffn_intermediate: use_double_wide_mlp doubles the MLP of the layers that reuse another layer's keys and values (modeling_gemma4.py L1050–1055)."
+        requires: [[eq, activation, gelu_pytorch_tanh], [eq, double, true]]
+        params: {base: ffn_intermediate, double: double_wide_mlp}
+        derived: {width: [mul, 2, base]}
+        label: GeGLU FFN · 2× wide
+        nodes:
+          patch:
+            act: {op: gelu_tanh, label: GELU (tanh), text: "GELU with the tanh approximation on the gate values: 0.5 · x · (1 + tanh(√(2/π) · (x + 0.044715 x³))).", tags: [], example: {id: gelu_tanh}}
+      fused_gate_up:
+        note: One gate_up_proj whose output is split into the gate (first half) and the features (second half).
+        requires: [[eq, activation, silu]]
+        derived: {gate_up: [mul, 2, width]}
+        drop_tensors: [mlp.gate_proj.weight, mlp.up_proj.weight]
+        tensors:
+          mlp.gate_up_proj.weight: [gate_up, hidden]
+        nodes:
+          remove: [gate, up]
+          add:
+            - id: gate_up
+              op: projection
+              tensor: mlp.gate_up_proj.weight
+              shape: [seq, gate_up]
+              label: Gate-up proj
+              sub: "{hidden} → 2 × {width}"
+              text: One fused projection produces the {width} gate values followed by the {width} feature values.
+              icon: ff
+              at: [1, 0]
+              from: [{input: true}]
+              example: {id: projection, args: {in: hidden, out: gate_up}}
+              evidence: reference
+            - id: gate
+              op: split
+              shape: [seq, width]
+              attrs: {part: 0, of: 2}
+              label: Gate half
+              sub: "first {width}"
+              text: The first {width} outputs are the gate.
+              icon: ff
+              at: [0, 1]
+              from: [{node: gate_up}]
+              example: {id: split}
+              evidence: reference
+            - id: up
+              op: split
+              shape: [seq, width]
+              attrs: {part: 1, of: 2}
+              label: Feature half
+              sub: "last {width}"
+              text: The last {width} outputs are the features.
+              icon: ff
+              at: [1, 1]
+              from: [{node: gate_up}]
+              example: {id: split}
+              evidence: reference
+          patch:
+            act: {at: [0, 2]}
+            mul: {at: [0, 3]}
+            down: {at: [0, 4]}
     tensors:
       mlp.gate_proj.weight: [width, hidden]
       mlp.up_proj.weight: [width, hidden]
@@ -879,6 +995,28 @@ mechanisms:
     params: {hidden: hidden_size, vocab: vocab_size, layers: num_layers}
     variants:
       standard: {note: "One token per forward pass; no stored multi-token-prediction layer."}
+    features:
+      logit_softcap:
+        note: "Final logits are soft-capped: cap · tanh(logits / cap)."
+        params: {cap: final_logit_softcapping}
+        requires: [[gt, cap, 0]]
+        nodes:
+          add:
+            - id: softcap
+              op: softcap
+              shape: [seq, vocab]
+              attrs: {cap: cap}
+              label: Soft cap
+              sub: "{cap} · tanh(x / {cap})"
+              text: "The logits are divided by {cap}, passed through tanh and multiplied by {cap}, so no score exceeds ±{cap}."
+              icon: out
+              at: [0, 1]
+              from: [{node: logits}]
+              example: {id: softcap, args: {cap: cap}}
+              evidence: config
+          patch:
+            next: {at: [0, 2], from: [{node: softcap}]}
+            append: {at: [0, 3]}
     evidence: [config]
     lanes: [Normal decoding]
     input: "from the output head"
@@ -917,6 +1055,63 @@ mechanisms:
         loop: next pass
         example: {id: decode.append}
         evidence: config
+
+  text_only_input:
+    title: Text input of a multimodal checkpoint whose other encoders are not drawn
+    kind: input
+    label: Text tokens · text decoder only
+    params: {vocab: vocab_size}
+    variants:
+      standard:
+        note: "Text only: the checkpoint's vision encoder is stored but not drawn."
+        params: {v_layers: vision_encoder_layers}
+        requires: [[gt, v_layers, 0]]
+        nodes:
+          patch:
+            text: {text: "The tokenizer splits the input text into pieces. This diagram draws the text decoder only: the checkpoint also stores a {v_layers}-layer vision encoder and its image insertion, which are not drawn."}
+      encoder_free:
+        note: "Text only: image patches enter through an embedder (no vision encoder), which is not drawn."
+        params: {patch: vision_patch_size}
+        requires: [[gt, patch, 0]]
+        nodes:
+          patch:
+            text: {text: "The tokenizer splits the input text into pieces. This diagram draws the text decoder only: the checkpoint also embeds {patch}-pixel image patches directly (no vision encoder), which is not drawn."}
+    tensors: {}
+    evidence: [config, headers]
+    lanes: [Text decoder only]
+    input: "input text"
+    nodes:
+      - id: text
+        op: tokenize
+        shape: [seq]
+        label: Text
+        sub: text decoder only
+        text: "The tokenizer splits the input text into pieces. This diagram draws the text decoder only."
+        icon: embed
+        at: [0, 0]
+        from: [{input: true}]
+        evidence: config
+      - id: ids
+        op: token_ids
+        shape: [seq]
+        label: Token IDs
+        sub: "of {vocab}"
+        text: "Each piece has an integer index into a {vocab}-entry vocabulary."
+        icon: out
+        at: [0, 1]
+        from: [{node: text}]
+        evidence: config
+      - id: lookup
+        op: lookup
+        shape: [seq]
+        label: Lookup
+        sub: embedding table
+        text: "Each index selects a row in the embedding table; the Embedding step shows its scaling."
+        icon: norm
+        at: [0, 2]
+        from: [{node: ids}]
+        output: token IDs
+        evidence: headers
 
   pixtral_vision:
     title: Pixtral vision encoder with a patch-merging projector
@@ -1310,9 +1505,33 @@ mechanisms:
   token_embedding:
     title: Token embedding
     kind: embedding
-    params: {hidden: hidden_size, vocab: vocab_size, tied: tied_embeddings}
+    params: {hidden: hidden_size, vocab: vocab_size, tied: tied_embeddings, layers: num_layers}
     variants:
       untied: {note: Separate input and output matrices., requires: [[eq, tied, false]]}
+      tied_scaled:
+        note: The input table doubles as the output matrix; looked-up vectors are multiplied by √hidden.
+        requires: [[eq, tied, true]]
+        nodes:
+          patch:
+            lookup: {text: "Read one of {vocab} rows of {hidden} values from the shared embedding table, then multiply by √{hidden} (scaled word embedding)."}
+      tied_scaled_ple:
+        note: "Scaled tied embedding plus per-layer inputs: a per-layer table lookup × √ple and a normalized projection of the embedding × hidden^-0.5, summed × 2^-0.5, one ple-wide slice per layer."
+        requires: [[eq, tied, true]]
+        params: {ple: per_layer_input_size, ple_vocab: per_layer_vocab_size}
+        derived: {ple_all: [mul, layers, ple]}
+        tensors:
+          embed_tokens.weight: [vocab, hidden]
+          embed_tokens_per_layer.weight: [ple_vocab, ple_all]
+          per_layer_model_projection.weight: [ple_all, hidden]
+          per_layer_projection_norm.weight: [ple]
+        nodes:
+          patch:
+            lookup: {text: "Read one of {vocab} rows of {hidden} values from the shared embedding table, then multiply by √{hidden} (scaled word embedding)."}
+            vector: {label: Vectors, text: "The scaled embedding enters layer 1; each layer also receives its own {ple}-value per-layer input."}
+          add:
+            - {id: ple_lookup, label: Per-layer lookup, text: "Read one of {ple_vocab} rows of {ple_all} values ({layers} layers × {ple}) from embed_tokens_per_layer, times √{ple}.", icon: embed}
+            - {id: ple_proj, label: Per-layer projection, text: "per_layer_model_projection maps the scaled embedding ({hidden}) to {ple_all} values, times {hidden|raw}^-0.5, then per_layer_projection_norm normalizes each {ple}-value slice.", icon: embed}
+            - {id: ple_sum, label: Per-layer inputs, text: "The lookup and the normalized projection are added and multiplied by 2^-0.5; layer i receives slice i ({ple} values).", icon: norm}
     tensors: {}
     evidence: [config, headers]
     nodes:
@@ -1326,9 +1545,799 @@ mechanisms:
     params: {hidden: hidden_size, vocab: vocab_size, layers: num_layers, tied: tied_embeddings}
     variants:
       untied: {note: A separate output matrix., requires: [[eq, tied, false]]}
+      tied:
+        note: The output projection reuses the input embedding table.
+        requires: [[eq, tied, true]]
+        nodes:
+          patch:
+            proj: {text: "The {vocab} × {hidden} embedding table, transposed, scores the vocabulary (tied input and output weights)."}
     tensors: {}
     evidence: [config, headers]
     nodes:
       - {id: norm, label: Final norm, text: "RMSNorm over {hidden} values after layer {layers|raw}.", icon: norm}
       - {id: proj, label: Output projection, text: "A separate {vocab} × {hidden} output matrix scores the vocabulary. Input and output weights are untied.", icon: embed}
       - {id: logits, label: Logits, text: One raw score per vocabulary entry., icon: out}
+
+  gqa:
+    title: Grouped-query attention
+    kind: attention
+    label: GQA
+    layer_type: full_attention
+    params:
+      hidden: hidden_size
+      heads: num_attention_heads
+      kv_heads: num_kv_heads
+      head_dim: head_dim
+      theta: rope.rope_theta
+    derived:
+      q_out: [mul, heads, head_dim]
+      kv_out: [mul, kv_heads, head_dim]
+      group: [div, heads, kv_heads]
+      kv_cache: [mul, 2, kv_out]
+    checks:
+      - [eq, [mul, group, kv_heads], heads]
+      - [gt, heads, kv_heads]
+    variants:
+      standard:
+        note: Separate q_proj, k_proj and v_proj on the normalized hidden state.
+      fused_qkv:
+        note: One qkv_proj whose output is sliced into the query, key and value heads (in that order).
+        drop_tensors: [self_attn.q_proj.weight, self_attn.k_proj.weight, self_attn.v_proj.weight]
+        derived: {qkv_out: [add, q_out, [mul, 2, kv_out]]}
+        tensors:
+          self_attn.qkv_proj.weight: [qkv_out, hidden]
+        nodes:
+          remove: [q, k, v]
+          add:
+            - id: qkv
+              op: projection
+              tensor: self_attn.qkv_proj.weight
+              shape: [seq, qkv_out]
+              label: QKV proj
+              sub: "{hidden} → {qkv_out}"
+              text: One fused projection produces the {heads} query heads, then the {kv_heads} key heads, then the {kv_heads} value heads, {head_dim} values each.
+              tags: [gqa]
+              icon: full_attention
+              at: [1, 0]
+              from: [{input: true}]
+              example: {id: projection, args: {in: hidden, out: qkv_out}}
+              evidence: reference
+            - id: q
+              op: split
+              shape: [seq, heads, head_dim]
+              attrs: {part: 0, of: 3}
+              label: Queries
+              sub: "{heads} × {head_dim}"
+              text: The first {q_out} outputs, reshaped into {heads} query heads.
+              tags: [gqa]
+              icon: full_attention
+              at: [0, 1]
+              from: [{node: qkv, label: "{q_out}"}]
+              example: {id: split}
+              evidence: reference
+            - id: k
+              op: split
+              shape: [seq, kv_heads, head_dim]
+              attrs: {part: 1, of: 3}
+              label: Keys
+              sub: "{kv_heads} × {head_dim}"
+              text: The next {kv_out} outputs, reshaped into {kv_heads} key heads.
+              tags: [gqa]
+              icon: full_attention
+              at: [1, 1]
+              from: [{node: qkv}]
+              example: {id: split}
+              evidence: reference
+            - id: v
+              op: split
+              shape: [seq, kv_heads, head_dim]
+              attrs: {part: 2, of: 3}
+              label: Values
+              sub: "{kv_heads} × {head_dim}"
+              text: The last {kv_out} outputs, reshaped into {kv_heads} value heads.
+              tags: [gqa]
+              icon: full_attention
+              at: [2, 1]
+              from: [{node: qkv, label: "{kv_out}"}]
+              example: {id: split}
+              evidence: reference
+      qk_norm:
+        note: Separate q_proj, k_proj and v_proj, with a per-head RMSNorm on the queries and keys (q_norm, k_norm) before RoPE.
+        tensors:
+          self_attn.q_norm.weight: [head_dim]
+          self_attn.k_norm.weight: [head_dim]
+        nodes:
+          add:
+            - id: q_norm
+              op: rmsnorm
+              tensor: self_attn.q_norm.weight
+              shape: [seq, heads, head_dim]
+              label: Query norm
+              sub: "{head_dim} · per head"
+              text: RMSNorm over each query head's {head_dim} values (q_norm), before RoPE.
+              tags: [qk-norm, rmsnorm]
+              icon: norm
+              at: [0, 1]
+              from: [{node: q}]
+              example: {id: rmsnorm}
+              evidence: reference
+            - id: k_norm
+              op: rmsnorm
+              tensor: self_attn.k_norm.weight
+              shape: [seq, kv_heads, head_dim]
+              label: Key norm
+              sub: "{head_dim} · per head"
+              text: RMSNorm over each key head's {head_dim} values (k_norm), before RoPE.
+              tags: [qk-norm, rmsnorm]
+              icon: norm
+              at: [1, 1]
+              from: [{node: k}]
+              example: {id: rmsnorm}
+              evidence: reference
+          patch:
+            q_rope: {from: [{node: q_norm}]}
+            k_rope: {from: [{node: k_norm}]}
+    tensors:
+      self_attn.q_proj.weight: [q_out, hidden]
+      self_attn.k_proj.weight: [kv_out, hidden]
+      self_attn.v_proj.weight: [kv_out, hidden]
+      self_attn.o_proj.weight: [hidden, q_out]
+    caches:
+      kv:
+        name: Keys and values
+        per_layer: kv_cache
+        text: The rotated keys and the values of the {kv_heads} key-value heads, {head_dim} values each.
+    evidence: [config, headers, reference]
+    lanes: [Query, Key, Value]
+    input: normalized h
+    nodes:
+      - id: q
+        op: projection
+        tensor: self_attn.q_proj.weight
+        shape: [seq, heads, head_dim]
+        label: Queries
+        sub: "{hidden} → {heads} × {head_dim}"
+        text: q_proj maps the normalized hidden state to {heads} query heads of {head_dim} values.
+        tags: [gqa]
+        icon: full_attention
+        at: [0, 0]
+        from: [{input: true}]
+        example: {id: projection, args: {in: hidden, out: q_out}}
+        evidence: reference
+      - id: k
+        op: projection
+        tensor: self_attn.k_proj.weight
+        shape: [seq, kv_heads, head_dim]
+        label: Keys
+        sub: "{hidden} → {kv_heads} × {head_dim}"
+        text: k_proj produces only {kv_heads} key heads; each serves a group of {group} query heads.
+        tags: [gqa]
+        icon: full_attention
+        at: [1, 0]
+        from: [{input: true}]
+        example: {id: projection, args: {in: hidden, out: kv_out}}
+        evidence: reference
+      - id: v
+        op: projection
+        tensor: self_attn.v_proj.weight
+        shape: [seq, kv_heads, head_dim]
+        label: Values
+        sub: "{hidden} → {kv_heads} × {head_dim}"
+        text: v_proj produces {kv_heads} value heads, shared like the keys.
+        tags: [gqa]
+        icon: full_attention
+        at: [2, 0]
+        from: [{input: true}]
+        example: {id: projection, args: {in: hidden, out: kv_out}}
+        evidence: reference
+      - id: q_rope
+        op: rope
+        shape: [seq, heads, head_dim]
+        attrs: {rotated: head_dim}
+        label: Query RoPE
+        sub: "θ {theta} · {head_dim} rotated"
+        text: Rotary position encoding on every query head (base θ = {theta}).
+        tags: [rope]
+        icon: embed
+        at: [0, 2]
+        from: [{node: q}]
+        example: {id: rope, args: {rot: head_dim}}
+        evidence: reference
+      - id: k_rope
+        op: rope
+        shape: [seq, kv_heads, head_dim]
+        attrs: {rotated: head_dim}
+        label: Key RoPE
+        sub: "θ {theta} · {head_dim} rotated"
+        text: The same rotation on every key head.
+        tags: [rope]
+        icon: embed
+        at: [1, 2]
+        from: [{node: k}]
+        example: {id: rope, args: {rot: head_dim}}
+        evidence: reference
+      - id: cache
+        op: cache
+        shape: [seq, kv_cache]
+        attrs: {representation: kv}
+        label: KV cache
+        sub: "{kv_cache} per token"
+        text: The cache stores the rotated keys and the values of the {kv_heads} key-value heads ({kv_cache} values per token per layer), before they are shared across query groups.
+        tags: [kv-cache]
+        icon: out
+        at: [1, 3]
+        requires: 2
+        from: [{node: k_rope}, {node: v, label: values}]
+        example: {id: cache_compare}
+        evidence: reference
+      - id: attend
+        op: attention
+        shape: [seq, heads, head_dim]
+        attrs: {qk: head_dim, mask: causal, heads: heads, kv_heads: kv_heads}
+        label: Causal attention
+        sub: "{heads} heads · {kv_heads} KV heads · 1/√{head_dim}"
+        text: Each group of {group} query heads attends over one shared key and value head (repeat_kv); scores are scaled by 1/√{head_dim}, and only current and earlier tokens participate.
+        tags: [gqa]
+        icon: full_attention
+        at: [0, 4]
+        requires: 2
+        from: [{node: q_rope, label: Q}, {node: cache, label: "K, V"}]
+        example: {id: gqa_attention, args: {width: head_dim, heads: heads, kv_heads: kv_heads}}
+        evidence: reference
+      - id: o
+        op: projection
+        tensor: self_attn.o_proj.weight
+        shape: [seq, hidden]
+        label: Project back
+        sub: "{q_out} → {hidden}"
+        text: o_proj merges the {heads} head outputs back to the residual width.
+        icon: out
+        at: [0, 5]
+        from: [{node: attend}]
+        output: "{hidden}"
+        example: {id: projection, args: {in: q_out, out: hidden}}
+        evidence: reference
+
+  moe_topk:
+    title: Mixture of experts with softmax top-k routing (no shared expert)
+    kind: ffn
+    label: MoE
+    overview: MoE
+    marker: experts
+    placement: after_dense
+    params:
+      hidden: hidden_size
+      experts: moe_num_experts
+      k: moe_active_experts
+      width: moe_expert_intermediate
+      shared: moe_shared_experts
+      dense: dense_layers
+      scoring: moe_scoring
+      norm: moe_routing.norm_topk_prob
+    derived:
+      routed_params: [mul, experts, [mul, 3, [mul, width, hidden]]]
+      scale: 1
+      uses_bias: 0
+      n_group: 1
+      topk_group: 1
+    checks:
+      - [eq, shared, 0]
+      - [eq, scoring, softmax]
+      - [gt, k, 0]
+      - [gt, experts, k]
+    variants:
+      renormalized:
+        note: Softmax over all experts, top-k, the chosen probabilities divided by their sum (norm_topk_prob true).
+        requires: [[eq, norm, true]]
+      raw:
+        note: Softmax over all experts, top-k, the chosen probabilities used as they are (norm_topk_prob false).
+        requires: [[eq, norm, false]]
+        nodes:
+          patch:
+            normalize: {op: gather, label: Gather, sub: "no renormalization", tags: [moe, unnormalized-gates], text: "Take the chosen experts' softmax probabilities as their weights, without renormalization."}
+    tensors:
+      mlp.gate.weight: [experts, hidden]
+    extra_params: routed_params   # routed experts are counted from the verified width (not in block_shapes)
+    evidence: [config, headers, reference]
+    lanes: [Router, Experts]
+    input: normalized h
+    nodes:
+      - id: router
+        op: projection
+        tensor: mlp.gate.weight
+        shape: [seq, experts]
+        label: Router
+        sub: "{experts} logits"
+        text: gate.weight ({experts} × {hidden}) gives one logit per expert.
+        tags: [moe]
+        icon: moe
+        at: [0, 0]
+        from: [{input: true}]
+        example: {id: router.logits, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+      - id: softmax
+        op: score_softmax
+        shape: [seq, experts]
+        label: Softmax
+        sub: "{experts} probabilities"
+        text: A softmax over all {experts} logits; the probabilities compete and sum to one.
+        tags: [moe]
+        icon: moe
+        at: [0, 1]
+        from: [{node: router}]
+        example: {id: router.sigmoid, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+      - id: topk
+        op: topk
+        shape: [seq, k]
+        label: "Top-{k|raw}"
+        sub: "{k} of {experts}"
+        text: Keep the {k} experts with the highest probabilities; every expert competes in one group.
+        tags: [moe]
+        icon: moe
+        at: [0, 2]
+        from: [{node: softmax}]
+        example: {id: router.topk, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+      - id: normalize
+        op: gather_normalize
+        shape: [seq, k]
+        label: Normalize
+        sub: "{k} weights · sum 1"
+        text: Gather the chosen experts' probabilities and divide by their sum (norm_topk_prob).
+        tags: [moe]
+        icon: moe
+        at: [0, 3]
+        requires: 2
+        from: [{node: topk, label: indices}, {node: softmax, route: {track: 0.55}, label: probabilities}]
+        example: {id: router.normalize, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+      - id: routed
+        op: routed_experts
+        shape: [seq, hidden]
+        attrs: {count: experts, active: k, width: width}
+        label: Experts
+        sub: "{k} of {experts} · SwiGLU {width}"
+        text: Each chosen expert is a SwiGLU block of width {width} on the normalized hidden state; the others are skipped for this token.
+        tags: [moe, silu]
+        icon: moe
+        at: [1, 3]
+        requires: 2
+        from: [{input: true}, {node: normalize, route: down, label: chosen}]
+        example: {id: experts.run, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+      - id: wsum
+        op: weighted_sum
+        shape: [seq, hidden]
+        label: Weighted sum
+        sub: "{hidden} values"
+        text: Add the chosen experts' outputs, each times its routing weight. There is no shared expert and no routing scale.
+        tags: [moe]
+        icon: add
+        at: [1, 4]
+        requires: 2
+        from: [{node: routed}, {node: normalize, label: weights}]
+        output: "{hidden}"
+        example: {id: experts.weighted_sum, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}
+        evidence: reference
+
+  parallel_moe:
+    title: Dense MLP and routed experts in parallel, each post-normalized, then summed
+    kind: ffn
+    label: MLP ‖ MoE
+    overview: MLP ‖ MoE
+    marker: experts
+    params:
+      hidden: hidden_size
+      width: dense_ffn_intermediate
+      experts: moe_num_experts
+      k: moe_active_experts
+      ew: moe_expert_intermediate
+      parallel: moe_parallel_block
+      activation: activation
+    derived:
+      gate_up: [mul, 2, ew]
+      router_scale: [inv_sqrt, hidden, 0]
+      scale: 1
+      norm: 1
+      uses_bias: 0
+      n_group: 1
+      topk_group: 1
+      scoring: 0
+    checks:
+      - [eq, parallel, true]
+      - [eq, activation, gelu_pytorch_tanh]
+      - [gt, experts, k]
+      - [gt, k, 0]
+    variants:
+      renormalized:
+        note: "The dense GeGLU MLP reads the pre-FFN-normalized state; the router and the experts read the residual from before that norm. Router: weightless RMSNorm × scale × hidden^-0.5 → logits → softmax → top-k → renormalize → × per-expert scale."
+    tensors:
+      mlp.gate_proj.weight: [width, hidden]
+      mlp.up_proj.weight: [width, hidden]
+      mlp.down_proj.weight: [hidden, width]
+      post_feedforward_layernorm_1.weight: [hidden]
+      router.scale: [hidden]
+      router.proj.weight: [experts, hidden]
+      router.per_expert_scale: [experts]
+      pre_feedforward_layernorm_2.weight: [hidden]
+      experts.gate_up_proj: [experts, gate_up, hidden]
+      experts.down_proj: [experts, hidden, ew]
+      post_feedforward_layernorm_2.weight: [hidden]
+    evidence: [config, headers, reference]
+    lanes: [Dense MLP (pre-FFN normalized h), Gate features, Router (residual h from before the pre-FFN norm), Experts (residual h from before the pre-FFN norm)]
+    input: pre-FFN normalized h
+    inputs:
+      residual: {source: pre_norm_residual, label: "pre-norm h", lane: 2}
+    nodes:
+      - {id: gate, op: projection, tensor: mlp.gate_proj.weight, shape: [seq, width], label: Gate proj, sub: "{hidden} → {width}", text: "gate_proj of the dense MLP on the pre-FFN-normalized state.", icon: ff, at: [0, 0], from: [{input: true}], example: {id: projection, args: {in: hidden, out: width}}, evidence: reference}
+      - {id: act, op: gelu_tanh, shape: [seq, width], label: GELU (tanh), sub: "{width} values", text: "GELU with the tanh approximation on the gate values.", icon: ff, at: [0, 1], from: [{node: gate}], example: {id: gelu_tanh}, evidence: reference}
+      - {id: up, op: projection, tensor: mlp.up_proj.weight, shape: [seq, width], label: Up proj, sub: "{hidden} → {width}", text: "up_proj on the same normalized state, in parallel with the gate.", icon: ff, at: [1, 1], from: [{input: true}], example: {id: projection, args: {in: hidden, out: width}}, evidence: reference}
+      - {id: mul, op: multiply, shape: [seq, width], label: Multiply, sub: "{width} values", text: "The activated gate times the up projection, value by value.", icon: ff, at: [0, 2], requires: 2, from: [{node: act}, {node: up}], example: {id: multiply}, evidence: reference}
+      - {id: down, op: projection, tensor: mlp.down_proj.weight, shape: [seq, hidden], label: Down proj, sub: "{width} → {hidden}", text: "down_proj back to the residual width.", icon: ff, at: [0, 3], from: [{node: mul}], example: {id: projection, args: {in: width, out: hidden}}, evidence: reference}
+      - {id: dnorm, op: rmsnorm, tensor: post_feedforward_layernorm_1.weight, shape: [seq, hidden], label: MLP post-norm, sub: "{hidden} · norm 1", text: "post_feedforward_layernorm_1 normalizes the dense MLP output before the sum.", tags: [rmsnorm], icon: norm, at: [0, 4], from: [{node: down}], example: {id: rmsnorm}, evidence: reference}
+      - {id: rnorm, op: rmsnorm, tensor: router.scale, shape: [seq, hidden], attrs: {learned_scale: true, then_scale: router_scale}, label: Router norm, sub: "× scale × {hidden|raw}^-0.5", text: "The router normalizes the residual (RMSNorm without its own weight), multiplies by its learned scale vector (router.scale) and by hidden_size^-0.5.", tags: [moe, rmsnorm], icon: norm, at: [2, 0], from: [{input: residual}], example: {id: rmsnorm}, evidence: reference}
+      - {id: router, op: projection, tensor: router.proj.weight, shape: [seq, experts], label: Router, sub: "{experts} logits", text: "router.proj ({experts} × {hidden}) gives one logit per expert.", tags: [moe], icon: moe, at: [2, 1], from: [{node: rnorm}], example: {id: router.logits, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}, evidence: reference}
+      - {id: softmax, op: score_softmax, shape: [seq, experts], label: Softmax, sub: "{experts} probabilities", text: "A softmax over all {experts} logits (computed in float32).", tags: [moe], icon: moe, at: [2, 2], from: [{node: router}], example: {id: router.sigmoid, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}, evidence: reference}
+      - {id: topk, op: topk, shape: [seq, k], label: "Top-{k|raw}", sub: "{k} of {experts}", text: "Keep the {k} experts with the highest probabilities.", tags: [moe], icon: moe, at: [2, 3], from: [{node: softmax}], example: {id: router.topk, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}, evidence: reference}
+      - {id: normalize, op: gather_normalize, shape: [seq, k], label: Normalize, sub: "{k} weights · sum 1", text: "Divide the chosen probabilities by their sum.", tags: [moe], icon: moe, at: [2, 4], requires: 2, from: [{node: topk, label: indices}, {node: softmax, route: {track: 2.55}, label: probabilities}], example: {id: router.normalize, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}, evidence: reference}
+      - {id: escale, op: expert_scale, tensor: router.per_expert_scale, shape: [seq, k], label: Expert scale, sub: "× per_expert_scale", text: "Multiply each chosen weight by that expert's learned scale (router.per_expert_scale, {experts} values).", tags: [moe], icon: moe, at: [2, 5], from: [{node: normalize}], example: {id: router.expert_scale, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}, evidence: reference}
+      - {id: enorm, op: rmsnorm, tensor: pre_feedforward_layernorm_2.weight, shape: [seq, hidden], label: Expert pre-norm, sub: "{hidden} · norm 2", text: "pre_feedforward_layernorm_2 normalizes the residual for the experts.", tags: [rmsnorm], icon: norm, at: [3, 0], from: [{input: residual}], example: {id: rmsnorm}, evidence: reference}
+      - {id: routed, op: routed_experts, tensor: experts.gate_up_proj, shape: [seq, hidden], attrs: {count: experts, active: k, width: ew, fused_gate_up: true}, label: Experts, sub: "{k} of {experts} · GeGLU {ew}", text: "Each chosen expert splits one fused gate_up_proj ({gate_up} × {hidden}) into gate and features, applies GELU (tanh) to the gate, multiplies, and maps back with its down_proj ({hidden} × {ew}).", tags: [moe], icon: moe, at: [3, 5], requires: 2, from: [{node: enorm}, {node: escale, route: down, label: chosen}], example: {id: experts.run, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}, evidence: reference}
+      - {id: wsum, op: weighted_sum, shape: [seq, hidden], label: Weighted sum, sub: "{hidden} values", text: "Add the chosen experts' outputs, each times its scaled weight.", tags: [moe], icon: add, at: [3, 6], requires: 2, from: [{node: routed}, {node: escale, label: weights}], example: {id: experts.weighted_sum, args: {k: k, experts: experts, norm: norm, scale: scale, scoring: scoring, uses_bias: uses_bias, n_group: n_group, topk_group: topk_group}}, evidence: reference}
+      - {id: enorm2, op: rmsnorm, tensor: post_feedforward_layernorm_2.weight, shape: [seq, hidden], label: Experts post-norm, sub: "{hidden} · norm 2", text: "post_feedforward_layernorm_2 normalizes the experts' output before the sum.", tags: [rmsnorm], icon: norm, at: [3, 7], from: [{node: wsum}], example: {id: rmsnorm}, evidence: reference}
+      - {id: combine, op: add, shape: [seq, hidden], label: Sum, sub: "MLP + experts", text: "The two normalized branches are added; the layer then applies post_feedforward_layernorm and the residual add.", icon: add, at: [0, 8], requires: 2, from: [{node: dnorm}, {node: enorm2}], output: "{hidden}", example: {id: residual_add}, evidence: reference}
+
+  per_layer_input:
+    title: Per-layer input branch (gated by the per-layer embedding)
+    kind: per_layer
+    label: Per-layer input
+    params:
+      hidden: hidden_size
+      ple: per_layer_input_size
+      activation: activation
+    checks:
+      - [gt, ple, 0]
+      - [eq, activation, gelu_pytorch_tanh]
+    variants:
+      gated:
+        note: "gate(h) → GELU (tanh) → × this layer's per-layer input → projection back to the hidden width; the template then normalizes and adds it to the residual."
+    tensors:
+      per_layer_input_gate.weight: [ple, hidden]
+      per_layer_projection.weight: [hidden, ple]
+    evidence: [config, headers, reference]
+    lanes: [Residual stream, "Per-layer input of this layer ({ple} values)"]
+    input: residual h
+    inputs:
+      per_layer: {source: per_layer_input, label: "layer input", lane: 1}
+    nodes:
+      - {id: gate, op: projection, tensor: per_layer_input_gate.weight, shape: [seq, ple], label: Input gate, sub: "{hidden} → {ple}", text: "per_layer_input_gate maps the residual stream to {ple} values.", icon: ff, at: [0, 0], from: [{input: true}], example: {id: projection, args: {in: hidden, out: ple}}, evidence: reference}
+      - {id: act, op: gelu_tanh, shape: [seq, ple], label: GELU (tanh), sub: "{ple} values", text: "GELU with the tanh approximation on the gate.", icon: ff, at: [0, 1], from: [{node: gate}], example: {id: gelu_tanh}, evidence: reference}
+      - {id: mul, op: multiply, shape: [seq, ple], label: Multiply, sub: "× per-layer input", text: "The activated gate times this layer's {ple}-value per-layer input, value by value.", icon: ff, at: [0, 2], requires: 2, from: [{node: act}, {input: per_layer}], example: {id: multiply}, evidence: reference}
+      - {id: proj, op: projection, tensor: per_layer_projection.weight, shape: [seq, hidden], label: Projection, sub: "{ple} → {hidden}", text: "per_layer_projection maps back to the hidden width.", icon: ff, at: [0, 3], from: [{node: mul}], output: "{hidden}", example: {id: projection, args: {in: ple, out: hidden}}, evidence: reference}
+
+  gemma4_attention:
+    title: Gemma 4 attention (sliding or global)
+    kind: attention
+    label: Sliding attention
+    layer_type: sliding_attention
+    params:
+      hidden: hidden_size
+      heads: num_attention_heads
+      window: sliding_window
+      head_dim: head_dim
+      kv_heads: num_kv_heads
+      theta: rope.sliding_attention.rope_theta
+    derived:
+      q_out: [mul, heads, head_dim]
+      kv_out: [mul, kv_heads, head_dim]
+      group: [div, heads, kv_heads]
+      kv_cache: [mul, 2, kv_out]
+      cached_window: [sub, window, 1]
+      rotated: head_dim
+    checks:
+      - [eq, [mul, group, kv_heads], heads]
+    variants:
+      sliding:
+        note: Local layers attend over the last {window} positions; keys and values from their own projections.
+      global_k_eq_v:
+        note: Global layers attend over every position with a wider head; the values are the key projection.
+        layer_type: full_attention
+        params:
+          head_dim: global_head_dim
+          kv_heads: num_global_kv_heads
+          theta: rope.full_attention.rope_theta
+          partial: rope.full_attention.partial_rotary_factor
+          k_eq_v: attention_k_eq_v
+        label: Global attention
+        derived:
+          rotated: [rotated_width, partial, head_dim]
+        requires: [[eq, k_eq_v, true]]
+        drop_tensors: [self_attn.v_proj.weight]
+        caches:
+          kv:
+            name: Keys and values
+            per_layer: kv_cache
+            text: "Rotated keys and normalized values of the {kv_heads} key-value heads, {head_dim} values each, for every position."
+        nodes:
+          remove: [v]
+          patch:
+            v_norm: {from: [{node: k, label: "keys as values"}], text: "attention_k_eq_v: the values are the key projection (before k_norm and RoPE), normalized by v_norm without a learned scale."}
+            q_rope: {sub: "proportional · θ {theta} · {rotated} of {head_dim} rotated", text: "Proportional RoPE: {rotated} of the {head_dim} values rotate (partial factor {partial}), with frequencies computed over the full {head_dim}; the rest keep zero frequency."}
+            k_rope: {sub: "proportional · θ {theta} · {rotated} of {head_dim} rotated", text: "The same proportional rotation on every key head."}
+            attend: {label: Causal attention, attrs: {qk: head_dim, mask: causal, heads: heads, kv_heads: kv_heads, scale: 1}, sub: "{heads} heads · {kv_heads} KV heads · scale 1 · full context", text: "Each group of {group} query heads attends over one key-value head across the whole context. The scores are not divided by √{head_dim}: q_norm and k_norm already bound them (scaling 1.0).", example: {id: gemma_attention, args: {width: head_dim, heads: heads, kv_heads: kv_heads, window: 0, scalar: 0}}}
+      global:
+        note: Global layers attend over every position with a wider head; keys and values come from their own projections (attention_k_eq_v off), with num_key_value_heads heads.
+        layer_type: full_attention
+        params:
+          head_dim: global_head_dim
+          theta: rope.full_attention.rope_theta
+          partial: rope.full_attention.partial_rotary_factor
+          k_eq_v: attention_k_eq_v
+        label: Global attention
+        derived:
+          rotated: [rotated_width, partial, head_dim]
+        requires: [[eq, k_eq_v, false]]
+        caches:
+          kv:
+            name: Keys and values
+            per_layer: kv_cache
+            text: "Rotated keys and normalized values of the {kv_heads} key-value heads, {head_dim} values each, for every position."
+        nodes:
+          patch:
+            q_rope: {sub: "proportional · θ {theta} · {rotated} of {head_dim} rotated", text: "Proportional RoPE: {rotated} of the {head_dim} values rotate (partial factor {partial}), with frequencies computed over the full {head_dim}; the rest keep zero frequency."}
+            k_rope: {sub: "proportional · θ {theta} · {rotated} of {head_dim} rotated", text: "The same proportional rotation on every key head."}
+            attend: {label: Causal attention, attrs: {qk: head_dim, mask: causal, heads: heads, kv_heads: kv_heads, scale: 1}, sub: "{heads} heads · {kv_heads} KV heads · scale 1 · full context", text: "Each group of {group} query heads attends over one key-value head across the whole context. The scores are not divided by √{head_dim}: q_norm and k_norm already bound them (scaling 1.0).", example: {id: gemma_attention, args: {width: head_dim, heads: heads, kv_heads: kv_heads, window: 0, scalar: 0}}}
+      scaled_sliding:
+        note: Local layers over the last {window} positions with scores × query_pre_attn_scalar^-0.5 and no value norm (Gemma 3).
+        params: {scalar: query_pre_attn_scalar}
+        derived: {scale: [inv_sqrt, scalar, 0]}
+        caches:
+          kv:
+            name: Keys and values
+            per_layer: kv_cache
+            window: cached_window
+            text: "Rotated keys and values of the {kv_heads} key-value heads, {head_dim} values each, for the last {cached_window} positions only."
+        nodes:
+          remove: [v_norm]
+          patch:
+            cache: {from: [{node: k_rope}, {node: v, label: values}], text: "The cache stores the rotated keys and the values of the {kv_heads} key-value heads ({kv_cache} values per token per layer)."}
+            attend: {attrs: {qk: head_dim, mask: sliding, window: window, heads: heads, kv_heads: kv_heads, scale: scale}, sub: "{heads} heads · {kv_heads} KV heads · ×1/√{scalar|raw} · last {window}", text: "Each group of {group} query heads attends over one key-value head, only across the last {window} positions. Scores are multiplied by query_pre_attn_scalar^-0.5 = 1/√{scalar|raw}.", example: {id: gemma_attention, args: {width: head_dim, heads: heads, kv_heads: kv_heads, window: window, scalar: scalar}}}
+      scaled_global:
+        note: Global layers over every position with scores × query_pre_attn_scalar^-0.5 and no value norm (Gemma 3).
+        layer_type: full_attention
+        label: Global attention
+        params: {scalar: query_pre_attn_scalar, theta: rope.full_attention.rope_theta}
+        derived: {scale: [inv_sqrt, scalar, 0]}
+        caches:
+          kv:
+            name: Keys and values
+            per_layer: kv_cache
+            text: "Rotated keys and values of the {kv_heads} key-value heads, {head_dim} values each, for every position."
+        nodes:
+          remove: [v_norm]
+          patch:
+            cache: {from: [{node: k_rope}, {node: v, label: values}], text: "The cache stores the rotated keys and the values of the {kv_heads} key-value heads ({kv_cache} values per token per layer)."}
+            attend: {label: Causal attention, attrs: {qk: head_dim, mask: causal, heads: heads, kv_heads: kv_heads, scale: scale}, sub: "{heads} heads · {kv_heads} KV heads · ×1/√{scalar|raw} · full context", text: "Each group of {group} query heads attends over one key-value head across the whole context. Scores are multiplied by query_pre_attn_scalar^-0.5 = 1/√{scalar|raw}.", example: {id: gemma_attention, args: {width: head_dim, heads: heads, kv_heads: kv_heads, window: 0, scalar: scalar}}}
+      scaled_global_linear:
+        note: Global layers as scaled_global, with linear RoPE position scaling on the global layers only (Gemma 3 27B).
+        layer_type: full_attention
+        label: Global attention
+        params: {scalar: query_pre_attn_scalar, theta: rope.full_attention.rope_theta, factor: rope.full_attention.scaling.factor, scaling: rope.full_attention.scaling.rope_type}
+        derived: {scale: [inv_sqrt, scalar, 0]}
+        requires: [[eq, scaling, linear]]
+        caches:
+          kv:
+            name: Keys and values
+            per_layer: kv_cache
+            text: "Rotated keys and values of the {kv_heads} key-value heads, {head_dim} values each, for every position."
+        nodes:
+          remove: [v_norm]
+          patch:
+            q_rope: {attrs: {rotated: rotated, linear_factor: factor}, sub: "θ {theta} · positions ÷ {factor}", text: "Rotary position encoding with linear scaling: positions are divided by {factor} before the rotation (base θ = {theta}); only global layers scale."}
+            k_rope: {attrs: {rotated: rotated, linear_factor: factor}, sub: "θ {theta} · positions ÷ {factor}", text: "The same linearly scaled rotation on every key head."}
+            cache: {from: [{node: k_rope}, {node: v, label: values}], text: "The cache stores the rotated keys and the values of the {kv_heads} key-value heads ({kv_cache} values per token per layer)."}
+            attend: {label: Causal attention, attrs: {qk: head_dim, mask: causal, heads: heads, kv_heads: kv_heads, scale: scale}, sub: "{heads} heads · {kv_heads} KV heads · ×1/√{scalar|raw} · full context", text: "Each group of {group} query heads attends over one key-value head across the whole context. Scores are multiplied by query_pre_attn_scalar^-0.5 = 1/√{scalar|raw}.", example: {id: gemma_attention, args: {width: head_dim, heads: heads, kv_heads: kv_heads, window: 0, scalar: scalar}}}
+    features:
+      kv_reuse:
+        variants: [sliding, global]
+        note: The layer computes only its queries; it reads the keys and values an earlier layer of its own type produced and owns no cache.
+        kv_reuse: last_earlier_of_same_type
+        drop_tensors: [self_attn.k_proj.weight, self_attn.v_proj.weight, self_attn.k_norm.weight]
+        discarded:
+          self_attn.k_proj.weight: [kv_out, hidden]
+          self_attn.v_proj.weight: [kv_out, hidden]
+          self_attn.k_norm.weight: [head_dim]
+        drop_caches: [kv]
+        lanes: [Query, Keys and values (shared)]
+        inputs:
+          kv: {source: kv_producer, label: "K, V of layer {kv_source|raw}", lane: 1}
+        nodes:
+          remove: [k, k_norm, k_rope, v, v_norm, cache]
+          add:
+            - id: shared
+              op: kv_reuse
+              shape: [seq, kv_cache]
+              attrs: {source_layer: kv_source, representation: kv, kv_heads: kv_heads, head_dim: head_dim}
+              label: Shared K, V
+              sub: "from layer {kv_source|raw}"
+              text: "This layer computes only queries. It reads the rotated keys and normalized values that layer {kv_source|raw} produced ({kv_heads} heads of {head_dim}) and adds nothing to the cache. The checkpoint still stores k_proj, v_proj and k_norm for this layer; the implementation discards them on load."
+              tags: [kv-cache]
+              icon: out
+              at: [1, 3]
+              from: [{input: kv, label: "layer {kv_source|raw}"}]
+              example: {id: cache_compare}
+              evidence: reference
+          patch:
+            attend: {from: [{node: q_rope, label: Q}, {node: shared, label: "K, V"}]}
+      kv_store:
+        variants: [sliding, global]
+        note: The last layer of its type before the shared range also hands its keys and values to the layers that reuse them.
+        kv_store: last_earlier_of_same_type
+        nodes:
+          patch:
+            cache: {sub: "{kv_cache} per token · read by {kv_readers} later"}
+          append:
+            cache: {text: "Layer {kv_store_layer|raw} also hands these keys and values to {kv_readers} later layers of its type (layers {kv_first_reader|raw} to {kv_last_reader|raw}), which reuse them instead of computing their own."}
+    tensors:
+      self_attn.q_proj.weight: [q_out, hidden]
+      self_attn.k_proj.weight: [kv_out, hidden]
+      self_attn.v_proj.weight: [kv_out, hidden]
+      self_attn.o_proj.weight: [hidden, q_out]
+      self_attn.q_norm.weight: [head_dim]
+      self_attn.k_norm.weight: [head_dim]
+    caches:
+      kv:
+        name: Keys and values
+        per_layer: kv_cache
+        window: cached_window
+        text: "Rotated keys and normalized values of the {kv_heads} key-value heads, {head_dim} values each, for the last {cached_window} positions only."
+    evidence: [config, headers, reference]
+    lanes: [Query, Key, Value]
+    input: normalized h
+    nodes:
+      - id: q
+        op: projection
+        tensor: self_attn.q_proj.weight
+        shape: [seq, heads, head_dim]
+        label: Queries
+        sub: "{hidden} → {heads} × {head_dim}"
+        text: q_proj maps the normalized hidden state to {heads} query heads of {head_dim} values.
+        tags: [gqa]
+        icon: full_attention
+        at: [0, 0]
+        from: [{input: true}]
+        example: {id: projection, args: {in: hidden, out: q_out}}
+        evidence: reference
+      - id: q_norm
+        op: rmsnorm
+        tensor: self_attn.q_norm.weight
+        shape: [seq, heads, head_dim]
+        label: Query norm
+        sub: "{head_dim} · per head"
+        text: RMSNorm over each query head's {head_dim} values (q_norm), before RoPE.
+        tags: [qk-norm, rmsnorm]
+        icon: norm
+        at: [0, 1]
+        from: [{node: q}]
+        example: {id: rmsnorm}
+        evidence: reference
+      - id: q_rope
+        op: rope
+        shape: [seq, heads, head_dim]
+        attrs: {rotated: rotated}
+        label: Query RoPE
+        sub: "θ {theta} · {rotated} rotated"
+        text: Rotary position encoding on every query head (base θ = {theta}).
+        tags: [rope]
+        icon: embed
+        at: [0, 2]
+        from: [{node: q_norm}]
+        example: {id: rope, args: {rot: rotated}}
+        evidence: reference
+      - id: k
+        op: projection
+        tensor: self_attn.k_proj.weight
+        shape: [seq, kv_heads, head_dim]
+        label: Keys
+        sub: "{hidden} → {kv_heads} × {head_dim}"
+        text: k_proj produces {kv_heads} key heads; each serves a group of {group} query heads.
+        tags: [gqa]
+        icon: full_attention
+        at: [1, 0]
+        from: [{input: true}]
+        example: {id: projection, args: {in: hidden, out: kv_out}}
+        evidence: reference
+      - id: k_norm
+        op: rmsnorm
+        tensor: self_attn.k_norm.weight
+        shape: [seq, kv_heads, head_dim]
+        label: Key norm
+        sub: "{head_dim} · per head"
+        text: RMSNorm over each key head's {head_dim} values (k_norm), before RoPE.
+        tags: [qk-norm, rmsnorm]
+        icon: norm
+        at: [1, 1]
+        from: [{node: k}]
+        example: {id: rmsnorm}
+        evidence: reference
+      - id: k_rope
+        op: rope
+        shape: [seq, kv_heads, head_dim]
+        attrs: {rotated: rotated}
+        label: Key RoPE
+        sub: "θ {theta} · {rotated} rotated"
+        text: The same rotation on every key head.
+        tags: [rope]
+        icon: embed
+        at: [1, 2]
+        from: [{node: k_norm}]
+        example: {id: rope, args: {rot: rotated}}
+        evidence: reference
+      - id: v
+        op: projection
+        tensor: self_attn.v_proj.weight
+        shape: [seq, kv_heads, head_dim]
+        label: Values
+        sub: "{hidden} → {kv_heads} × {head_dim}"
+        text: v_proj produces {kv_heads} value heads, shared like the keys.
+        tags: [gqa]
+        icon: full_attention
+        at: [2, 0]
+        from: [{input: true}]
+        example: {id: projection, args: {in: hidden, out: kv_out}}
+        evidence: reference
+      - id: v_norm
+        op: rmsnorm
+        shape: [seq, kv_heads, head_dim]
+        attrs: {learned_scale: false}
+        label: Value norm
+        sub: "{head_dim} · no learned scale"
+        text: v_norm rescales each value head to unit RMS; it has no learned weight (with_scale=False), so it stores no tensor.
+        tags: [rmsnorm]
+        icon: norm
+        at: [2, 1]
+        from: [{node: v}]
+        example: {id: rmsnorm}
+        evidence: reference
+      - id: cache
+        op: cache
+        shape: [seq, kv_cache]
+        attrs: {representation: kv}
+        label: KV cache
+        sub: "{kv_cache} per token"
+        text: The cache stores the rotated keys and the normalized values of the {kv_heads} key-value heads ({kv_cache} values per token per layer).
+        tags: [kv-cache]
+        icon: out
+        at: [1, 3]
+        requires: 2
+        from: [{node: k_rope}, {node: v_norm, label: values}]
+        example: {id: cache_compare}
+        evidence: reference
+      - id: attend
+        op: attention
+        shape: [seq, heads, head_dim]
+        attrs: {qk: head_dim, mask: sliding, window: window, heads: heads, kv_heads: kv_heads, scale: 1}
+        label: Sliding attention
+        sub: "{heads} heads · {kv_heads} KV heads · scale 1 · last {window}"
+        text: Each group of {group} query heads attends over one key-value head, only across the last {window} positions. The scores are not divided by √{head_dim}; q_norm and k_norm already bound them (scaling 1.0).
+        tags: [gqa, sliding-window]
+        icon: full_attention
+        at: [0, 4]
+        requires: 2
+        from: [{node: q_rope, label: Q}, {node: cache, label: "K, V"}]
+        example: {id: gemma_attention, args: {width: head_dim, heads: heads, kv_heads: kv_heads, window: window, scalar: 0}}
+        evidence: reference
+      - id: o
+        op: projection
+        tensor: self_attn.o_proj.weight
+        shape: [seq, hidden]
+        label: Project back
+        sub: "{q_out} → {hidden}"
+        text: o_proj merges the {heads} head outputs back to the residual width.
+        icon: out
+        at: [0, 5]
+        from: [{node: attend}]
+        output: "{hidden}"
+        example: {id: projection, args: {in: q_out, out: hidden}}
+        evidence: reference

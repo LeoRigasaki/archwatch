@@ -19,7 +19,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent / "evidence"
 ROLES = ("reference", "vision")
 CHECKPOINT_KEYS = {"version", "checkpoint", "replaces_approved", "card", "headers", "cache_used_by", "uncertainties",
-                   "context", "holds"}  # fmt: skip
+                   "context", "card_rows", "holds"}  # fmt: skip
 
 
 class EvidenceError(ValueError):
@@ -67,7 +67,11 @@ def applies(rule, mid, revision, p):
         return rule["checkpoint"] == f"{mid}@{revision}"
     types = rule.get("model_type")
     types = types if isinstance(types, list) else [types]
-    return p.get("model_type") in types and all(f in p for f in rule.get("requires_fields", []))
+    return (
+        p.get("model_type") in types
+        and all(f in p for f in rule.get("requires_fields", []))
+        and not any(f in p for f in rule.get("forbids_fields", []))
+    )
 
 
 def select(mid, revision, p, root=ROOT):

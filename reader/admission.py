@@ -1,5 +1,6 @@
 """Conservative adapter from verified ArchWatch records to offline Reader entries."""
 
+import functools
 import re
 from math import prod
 
@@ -11,6 +12,27 @@ IGNORED_CONFIG = set(
     "attention_bias attention_dropout bos_token_id eos_token_id initializer_range max_window_layers "
     "rms_norm_eps transformers_version use_cache use_sliding_window".split()
 )
+
+
+@functools.cache
+def publisher_names():
+    """Hub organisation → the display publisher the approved catalog uses for it (one name per organisation), so a
+    generated model gets the same byline and publisher icon as the approved models of its organisation."""
+    import yaml  # noqa: PLC0415
+
+    from catalog import CATALOG  # noqa: PLC0415
+
+    names = {}
+    for e in yaml.safe_load(open(CATALOG, encoding="utf-8"))["models"]:
+        org, pub = e["id"].split("/")[0], (e.get("reader") or {}).get("publisher")
+        if pub:
+            require(names.setdefault(org, pub) == pub, f"Organisation {org} has two publisher names")
+    return names
+
+
+def publisher_name(mid):
+    org = mid.split("/")[0]
+    return publisher_names().get(org, org)
 
 
 def require(ok, reason):
@@ -61,17 +83,28 @@ def check_qwen(values):
     )
 
 
-def compile_record(record, diagram):
+def compile_record(record, diagram, qualification=False):
+    """`qualification=True` (review previews only) lets a model type under a publication hold through admission so
+    a proposed drawing rule can be checked; it is never used for a candidate or the approved Reader."""
     mid, sha = record["id"], record["source_commit"]
     require(re.fullmatch(r"[\w-][\w.-]*/[\w-][\w.-]*", mid, re.ASCII), "Invalid repository ID")
     require(re.fullmatch("[a-f0-9]{40}", sha), "Pin a full source revision")
-    require(record["review_queue"] == [], "Resolve the verifier review queue")
-    p = render_values(record)
+    pub = record["published"]
+    if record["review_queue"] and pub.get("model_type") in RESOLVING_TYPES and "mla_kv_lora_rank" not in pub:
+        record = resolve_record(record)  # a copy; the stored record is unchanged
+    p = render_values(record, qualification=qualification)
     # The pipeline records which configuration file the checkpoint ships; links must name that file.
     p["config_file"] = record.get("config_file", "config.json")
     require(p["config_file"] in ("config.json", "params.json"), "Unrecognized configuration file")
     family = FAMILIES.get(p.get("model_type"))
     require(family is not None, "Needs a reviewed model-family adapter")
+    if family is compile_mistral3 and "mla_kv_lora_rank" not in p:
+        family = compile_gqa
+    # Only the GQA adapter resolves review items, and only from independent evidence (resolve_review); every other
+    # family needs an empty verifier review queue.
+    require(
+        record["review_queue"] == [] or family in (compile_gqa, compile_gemma4), "Resolve the verifier review queue"
+    )
     return family(record, p, diagram)
 
 
@@ -311,7 +344,7 @@ def compile_glm4_moe_lite(record, p, diagram):
     )
     p = dict(p, params_stored=counted["total"], moe_scoring=implementation_fact(record, p, "moe_scoring"))
     url = f"https://huggingface.co/{mid}"
-    publisher, title = mid.split("/")
+    publisher, title = publisher_name(mid), mid.split("/")[1]
     cfg = f"{url}/blob/{sha}/{p['config_file']}"
     n, k = p["num_layers"], p["dense_layers"]
     model = dict(
@@ -745,7 +778,7 @@ def compile_mla_moe(record, p, diagram):
     if mtp:
         p["params_stored"] = counted["total"]
     url = f"https://huggingface.co/{mid}"
-    publisher, title = mid.split("/")
+    publisher, title = publisher_name(mid), mid.split("/")[1]
     n, k = p["num_layers"], p["dense_layers"]
     cache = mla_cache_bytes(p)
     q = f"a {p['mla_q_lora_rank']:,}-wide query latent" if p.get("mla_q_lora_rank") else "a direct query projection"
@@ -795,8 +828,382 @@ def compile_mla_moe(record, p, diagram):
     return model, dict(id=mid, sha=sha, p=p, dense=k, extra=False, tags=tags, reference=ref)
 
 
+# ---------------------------------------------------------------- grouped-query attention (dense or top-k MoE)
+#
+# One adapter for decoder-only checkpoints whose every layer is full attention with grouped query heads, a SwiGLU
+# feed-forward block or a softmax top-k MoE without shared experts, an optional Pixtral vision tower and untied
+# embeddings. Model types are listed with what their pinned Transformers implementation fixes; nothing is inferred
+# from a model's name.
+GQA_TYPES = {"llama", "qwen3_moe", "phi3", "mistral3"}
+RESOLVING_TYPES = GQA_TYPES | {
+    "gemma4",
+    "gemma4_unified",
+    "gemma3",
+    "gemma3_text",
+}  # adapters that settle review items from independent evidence
+GQA_IGNORED = set(
+    "_name_or_path attention_dropout bos_token_id eos_token_id pad_token_id initializer_range rms_norm_eps "
+    "transformers_version use_cache pretraining_tp embd_pdrop resid_pdrop output_router_logits router_aux_loss_coef "
+    "decoder_sparse_step max_window_layers mlp_only_layers use_sliding_window original_max_position_embeddings "
+    "attention_bias multimodal_projector_bias text_config.attention_dropout text_config.initializer_range "
+    "text_config.rms_norm_eps text_config.use_cache vision_config.attention_dropout vision_config.initializer_range "
+    "vision_config.model_type".split()
+)
+
+
+def resolve_record(record):
+    """A copy of the record with the review items the GQA adapter can settle from independent evidence published,
+    each with a note saying how; any other review item keeps the record in review."""
+    import copy  # noqa: PLC0415
+
+    from graph_evidence import select  # noqa: PLC0415
+
+    rec = copy.deepcopy(record)
+    pub = rec["published"]
+    notes = resolve_review(rec, pub, select(rec["id"], rec["source_commit"], pub)["checkpoint"])
+    rec["review_queue"], rec["admission_notes"] = [], notes
+    for note in notes:  # the publication gate needs a passing decision; say exactly who made it and how
+        field = note.split(":")[0]
+        check = next((c for c in rec["checks"] if c["field"] == field), None)
+        if check is None:
+            check = {"field": field}
+            rec["checks"].append(check)
+        check.update(
+            value=pub[field], published=True, status="verified", resolved_by=f"reader admission (compile_gqa): {note}"
+        )
+    return rec
+
+
+def resolve_review(record, p, checkpoint):
+    """Review items this adapter can settle from independent evidence; anything else stays in review."""
+    notes = []
+    for item in record["review_queue"]:
+        field, cands = item["field"], {c["evidence"].split(":")[0]: c for c in item.get("candidates", [])}
+        if field == "context_length" and set(cands) == {"config", "card"}:
+            # Two different quantities: the configured maximum (config) and the publisher's wording (card). The
+            # wording must already be recorded, with its card line, in the checkpoint's context evidence.
+            require(
+                (checkpoint.get("context") or {}).get("advertised"), "Context conflict: record the card wording first"
+            )
+            p["context_length"] = cands["config"]["value"]
+            notes.append(
+                f"context_length: configured maximum {cands['config']['value']:,} from the configuration; card wording kept separately"
+            )
+        elif (
+            field in ("num_layers", "params_total") and "card" in cands and field in (checkpoint.get("card_rows") or {})
+        ):
+            # The card parser read another checkpoint's row of a multi-model table; this checkpoint's own column is
+            # recorded (with its line) in the checkpoint evidence and must agree with the config and the weights.
+            row, counted = checkpoint["card_rows"][field], record["params"]["counted_from_weights"]
+            if field == "num_layers":
+                values = {c["value"] for k, c in cands.items() if k != "card"}
+                require(
+                    values == {row["value"]},
+                    f"Card row for num_layers ({row['value']}) disagrees with config/weights {values}",
+                )
+                p[field] = row["value"]
+            else:
+                # The row names the weight count it states (text_total by default, or total) and how the card
+                # shortens it (rounded by default, or truncated), at the wording's own number of decimals.
+                text = row["wording"].rstrip("B")
+                stated, digits = float(text), len(text.split(".")[1]) if "." in text else 0
+                measure, value = row.get("measure", "text_total"), counted[row.get("measure", "text_total")]
+                shown = (
+                    round(value / 1e9, digits)
+                    if row.get("rounding", "round") == "round"
+                    else int(value / 10 ** (9 - digits)) / 10**digits
+                )
+                require(shown == stated, f"Card row {row['wording']} disagrees with {value:,} ({measure})")
+                p[field] = cands["weights"]["value"]
+            notes.append(
+                f"{field}: the card's own column ({row['lines']}) agrees with config and weights; the parser had read another model's row"
+            )
+        elif field == "layer_pattern_per_layer" and set(record["weight_layer_kinds"]) == {"unknown"}:
+            # The weight classifier does not know fused tensor names; check every layer's tensors here instead.
+            n, mixer = p["num_layers"], p["block_shapes"]["mixers"].get("full_attention", {})
+            ffns = p["block_shapes"]["ffns"]
+            require(
+                mixer.get("layers") == n and "self_attn.o_proj.weight" in mixer.get("tensors", {}),
+                "Layer kinds unverified",
+            )
+            require(len(ffns) == 1 and ffns[0]["layer_ranges"] == [[0, n - 1]], "Layer kinds unverified")
+            p["layer_pattern_per_layer"] = ["attention"] * n
+            notes.append(f"layer_pattern_per_layer: all {n} layers verified from fused attention and MLP tensors")
+        else:
+            raise ValueError(f"Resolve the verifier review queue ({field})")
+    return notes
+
+
+def compile_gqa(record, p, diagram):
+    from archwatch import concepts  # noqa: PLC0415,F401
+    from graph_evidence import select  # noqa: PLC0415
+
+    mid, sha = record["id"], record["source_commit"]
+    require(p.get("model_type") in GQA_TYPES, "Needs a reviewed model-family adapter")
+    sel = select(mid, sha, p)
+    notes = record.get("admission_notes", [])
+    require(not set(record["config_coverage"]["unconsumed"]) - GQA_IGNORED, "Unrecognized configuration keys: "
+            + ", ".join(sorted(set(record["config_coverage"]["unconsumed"]) - GQA_IGNORED)))  # fmt: skip
+    checks = {c["field"]: c for c in record["checks"]}
+    resolved = {n.split(":")[0] for n in notes}
+    require(
+        all(checks[x]["value"] == v for x, v in p.items() if x in checks and x not in resolved),
+        "Published fields differ from verifier decisions",
+    )
+    require(
+        p.get("attention_type") == "GQA" and p.get("activation") == "silu" and p.get("tied_embeddings") is False,
+        "Outside the GQA adapter",
+    )
+    n = p["num_layers"]
+    require(p["layer_types"] == ["full_attention"] * n, "Unsupported layer schedule")
+    require(
+        p.get("layer_pattern_per_layer") == ["attention"] * n
+        or record["weight_layer_kinds"] == p.get("layer_pattern_per_layer"),
+        "Weight layer mismatch",
+    )
+    require(p["num_attention_heads"] % p["num_kv_heads"] == 0, "Incompatible grouped attention")
+    require(record["params"]["counted_from_weights"]["total"] == p["params_total"], "Weight count mismatch")
+    moe = p.get("decoder_type") == "MoE"
+    if moe:
+        p = dict(p, moe_scoring=implementation_fact(record, p, "moe_scoring"))
+        require(
+            not p.get("moe_shared_experts") and not p.get("dense_layers"),
+            "Outside the GQA adapter (shared or dense layers)",
+        )
+    vision = "vision_encoder_layers" in p
+    cache = {"kv": 2 * 2 * p["num_kv_heads"] * p["head_dim"] * n}
+    url, publisher, title = f"https://huggingface.co/{mid}", publisher_name(mid), mid.split("/")[1]
+    ffn = ("every layer routes each token to {moe_active_experts} of {moe_num_experts} experts (softmax top-k, no shared expert)"
+           if moe else "every layer has a dense SwiGLU block {ffn_intermediate} wide")  # fmt: skip
+    model = dict(
+        id=mid, title=title, publisher=publisher, reference=True, source_commit=sha, diagram_commit=sha,
+        source_url=f"{url}/tree/{sha}", config=f"{url}/blob/{sha}/{p['config_file']}", card=f"{url}/blob/{sha}/README.md",
+        pub={x: v for x, v in p.items() if not isinstance(v, (list, dict))}, layers=p["layer_types"], context=p["context_length"],
+        params={key: p[f] for key, f in (("total", "params_total"), ("active", "params_active"), ("active_non_embedding", "params_active_non_embedding")) if f in p},
+        bench=[], cache=dict(fixed=0, window=0, window_full=0, grow=cache["kv"]), cache_bytes=cache,
+        spec=["vocabulary", "embedding"], admission_notes=notes,
+        profile_template=dict(
+            intro="{num_layers} decoder layers with grouped-query attention ({num_attention_heads} query heads over {num_kv_heads} key-value heads"
+                  + (", per-head QK-norm" if p.get("qk_norm") else "") + "); " + ffn + "."
+                  + (" A Pixtral vision encoder feeds image tokens into the language model." if vision else ""),
+            use="Each token caches the keys and values of {num_kv_heads} heads of {head_dim} values per layer ({cache_kv} bytes per token at {cache_bits} bits).",
+            risk="Structural record verified from config, safetensors headers and the pinned implementation. Capabilities and evaluation results have not been reviewed.",
+            reason="", tools="", input="Text and images" if vision else "Text",
+        ),
+    )  # fmt: skip
+    status = lambda f: checks[f]["status"] if f in checks else "verified configuration"  # noqa: E731
+    group = p["num_attention_heads"] // p["num_kv_heads"]
+    tags = {
+        "gqa": {"scope": f"All {n} layers: {p['num_attention_heads']} query heads share {p['num_kv_heads']} key-value heads ({group} per group).", "status": status("num_kv_heads"), "fields": ["num_attention_heads", "num_kv_heads"]},
+        "kv-cache": {"scope": f"{2 * p['num_kv_heads'] * p['head_dim']:,} cached values per token per layer (keys and values).", "status": status("num_kv_heads"), "fields": ["num_kv_heads", "head_dim", "num_layers"]},
+        "rope": {"scope": f"Rotary encoding on all {p['head_dim']} values of each query and key head.", "status": status("rope"), "fields": ["rope", "head_dim"]},
+        "silu": {"scope": "Published feed-forward activation; not a claim about every activation in the model.", "status": status("activation"), "fields": ["activation"]},
+        "rmsnorm": {"scope": "Decoder normalization (RMSNorm) in the pinned implementation.", "status": "reference implementation", "fields": ["block_shapes"]},
+    }  # fmt: skip
+    if p.get("qk_norm"):
+        tags["qk-norm"] = {
+            "scope": f"Per-head RMSNorm on queries and keys ({p['head_dim']} values) before RoPE.",
+            "status": status("qk_norm"),
+            "fields": ["qk_norm", "block_shapes"],
+        }
+    if moe:
+        tags["moe"] = {
+            "scope": f"Routed experts in all {n} layers; softmax scores, top-{p['moe_active_experts']}.",
+            "status": status("moe_num_experts"),
+            "fields": ["moe_active_experts", "moe_num_experts", "moe_routing"],
+        }
+    model["profile"] = render_profile(model["profile_template"], p, cache, mid)
+    attach_candidate_concepts(tags, diagram, p, sel["facts"], checks)
+    ref = sel["entries"].get("reference", {}).get("url", "")
+    return model, dict(id=mid, sha=sha, p=p, dense=0, extra=False, tags=tags, reference=ref)
+
+
+# ---------------------------------------------------------------- Gemma 4 (sliding and global attention, sandwich norms)
+GEMMA4_IGNORED = set(
+    "audio_config audio_token_id boa_token_id boi_token_id eoa_token_id eoa_token_index eoi_token_id eos_token_id "
+    "image_token_id initializer_range text_config.attention_bias text_config.attention_dropout text_config.bos_token_id "
+    "text_config.dtype text_config.eos_token_id text_config.expert_intermediate_size text_config.initializer_range "
+    "text_config.pad_token_id text_config.rms_norm_eps text_config.tie_word_embeddings text_config.top_k_experts "
+    "text_config.use_bidirectional_attention text_config.use_cache "
+    "text_config.vocab_size_per_layer_input transformers_version video_token_id vision_soft_tokens_per_image "
+    "text_config.moe_intermediate_size".split()  # null unless the MoE block is enabled, which is refused by name
+)
+
+
+GEMMA3_IGNORED = set(
+    "_sliding_window_pattern attention_bias attention_dropout attn_logit_softcapping bos_token_id eos_token_id "
+    "initializer_range pad_token_id rms_norm_eps transformers_version use_bidirectional_attention use_cache "
+    "boi_token_index eoi_token_index image_token_index mm_tokens_per_image".split()
+)
+
+
+def compile_local_global(record, p, diagram):
+    """Sliding/global sandwich decoders (Gemma 4, Gemma 4 unified, Gemma 3). Every structural feature is admitted only
+    with the facts its drawing needs; an unknown configuration key or a missing essential fact stops admission."""
+    from graph_evidence import select  # noqa: PLC0415
+    from semantics import cache_bytes  # noqa: PLC0415
+
+    mid, sha = record["id"], record["source_commit"]
+    sel = select(mid, sha, p)
+    notes = record.get("admission_notes", [])
+    gemma3 = p.get("query_pre_attn_scalar") is not None
+    ignored = (GEMMA3_IGNORED | {"text_config." + k for k in GEMMA3_IGNORED}) if gemma3 else GEMMA4_IGNORED
+    unknown = {
+        # Vision and audio paths are not drawn (the diagram is labelled text decoder only).
+        k
+        for k in record["config_coverage"]["unconsumed"]
+        if not k.startswith(("vision_config.", "audio_config."))
+    } - ignored
+    require(not unknown, "Unrecognized configuration keys: " + ", ".join(sorted(unknown)))
+    checks = {c["field"]: c for c in record["checks"]}
+    resolved = {n.split(":")[0] for n in notes}
+    require(
+        all(checks[x]["value"] == v for x, v in p.items() if x in checks and x not in resolved),
+        "Published fields differ from verifier decisions",
+    )
+    n, types = p["num_layers"], p["layer_types"]
+    # Both layer types must occur; nothing is assumed about which type the last layer has.
+    require(set(types) == {"sliding_attention", "full_attention"}, "Unsupported layer schedule")
+    require(p.get("sandwich_norm") is True and p.get("tied_embeddings") is True, "Outside the local/global adapter")
+    require(
+        p.get("activation") == "gelu_pytorch_tanh" and p.get("ffn_gated") is True, "Outside the local/global adapter"
+    )
+    require(not p.get("bidirectional_attention"), "Bidirectional text attention: not drawn")
+    if gemma3:
+        rope = p.get("rope") or {}
+        require(
+            {"sliding_attention", "full_attention"} <= rope.keys(), "Gemma 3 RoPE per layer type is not established"
+        )
+        require(not p.get("attention_k_eq_v") and not p.get("kv_shared_layer_count"), "Outside the Gemma 3 path")
+    else:
+        require(p.get("global_head_dim") and "attention_k_eq_v" in p, "Global-layer head layout is not established")
+        if p.get("attention_k_eq_v"):
+            require(p.get("num_global_kv_heads"), "k_eq_v without a global key-value head count")
+    if p.get("moe_parallel_block"):
+        require(
+            all(
+                p.get(k)
+                for k in ("moe_num_experts", "moe_active_experts", "moe_expert_intermediate", "dense_ffn_intermediate")
+            )
+            and not p.get("moe_shared_experts"),
+            "Parallel MoE block without expert count, active count and width",
+        )
+    if p.get("per_layer_input_size"):
+        require(p.get("per_layer_vocab_size"), "Per-layer inputs without the per-layer vocabulary")
+    if p.get("kv_shared_layer_count"):
+        from graph import kv_sharing  # noqa: PLC0415
+
+        share = kv_sharing(p)
+        require(
+            share is not None and len(share["source"]) == p["kv_shared_layer_count"],
+            "KV sharing without a producer for every reusing layer",
+        )
+    require(record["params"]["counted_from_weights"]["total"] == p["params_total"], "Weight count mismatch")
+    rule = (sel["facts"].get("kv_cache_window") or {}).get("value")
+    cache = cache_bytes(p, window_rule=rule)
+    kv = cache["kv"]
+    require(isinstance(kv, dict) and kv.get("window"), "Sliding-window cache rule is not established")
+    slide, full = types.count("sliding_attention"), types.count("full_attention")
+    window = kv["window"]
+    url, publisher, title = f"https://huggingface.co/{mid}", publisher_name(mid), mid.split("/")[1]
+    scalar = not gemma3  # Gemma 4 layers store a layer_scalar buffer (the template checks it against the headers)
+    intro = (
+        "{num_layers} decoder layers with sandwich normalization: {sliding_layers} sliding-window layers "
+        "({sliding_window} positions) and {global_layers} global layers."
+    )
+    if p.get("attention_k_eq_v"):
+        intro += " Global layers use a wider head and take their values from the keys."
+    if gemma3:
+        intro += " Attention scores are multiplied by the inverse square root of query_pre_attn_scalar ({query_pre_attn_scalar})."
+    if p.get("kv_shared_layer_count"):
+        intro += (
+            " The last {kv_shared_layer_count} layers reuse the keys and values of an earlier layer of their type"
+            " and add nothing to the cache."
+        )
+    if p.get("moe_parallel_block"):
+        intro += (
+            " Each layer runs a dense GeGLU MLP {dense_ffn_intermediate} wide beside {moe_active_experts} of"
+            " {moe_num_experts} routed experts ({moe_expert_intermediate} wide), read from the residual before the"
+            " pre-FFN norm."
+        )
+    else:
+        doubled = p.get("double_wide_mlp") and p.get("kv_shared_layer_count")
+        intro += " A GeGLU block {ffn_intermediate} wide in every layer" + (
+            ", twice as wide in the layers that reuse keys and values." if doubled else "."
+        )
+    if p.get("per_layer_input_size"):
+        intro += " Each layer adds a third residual branch driven by its own per-layer input of {per_layer_input_size} values."
+    if scalar:
+        intro += " Each layer's output is multiplied by its stored one-value layer scalar."
+    media = [
+        m
+        for m, present in (
+            ("images", p.get("vision_encoder_layers") or p.get("vision_patch_size")),
+            ("audio", (p.get("parameter_components") or {}).get("audio")),
+        )
+        if present
+    ]
+    model = dict(
+        id=mid, title=title, publisher=publisher, reference=True, source_commit=sha, diagram_commit=sha,
+        source_url=f"{url}/tree/{sha}", config=f"{url}/blob/{sha}/{p['config_file']}", card=f"{url}/blob/{sha}/README.md",
+        pub={x: v for x, v in p.items() if not isinstance(v, (list, dict))}, layers=types, context=p["context_length"],
+        params={"total": p["params_total"]},
+        bench=[], cache=dict(fixed=0, window=window, window_full=kv["windowed"] * window, grow=kv["grow"]),
+        cache_bytes=cache, spec=["vocabulary", "embedding"], admission_notes=notes,
+        profile_template=dict(
+            intro=intro,
+            use="Global layers cache {cache_kv_grow} bytes per token for the whole context; sliding layers add {cache_kv_windowed} bytes per token "
+                "for their last {cache_kv_window} positions only ({cache_bits}-bit values).",
+            risk="Structural record verified from config, safetensors headers and the pinned implementation. Capabilities and evaluation results have not been reviewed.",
+            reason="", tools="",
+            input=("Text, " + " and ".join(media) + "; the diagram draws the text decoder only") if media else "Text",
+        ),
+    )  # fmt: skip
+    status = lambda f: checks[f]["status"] if f in checks else "verified configuration"  # noqa: E731
+    rope = p.get("rope") or {}
+    partial = (rope.get("full_attention") or {}).get("partial_rotary_factor")
+    linear = ((rope.get("full_attention") or {}).get("scaling") or {}).get("factor")
+    global_head = p.get("global_head_dim") or p["head_dim"]
+    global_kv = p["num_global_kv_heads"] if p.get("attention_k_eq_v") else p["num_kv_heads"]
+    if partial:
+        rope_scope = f"proportional RoPE on global layers ({2 * int(partial * global_head // 2):,} of {global_head} values rotate)."
+    elif linear:
+        rope_scope = f"linear RoPE scaling ×{linear:g} on global layers only."
+    else:
+        rope_scope = "default RoPE on global layers with their own base."
+    tags = {
+        "sliding-window": {"scope": f"{slide} of {n} layers attend over the last {p['sliding_window']:,} positions.", "status": status("sliding_window"), "fields": ["sliding_window", "layer_types"]},
+        ("mqa" if p["num_kv_heads"] == global_kv == 1 else "gqa"): {"scope": f"Sliding layers: {p['num_attention_heads']} query heads over {p['num_kv_heads']} KV head{'s' if p['num_kv_heads'] != 1 else ''}; global layers over {global_kv} (head {global_head}).", "status": status("num_kv_heads"), "fields": ["num_kv_heads", "num_global_kv_heads"]},
+        "qk-norm": {"scope": "Per-head RMSNorm on queries and keys" + ("" if gemma3 else " (and a weightless value norm)") + " before attention.", "status": status("qk_norm"), "fields": ["qk_norm", "block_shapes"]},
+        "kv-cache": {"scope": f"Global layers keep every position; sliding layers keep their last {window:,}." + (" Layers that reuse keys and values store nothing." if p.get("kv_shared_layer_count") else ""), "status": status("sliding_window"), "fields": ["sliding_window", "layer_types", "num_kv_heads"]},
+        "rope": {"scope": "Default RoPE on sliding layers; " + rope_scope, "status": status("rope"), "fields": ["rope"]},
+        "rmsnorm": {"scope": "RMSNorms before and after each residual branch (sandwich normalization) in the pinned implementation.", "status": status("sandwich_norm"), "fields": ["sandwich_norm", "block_shapes"]},
+    }  # fmt: skip
+    env_cache = {"kv_grow": kv["grow"], "kv_windowed": kv["windowed"], "kv_window": window}
+    q = dict(p, sliding_layers=slide, global_layers=full)
+    model["profile"] = render_profile(model["profile_template"], q, env_cache, mid)
+    attach_candidate_concepts(tags, diagram, p, sel["facts"], checks)
+    ref = sel["entries"].get("reference", {}).get("url", "")
+    return model, dict(id=mid, sha=sha, p=p, dense=0, extra=False, tags=tags, reference=ref)
+
+
+compile_gemma4 = compile_local_global  # the qualified Gemma 4 path, kept under its earlier name
+
+
+def compile_mistral3(record, p, diagram):
+    return compile_mla_moe(record, p, diagram)
+
+
 FAMILIES = {
     "qwen3": compile_qwen3,
     "glm4_moe_lite": compile_glm4_moe_lite,
     **{family: compile_mla_moe for family in FAMILY_RULES},
+    "mistral3": compile_mistral3,  # MLA checkpoints keep the MLA adapter; dense ones go to compile_gqa
+    "gemma4": compile_gemma4,
+    # Same verified text decoder (modeling_gemma4_unified.py: attention, MLP, norms and embedding identical to
+    # Gemma 4 at c23aa74; the decoder layer is the Gemma 4 layer without MoE and per-layer inputs).
+    "gemma4_unified": compile_gemma4,
+    "gemma3": compile_local_global,  # Gemma 3 text decoder (modeling_gemma3.py), same sandwich local/global layout
+    "gemma3_text": compile_local_global,
+    **{family: compile_gqa for family in GQA_TYPES - {"mistral3"}},
 }

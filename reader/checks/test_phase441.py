@@ -385,6 +385,7 @@ def test_a_changed_fixture_checksum_is_detected(tmp_path, monkeypatch):
     (copy_ / "README.md").write_text((copy_ / "README.md").read_text() + "\n")
     monkeypatch.setattr(rc, "FIXTURES", tmp_path)
     monkeypatch.setattr(rc, "SUITE", {mid: rc.SUITE[mid]})
+    monkeypatch.setattr(rc, "PINNED", {mid: rc.SUITE[mid]})
     assert rc.check_manifests() == [f"{mid}: fixture files differ from MANIFEST.json"]
 
 

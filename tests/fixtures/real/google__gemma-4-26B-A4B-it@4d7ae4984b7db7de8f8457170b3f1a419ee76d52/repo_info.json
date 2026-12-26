@@ -1,0 +1,42 @@
+{
+ "base_model": [
+  "google/gemma-4-26B-A4B"
+ ],
+ "base_model_relation": null,
+ "created_at": "2026-03-11T21:25:57+00:00",
+ "files": [
+  ".eval_results/mmmu_pro.yaml",
+  ".gitattributes",
+  "README.md",
+  "chat_template.jinja",
+  "config.json",
+  "generation_config.json",
+  "model-00001-of-00002.safetensors",
+  "model-00002-of-00002.safetensors",
+  "model.safetensors.index.json",
+  "processor_config.json",
+  "tokenizer.json",
+  "tokenizer_config.json"
+ ],
+ "last_modified": "2026-07-20T16:42:12+00:00",
+ "license": "apache-2.0",
+ "license_name": null,
+ "pipeline_tag": "image-text-to-text",
+ "sha": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+ "tags": [
+  "arxiv:2607.02770",
+  "base_model:finetune:google/gemma-4-26B-A4B",
+  "base_model:google/gemma-4-26B-A4B",
+  "conversational",
+  "deploy:azure",
+  "deploy:sagemaker",
+  "endpoints_compatible",
+  "eval-results",
+  "gemma4",
+  "image-text-to-text",
+  "license:apache-2.0",
+  "region:us",
+  "safetensors",
+  "transformers"
+ ]
+}

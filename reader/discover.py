@@ -42,7 +42,11 @@ def scan(folder: Path, out: Path):
             try:
                 doc = generate(record)
             except ValueError as error:
-                if "not covered by the mechanism library" not in str(error):
+                # Not covered by the library, or covered but without registered evidence: keep the direct adapter.
+                if not any(
+                    s in str(error)
+                    for s in ("not covered by the mechanism library", "no applicable reference implementation")
+                ):
                     raise
             if doc is not None:
                 spec = out / "catalog" / (key.replace("/", "__") + ".yaml")

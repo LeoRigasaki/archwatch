@@ -51,13 +51,13 @@ implementations:
     title: modeling_deepseek.py shipped with DeepSeek-V3-Base (pinned, read as text)
     url: https://huggingface.co/deepseek-ai/DeepSeek-V3-Base/blob/afb92e1fa402c2be2a9eb085312bb02e0384d6c7/modeling_deepseek.py
     applies_to: {checkpoint: deepseek-ai/DeepSeek-V3-Base@afb92e1fa402c2be2a9eb085312bb02e0384d6c7}
-    facts:
+    facts: &v3_facts
       moe_scoring: {value: sigmoid, lines: L429–430}
       group_score: {value: top2_sum, lines: L440–442}
-    caches:
+    caches: &v3_caches
       expanded_kv: {lines: L811, note: The eager attention caches expanded keys and values (L811).}
       expanded_kv_padded: {lines: L942–946, note: "The FlashAttention-2 path pads values to the query/key width before caching (L942–946)."}
-    lines:
+    lines: &v3_lines
       mla.q_a: L769
       mla.q_norm: L769
       mla.q_b: L769
@@ -84,7 +84,7 @@ implementations:
       moe.wsum: L529
       moe.shared_expert: L518, L531
       moe.add: L531
-    notes:
+    notes: &v3_notes
       mtp_decoding.mtp_layer: The shipped modeling code does not build the MTP layer; it is defined by the tensors and served by the runtime.
 
   kimi-k2-base-shipped@ce72df0:
@@ -92,13 +92,13 @@ implementations:
     title: modeling_deepseek.py shipped with Kimi-K2-Base (pinned, read as text)
     url: https://huggingface.co/moonshotai/Kimi-K2-Base/blob/ce72df012259dcc55d945e890f815fe7ef69159c/modeling_deepseek.py
     applies_to: {checkpoint: moonshotai/Kimi-K2-Base@ce72df012259dcc55d945e890f815fe7ef69159c}
-    facts:
+    facts: &k2_facts
       moe_scoring: {value: sigmoid, lines: L430–431}
       group_score: {value: top2_sum, lines: L441–443}
-    caches:
+    caches: &k2_caches
       expanded_kv: {lines: L812, note: The eager attention caches expanded keys and values (L812).}
       expanded_kv_padded: {lines: L943–947, note: "The FlashAttention-2 path pads values to the query/key width before caching (L943–947)."}
-    lines:
+    lines: &k2_lines
       mla.q_a: L770
       mla.q_norm: L770
       mla.q_b: L770
@@ -125,6 +125,44 @@ implementations:
       moe.shared_expert: L519, L532
       moe.add: L532
 
+
+  deepseek-v3-shipped@e815299:
+    kind: implementation
+    title: modeling_deepseek.py shipped with DeepSeek-V3 (pinned, read as text)
+    url: https://huggingface.co/deepseek-ai/DeepSeek-V3/blob/e815299b0bcbac849fa540c768ef21845365c9eb/modeling_deepseek.py
+    applies_to: {checkpoint: deepseek-ai/DeepSeek-V3@e815299b0bcbac849fa540c768ef21845365c9eb}
+    # Byte-identical to the reviewed file of deepseek-v3-base-shipped@afb92e1 (sha256 checked by reader/checks/test_popular.py), so the
+    # reviewed line anchors and facts apply to this checkpoint's own pinned file.
+    same_bytes_as: deepseek-v3-base-shipped@afb92e1
+    facts: *v3_facts
+    caches: *v3_caches
+    lines: *v3_lines
+    notes: *v3_notes
+
+  deepseek-r1-shipped@56d4cbb:
+    kind: implementation
+    title: modeling_deepseek.py shipped with DeepSeek-R1 (pinned, read as text)
+    url: https://huggingface.co/deepseek-ai/DeepSeek-R1/blob/56d4cbbb4d29f4355bab4b9a39ccb717a14ad5ad/modeling_deepseek.py
+    applies_to: {checkpoint: deepseek-ai/DeepSeek-R1@56d4cbbb4d29f4355bab4b9a39ccb717a14ad5ad}
+    # Byte-identical to the reviewed file of deepseek-v3-base-shipped@afb92e1 (sha256 checked by reader/checks/test_popular.py), so the
+    # reviewed line anchors and facts apply to this checkpoint's own pinned file.
+    same_bytes_as: deepseek-v3-base-shipped@afb92e1
+    facts: *v3_facts
+    caches: *v3_caches
+    lines: *v3_lines
+    notes: *v3_notes
+
+  kimi-k2-instruct-shipped@fd1984e:
+    kind: implementation
+    title: modeling_deepseek.py shipped with Kimi-K2-Instruct (pinned, read as text)
+    url: https://huggingface.co/moonshotai/Kimi-K2-Instruct/blob/fd1984e2b7a3350dbf7305fe73a4ede25c14de50/modeling_deepseek.py
+    applies_to: {checkpoint: moonshotai/Kimi-K2-Instruct@fd1984e2b7a3350dbf7305fe73a4ede25c14de50}
+    # Byte-identical to the reviewed file of kimi-k2-base-shipped@ce72df0 (sha256 checked by reader/checks/test_popular.py), so the
+    # reviewed line anchors and facts apply to this checkpoint's own pinned file.
+    same_bytes_as: kimi-k2-base-shipped@ce72df0
+    facts: *k2_facts
+    caches: *k2_caches
+    lines: *k2_lines
   deepseek-v2-lite-shipped@604d566:
     kind: implementation
     title: modeling_deepseek.py shipped with DeepSeek-V2-Lite (pinned, read as text)
@@ -204,3 +242,217 @@ implementations:
       pixtral_vision.merge: modeling_mistral3.py L70–100, L129
       pixtral_vision.projector: modeling_mistral3.py L130–132
       pixtral_vision.insert: modeling_mistral3.py L233–237, L291
+
+  # Grouped-query attention families (popular-models wave 2), Transformers pinned at c23aa74, read as text.
+  transformers-llama@c23aa74:
+    kind: implementation
+    title: Transformers modeling_llama.py (pinned)
+    url: https://github.com/huggingface/transformers/blob/c23aa74ff04364e6fcf88e97c5a4a256f0bbeb70/src/transformers/models/llama/modeling_llama.py
+    applies_to: {model_type: llama}
+    caches:
+      kv: {lines: L251–252, note: "The cache stores the rotated keys and the values of the key-value heads (L251–252), before repeat_kv shares them across query groups (L190–191)."}
+    lines:
+      gqa.q: L244
+      gqa.k: L245
+      gqa.v: L246
+      gqa.q_rope: L249
+      gqa.k_rope: L249
+      gqa.cache: L251–252
+      gqa.attend: L186–200, L215–217
+      gqa.o: L270
+      swiglu.gate: L164
+      swiglu.act: L164
+      swiglu.up: L164
+      swiglu.mul: L164
+      swiglu.down: L164
+
+  transformers-qwen3_moe@c23aa74:
+    kind: implementation
+    title: Transformers modeling_qwen3_moe.py (pinned)
+    url: https://github.com/huggingface/transformers/blob/c23aa74ff04364e6fcf88e97c5a4a256f0bbeb70/src/transformers/models/qwen3_moe/modeling_qwen3_moe.py
+    applies_to: {model_type: qwen3_moe}
+    facts:
+      moe_scoring: {value: softmax, lines: L263}
+    caches:
+      kv: {lines: L171, note: "The cache stores the rotated keys and the values of the key-value heads (L171), before repeat_kv (L106–107)."}
+    lines:
+      gqa.q: L163
+      gqa.q_norm: L147, L163
+      gqa.k: L164
+      gqa.k_norm: L148, L164
+      gqa.v: L165
+      gqa.q_rope: L168
+      gqa.k_rope: L168
+      gqa.cache: L171
+      gqa.attend: L106–113, L131–133
+      gqa.o: L190
+      moe_topk.router: L262
+      moe_topk.softmax: L263
+      moe_topk.topk: L264
+      moe_topk.normalize: L265–266
+      moe_topk.routed: L241–243
+      moe_topk.wsum: L244–245
+
+  transformers-phi3@c23aa74:
+    kind: implementation
+    title: Transformers modeling_phi3.py (pinned)
+    url: https://github.com/huggingface/transformers/blob/c23aa74ff04364e6fcf88e97c5a4a256f0bbeb70/src/transformers/models/phi3/modeling_phi3.py
+    applies_to: {model_type: phi3}
+    caches:
+      kv: {lines: L233, note: "The cache stores the rotated keys and the values of the key-value heads (L233), before repeat_kv (L144–145)."}
+    lines:
+      gqa.qkv: L219
+      gqa.q: L220–221
+      gqa.k: L222
+      gqa.v: L223
+      gqa.q_rope: L230
+      gqa.k_rope: L230
+      gqa.cache: L233
+      gqa.attend: L144–151, L199–201
+      gqa.o: L252
+      swiglu.gate_up: L59
+      swiglu.gate: L61
+      swiglu.up: L61
+      swiglu.act: L62
+      swiglu.mul: L62
+      swiglu.down: L64
+
+  transformers-mistral@c23aa74:
+    kind: implementation
+    title: Transformers modeling_mistral.py (pinned; the language model of dense mistral3 checkpoints)
+    url: https://github.com/huggingface/transformers/blob/c23aa74ff04364e6fcf88e97c5a4a256f0bbeb70/src/transformers/models/mistral/modeling_mistral.py
+    applies_to: {model_type: mistral3, forbids_fields: [mla_kv_lora_rank]}
+    caches:
+      kv: {lines: L159, note: "The cache stores the rotated keys and the values of the key-value heads (L159), before repeat_kv (L106–107); sliding_window is null in this configuration (L173)."}
+    lines:
+      gqa.q: L151
+      gqa.k: L152
+      gqa.v: L153
+      gqa.q_rope: L156
+      gqa.k_rope: L156
+      gqa.cache: L159
+      gqa.attend: L106–113, L131–133, L173
+      gqa.o: L178
+      swiglu.gate: L47
+      swiglu.act: L47
+      swiglu.up: L47
+      swiglu.mul: L47
+      swiglu.down: L47
+
+  # Gemma 4 (popular-models wave 3), Transformers pinned at c23aa74, read as text.
+  # gemma4_unified: its text attention, MLP, RMSNorm and scaled embedding are statement-for-statement the Gemma 4
+  # ones, and its decoder layer is the Gemma 4 layer without the MoE and per-layer-input branches (diffed at c23aa74);
+  # every line below is the unified file's own copy of the statement cited for Gemma 4.
+  transformers-gemma4_unified@c23aa74:
+    kind: implementation
+    title: Transformers modeling_gemma4_unified.py (pinned)
+    url: https://github.com/huggingface/transformers/blob/c23aa74ff04364e6fcf88e97c5a4a256f0bbeb70/src/transformers/models/gemma4_unified/modeling_gemma4_unified.py
+    applies_to: {model_type: gemma4_unified}
+    facts:
+      softmax_scale: {value: 1.0, lines: L330}
+      kv_cache_window: {value: sliding_window_minus_one, lines: "cache_utils.py L254–257 (DynamicSlidingWindowLayer, L1679)"}
+      values_from_keys: {value: key_projection_before_norm, lines: L328, L392}
+      value_norm: {value: weightless_rmsnorm, lines: L347, L398}
+      embedding_scale: {value: sqrt_hidden, lines: L499–510, L560}
+    caches:
+      kv: {lines: L402, note: "The cache stores rotated keys and normalized values (L402); sliding layers keep only the last sliding_window − 1 positions (cache_utils.py L254–257), global layers every position."}
+    lines:
+      gemma4_attention.q: L379
+      gemma4_attention.q_norm: L380
+      gemma4_attention.q_rope: L381
+      gemma4_attention.k: L391
+      gemma4_attention.k_norm: L394
+      gemma4_attention.k_rope: L395
+      gemma4_attention.v: L392
+      gemma4_attention.v_norm: L347, L398
+      gemma4_attention.cache: L401–402
+      gemma4_attention.attend: L324, L328–330, L408–420
+      gemma4_attention.o: L424
+      swiglu.gate: L443
+      swiglu.act: L440, L443
+      swiglu.up: L443
+      swiglu.mul: L443
+      swiglu.down: L443
+      decoding.softcap: L786–789
+  transformers-gemma3@c23aa74:
+    kind: implementation
+    title: Transformers modeling_gemma3.py (pinned)
+    url: https://github.com/huggingface/transformers/blob/c23aa74ff04364e6fcf88e97c5a4a256f0bbeb70/src/transformers/models/gemma3/modeling_gemma3.py
+    applies_to: {model_type: [gemma3, gemma3_text]}
+    facts:
+      softmax_scale: {value: "query_pre_attn_scalar^-0.5", lines: L290}
+      kv_cache_window: {value: sliding_window_minus_one, lines: "cache_utils.py L254–257 (DynamicSlidingWindowLayer, L1679)"}
+      embedding_scale: {value: sqrt_hidden, lines: L94–100, L460}
+    caches:
+      kv: {lines: L341, note: "The cache stores rotated keys and values (L341); sliding layers keep only the last sliding_window − 1 positions (cache_utils.py L254–257), global layers every position."}
+    lines:
+      gemma4_attention.q: L330
+      gemma4_attention.q_norm: L315, L334
+      gemma4_attention.q_rope: L338
+      gemma4_attention.k: L331
+      gemma4_attention.k_norm: L316, L335
+      gemma4_attention.k_rope: L338
+      gemma4_attention.v: L332
+      gemma4_attention.cache: L341
+      gemma4_attention.attend: L290, L308–310, L347–355
+      gemma4_attention.o: L360
+      swiglu.gate: L115
+      swiglu.act: L112, L115
+      swiglu.up: L115
+      swiglu.mul: L115
+      swiglu.down: L115
+  transformers-gemma4@c23aa74:
+    kind: implementation
+    title: Transformers modeling_gemma4.py (pinned)
+    url: https://github.com/huggingface/transformers/blob/c23aa74ff04364e6fcf88e97c5a4a256f0bbeb70/src/transformers/models/gemma4/modeling_gemma4.py
+    applies_to: {model_type: gemma4}
+    facts:
+      softmax_scale: {value: 1.0, lines: L1147}
+      kv_cache_window: {value: sliding_window_minus_one, lines: "cache_utils.py L254–257 (DynamicSlidingWindowLayer, L1679)"}
+      values_from_keys: {value: key_projection_before_norm, lines: L1145, L1209}
+      value_norm: {value: weightless_rmsnorm, lines: L1164, L1215}
+      embedding_scale: {value: sqrt_hidden, lines: L1412–1423, L1542}
+      moe_scoring: {value: softmax, lines: L1304}
+      moe_renormalize: {value: true, lines: L1314}
+    caches:
+      kv: {lines: L1219, note: "The cache stores rotated keys and normalized values (L1219); sliding layers keep only the last sliding_window − 1 positions (cache_utils.py L254–257), global layers every position."}
+    lines:
+      gemma4_attention.q: L1196
+      gemma4_attention.q_norm: L1197
+      gemma4_attention.q_rope: L1198
+      gemma4_attention.k: L1208
+      gemma4_attention.k_norm: L1211
+      gemma4_attention.k_rope: L1212
+      gemma4_attention.v: L1209
+      gemma4_attention.v_norm: L1164, L1215
+      gemma4_attention.cache: L1218–1219
+      gemma4_attention.attend: L1141, L1145–1147, L1225–1237
+      gemma4_attention.o: L1241
+      swiglu.gate: L1062
+      swiglu.act: L1059, L1062
+      swiglu.up: L1062
+      swiglu.mul: L1062
+      swiglu.down: L1062
+      decoding.softcap: L1912–1915
+      gemma4_attention.shared: L1204–1205, L1221–1222
+      parallel_moe.gate: L1062
+      parallel_moe.act: L1059, L1062
+      parallel_moe.up: L1062
+      parallel_moe.mul: L1062
+      parallel_moe.down: L1062, L1380
+      parallel_moe.dnorm: L1383
+      parallel_moe.rnorm: L1295, L1299–1300, L1386–1387
+      parallel_moe.router: L1302
+      parallel_moe.softmax: L1304
+      parallel_moe.topk: L1307–1311
+      parallel_moe.normalize: L1314
+      parallel_moe.escale: L1296, L1317
+      parallel_moe.enorm: L1386, L1388
+      parallel_moe.routed: L1254–1255, L1276–1278, L1389
+      parallel_moe.wsum: L1279–1280
+      parallel_moe.enorm2: L1391
+      parallel_moe.combine: L1394, L1396–1397
+      per_layer_input.gate: L1401
+      per_layer_input.act: L1402
+      per_layer_input.mul: L1403
+      per_layer_input.proj: L1404–1406

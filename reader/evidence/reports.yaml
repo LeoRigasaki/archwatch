@@ -16,7 +16,7 @@ reports:
     kind: report
     title: "Kimi K2: Open Agentic Intelligence"
     url: https://arxiv.org/abs/2507.20534
-    checkpoints: [moonshotai/Kimi-K2-Base@ce72df012259dcc55d945e890f815fe7ef69159c]
+    checkpoints: [moonshotai/Kimi-K2-Base@ce72df012259dcc55d945e890f815fe7ef69159c, moonshotai/Kimi-K2-Instruct@fd1984e2b7a3350dbf7305fe73a4ede25c14de50]
     sections: ["§2.3 Model Architecture, Table 2 (61 layers, 384 experts, 8 active, 1 shared, 64 heads, 1 dense layer, no expert grouping)", "§2.1 MuonClip / QK-Clip (training; no inference-time operation)", "Table 4 (1043B total, 32B activated, base model)"]
     notes:
       moe.topk: The report lists no expert grouping for Kimi K2 (Table 2).
@@ -26,7 +26,7 @@ reports:
     kind: report
     title: DeepSeek-V3 Technical Report
     url: https://arxiv.org/abs/2412.19437
-    checkpoints: [deepseek-ai/DeepSeek-V3-Base@afb92e1fa402c2be2a9eb085312bb02e0384d6c7]
+    checkpoints: [deepseek-ai/DeepSeek-V3-Base@afb92e1fa402c2be2a9eb085312bb02e0384d6c7, deepseek-ai/DeepSeek-V3@e815299b0bcbac849fa540c768ef21845365c9eb]
     sections: ["§2.1.1 Multi-Head Latent Attention", "§2.1.2 DeepSeekMoE, Eqs. 12–16 (sigmoid affinity, bias only for selection, normalized gates), node-limited routing", "§2.2 Multi-Token Prediction, Eqs. 21–23, Figure 3"]
     notes:
       moe.bias: The bias is used only for routing; gates come from the original affinity (report Eq. 16).

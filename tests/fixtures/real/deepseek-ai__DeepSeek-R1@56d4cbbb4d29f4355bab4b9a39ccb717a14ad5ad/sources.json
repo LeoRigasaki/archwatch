@@ -1,0 +1,12 @@
+{
+ "configuration_deepseek.py": {
+  "bytes": 9897,
+  "sha256": "d5126f7a82eaa5fe10c294af7a8f02d59e7145c2dc8837b83ae338c1b72001d2",
+  "url": "https://huggingface.co/deepseek-ai/DeepSeek-R1/resolve/56d4cbbb4d29f4355bab4b9a39ccb717a14ad5ad/configuration_deepseek.py"
+ },
+ "modeling_deepseek.py": {
+  "bytes": 75741,
+  "sha256": "eb6d535742061cf9da7a4232ecfe2f089d5ce20080afc5d2181e9d70ec4af8a4",
+  "url": "https://huggingface.co/deepseek-ai/DeepSeek-R1/resolve/56d4cbbb4d29f4355bab4b9a39ccb717a14ad5ad/modeling_deepseek.py"
+ }
+}

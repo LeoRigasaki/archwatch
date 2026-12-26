@@ -22,7 +22,12 @@ Every rule is stated over operations (`op`), wiring and values, never over a mod
               final norm → output head → next token
   vision      image tokens are replaced (never added); token ID, merge factor, layer count and encoder layer
               from the configuration
-  cache       every drawn cache representation equals one recomputed here from the configuration
+  layer types  each attention section is checked against the configuration of its own layer type (per-type head
+              width, key-value heads and RoPE block); a sliding-window layer masks with the configured window
+  sandwich    a configuration with sandwich normalization is drawn with the sandwich layer order
+  logits      a final logit soft-cap is drawn exactly when configured, between the output head and token choice
+  cache       every drawn cache representation equals one recomputed here from the configuration; windowed layers
+              keep the number of positions the implementation's cache keeps
 
 Raises SemanticError with every violation found.
 """
@@ -55,6 +60,7 @@ OPS = {
     "logits": (1, 1),
     "select_token": (1, 1),
     "append": (1, 1),
+    "tokenize": (1, 1),
     "token_ids": (1, 1),
     "lookup": (1, 1),
     "image": (1, 1),
@@ -67,12 +73,35 @@ OPS = {
     "decoder_layer": (1, 1),
     "mtp_head": (1, 1),
     "verify_draft": (1, 1),
+    "split": (1, 1),
+    "gelu_tanh": (1, 1),
+    "softcap": (1, 1),
+    "kv_reuse": (1, 1),
+    "expert_scale": (1, 1),
 }
-ELEMENTWISE = {"rmsnorm", "rope", "silu", "position_scale", "score_sigmoid", "score_softmax", "bias_add", "scale"}
+ELEMENTWISE = {
+    "rmsnorm",
+    "rope",
+    "silu",
+    "gelu_tanh",
+    "softcap",
+    "expert_scale",
+    "position_scale",
+    "score_sigmoid",
+    "score_softmax",
+    "bias_add",
+    "scale",
+}
 SAME_SHAPE = {"add", "multiply"}
 SCORES = {"score_sigmoid", "score_softmax"}
 GATES = {"gather_normalize", "gather"}
 GLYPHS = {"replace": "replace", "add": "add"}  # operation → the only glyph that may draw it
+ACTIVATIONS = {"silu": "silu", "gelu_pytorch_tanh": "gelu_tanh"}  # configured hidden activation → drawn operation
+GATED = set(ACTIVATIONS.values())
+# The layer order a sandwich-normalized decoder layer must be drawn with (Gemma-style post-norms).
+SANDWICH_SLOTS = ["norm", "attention", "norm", "add", "norm", "ffn", "norm", "add", "scale"]
+# How many positions a sliding-window layer's cache keeps, by implementation fact.
+CACHE_WINDOWS = {"sliding_window_minus_one": lambda w: w - 1, "sliding_window": lambda w: w}
 
 
 class SemanticError(ValueError):
@@ -96,9 +125,70 @@ def softmax_multiplier(p):
     return (0.1 * s["mscale_all_dim"] * math.log(s["factor"]) + 1.0) ** 2
 
 
-def cache_bytes(p, value_bytes=2):
-    """Bytes per token for each MLA cache representation, from the configuration alone."""
+def layer_view(p, layer_type):
+    """The configuration as one attention layer type sees it: per-type head width, key-value heads and RoPE block."""
+    if layer_type is None:
+        return p
+    q = dict(p)
+    rope = p.get("rope") or {}
+    if isinstance(rope.get(layer_type), dict):
+        q["rope"] = rope[layer_type]
+    if layer_type == "full_attention":
+        if p.get("global_head_dim"):
+            q["head_dim"] = p["global_head_dim"]
+        # The global KV-head count applies only with attention_k_eq_v (configuration_gemma4.py L211–216); without
+        # it, global layers keep num_key_value_heads at the wider head.
+        if p.get("num_global_kv_heads") and p.get("attention_k_eq_v"):
+            q["num_kv_heads"] = p["num_global_kv_heads"]
+    return q
+
+
+def is_input(e):
+    """A section input: the main input ("in") or a named one ("in:<name>")."""
+    return e == "in" or (isinstance(e, str) and e.startswith("in:"))
+
+
+def reuse_map(p):
+    """Independent transcription of configuration_gemma4.py L223–248 (kv_sharing_modes): {reusing layer: producer}
+    for the last kv_shared_layer_count layers, each reading the last earlier non-reusing layer of its type."""
+    count, types = p.get("kv_shared_layer_count") or 0, p.get("layer_types") or []
+    first = len(types) - count
+    if not count or first <= 0:
+        return {}
+    last = {}
+    for j in range(first):
+        last[types[j]] = j
+    return {i: last[types[i]] for i in range(first, len(types)) if types[i] in last}
+
+
+def windowed(p):
+    """True when the configuration schedules sliding-window layers next to global ones."""
+    return bool(p.get("sliding_window")) and "sliding_attention" in (p.get("layer_types") or [])
+
+
+def cache_bytes(p, value_bytes=2, window_rule=None):
+    """Bytes per token for each cache representation, from the configuration alone. With sliding-window layers the
+    kv entry is {grow, window, windowed}: unbounded bytes per token, and the bytes per token of layers that keep only
+    `window` positions (window_rule: the implementation fact naming how many)."""
     n, h = p["num_layers"], p["num_attention_heads"]
+    if "mla_kv_lora_rank" not in p and windowed(p):
+
+        def per(t):
+            v = layer_view(p, t)
+            return value_bytes * 2 * v["num_kv_heads"] * v["head_dim"]
+
+        reuse = reuse_map(p)  # layers that reuse another layer's keys and values store nothing
+        types = [t for i, t in enumerate(p["layer_types"]) if i not in reuse]
+        keep = CACHE_WINDOWS.get(window_rule)
+        return {
+            "kv": {
+                "grow": sum(per(t) for t in types if t != "sliding_attention"),
+                "window": keep(p["sliding_window"]) if keep else None,
+                "windowed": sum(per(t) for t in types if t == "sliding_attention"),
+            }
+        }
+    if "mla_kv_lora_rank" not in p:  # keys and values of the key-value heads
+        return {"kv": value_bytes * 2 * p["num_kv_heads"] * p["head_dim"] * n}
     rope, kv, qk, v = p["mla_qk_rope_head_dim"], p["mla_kv_lora_rank"], p["head_dim"], p["v_head_dim"]
     return {
         "mla_latent": value_bytes * (kv + rope) * n,
@@ -108,19 +198,19 @@ def cache_bytes(p, value_bytes=2):
 
 
 class Section:
-    def __init__(self, key, sec):
-        self.key, self.sec = key, sec
+    def __init__(self, key, sec, members=()):
+        self.key, self.sec, self.members = key, sec, list(members)
         self.nodes = sec["nodes"]
         self.by_label = {n["n"]: n for n in self.nodes}
         self.src = {n["id"]: [e["n"] for e in n.get("from", [])] for n in self.nodes}
         self.users = {n["id"]: [] for n in self.nodes}
         for n in self.nodes:
             for s in self.src[n["id"]]:
-                if s != "in" and s in self.by_label:
+                if not is_input(s) and s in self.by_label:
                     self.users[self.by_label[s]["id"]].append(n)
 
     def sources(self, node):
-        return [self.by_label.get(s, "in") if s != "in" else "in" for s in self.src[node["id"]]]
+        return ["in" if is_input(s) else self.by_label.get(s, "in") for s in self.src[node["id"]]]
 
     def ops(self, op):
         return [n for n in self.nodes if n.get("op") == op]
@@ -143,7 +233,7 @@ def width(shape):
     return math.prod(d for d in shape[1:] if isinstance(d, int)) if shape else None
 
 
-def validate(model, compiled, p, facts=None, cache=None):
+def validate(model, compiled, p, facts=None, cache=None, template=None):
     """Check one compiled graph against its configuration `p`, implementation/runtime `facts` and cache spec.
 
     facts=None (synthetic test fixtures only) skips the rules that need a fact; a real checkpoint passes its
@@ -156,17 +246,29 @@ def validate(model, compiled, p, facts=None, cache=None):
         f = facts.get(name)
         return f["value"] if f else None
 
-    sections = {k: Section(k, s) for k, s in compiled["sections"].items()}
+    members = {}
+    for i, row in enumerate(compiled.get("layers", [])):
+        for k in row:
+            members.setdefault(k, []).append(i)
+    sections = {k: Section(k, s, members.get(k, ())) for k, s in compiled["sections"].items()}
     for key, s in sections.items():
         say = lambda msg, key=key: problems.append(f"{key}: {msg}")  # noqa: E731
         integrity(s, p, say)
         ops = {n.get("op") for n in s.nodes}
+        lt = s.sec.get("layer_type")
         if "attention" in ops:
-            attention(s, p, say, vision=s.sec.get("kind") == "vision_layer")
+            attention(s, layer_view(p, lt), say, vision=s.sec.get("kind") == "vision_layer", fact=fact,
+                      strict=strict, layer_type=lt)  # fmt: skip
         if ops & SCORES:
             routing(s, p, fact, say, strict)
-        if "multiply" in ops and "silu" in ops:
-            gated_ffn(s, say)
+        if s.sec.get("kind") == "per_layer":
+            per_layer_branch(s, p, say)
+        elif "multiply" in ops and ops & GATED:
+            gated_ffn(s, say, p)
+        if (s.sec.get("inputs") or {}).get("residual"):
+            parallel_ffn(s, p, say)
+        if s.sec.get("kind") == "ffn" and s.members:
+            ffn_width(s, p, say)
         if "concat" in ops or "decoder_layer" in ops:
             mtp(s, p, fact, say, strict)
         if "replace" in ops or "image" in ops:
@@ -192,14 +294,39 @@ def validate(model, compiled, p, facts=None, cache=None):
         problems.append(
             f"output: MTP drawn={drawn} but the checkpoint stores {p.get('num_mtp_layers') or 0} MTP layer(s)"
         )
-    if p.get("image_token_index") is not None and not any(s.ops("replace") for s in sections.values()):
+    text_only = (compiled["sections"].get(compiled.get("input") or "") or {}).get("mechanism") == "text_only_input"
+    if (
+        p.get("image_token_index") is not None
+        and not text_only
+        and not any(s.ops("replace") for s in sections.values())
+    ):
         problems.append("input: the configuration has an image token but no image-token replacement is drawn")
+    # The layer template must describe the configured residual structure: sandwich norms, a per-layer-input branch
+    # exactly when one is configured, and a trailing scale exactly when the template stores a buffer for it.
+    if template is not None:
+        want = SANDWICH_SLOTS[:8] if p.get("sandwich_norm") else ["norm", "attention", "add", "norm", "ffn", "add"]
+        if p.get("per_layer_input_size"):
+            want = want + ["per_layer", "norm", "add"]
+        if template.get("buffers"):
+            want = want + ["scale"]
+        if template.get("slots") != want:
+            problems.append(
+                f"layer: sandwich_norm={p.get('sandwich_norm')}, per_layer_input_size={p.get('per_layer_input_size') or 0}: "
+                f"expected {want}, the layer is drawn as {template.get('slots')}"
+            )
+    softcap(sections, p, problems)
     if cache:
-        want = cache_bytes(p)
+        rule = fact("kv_cache_window")
+        if windowed(p) and rule not in CACHE_WINDOWS:
+            problems.append(
+                f"cache: sliding-window layers need an implementation fact for how many positions they keep, got {rule!r}"
+            )
+        want = cache_bytes(p, window_rule=rule)
         for r in cache.get("runtimes", []):
             rep = r.get("representation")
-            if rep not in want or r.get("grow") != want[rep]:
-                problems.append(f"cache: {rep} draws {r.get('grow')} bytes/token, recomputed {want.get(rep)}")
+            got = r.get("grow") if "window" not in r else {k: r.get(k) for k in ("grow", "window", "windowed")}
+            if rep not in want or got != want[rep]:
+                problems.append(f"cache: {rep} draws {got} bytes/token, recomputed {want.get(rep)}")
     if problems:
         raise SemanticError(model, problems)
 
@@ -217,7 +344,7 @@ def integrity(s, p, say):
         if not lo <= k <= hi:
             say(f"{n['id']}: {op} takes {lo}–{hi} input(s), has {k}")
         for e in s.src[n["id"]]:
-            if e != "in" and e not in known:
+            if not is_input(e) and e not in known:
                 say(f"{n['id']}: input from unknown part {e!r}")
     # Operations with their own glyph must be drawn with it (a replacement must not look like an addition).
     for n in s.nodes:
@@ -225,7 +352,7 @@ def integrity(s, p, say):
         if want and n.get("ic") != want:
             say(f"{n['id']}: {n['op']} is drawn with the {n.get('ic')!r} glyph, expected {want!r}")
     # Every part is reachable from the section input and reaches an output.
-    reach, todo = set(), [n for n in s.nodes if "in" in s.src[n["id"]]]
+    reach, todo = set(), [n for n in s.nodes if any(is_input(e) for e in s.src[n["id"]])]
     while todo:
         n = todo.pop()
         if n["id"] not in reach:
@@ -272,15 +399,31 @@ def integrity(s, p, say):
 
 
 # ---------------------------------------------------------------- attention
-def attention(s, p, say, vision=False):
+def attention(s, p, say, vision=False, fact=lambda name: None, strict=False, layer_type=None):
     for a in s.ops("attention"):
         attrs = a.get("attrs") or {}
         mask = attrs.get("mask")
         if vision and mask != "block_diagonal":
             say(f"{a['id']}: a vision encoder attends within each image (block_diagonal), drawn {mask!r}")
         if not vision:
-            if mask != "causal":
-                say(f"{a['id']}: decoder attention must be causal, drawn {mask!r}")
+            sliding = layer_type == "sliding_attention" and windowed(p)
+            if mask != ("sliding" if sliding else "causal"):
+                say(
+                    f"{a['id']}: a {layer_type or 'decoder'} layer masks {'sliding' if sliding else 'causal'}, drawn {mask!r}"
+                )
+            if sliding and attrs.get("window") != p.get("sliding_window"):
+                say(f"{a['id']}: sliding window {attrs.get('window')}, configuration {p.get('sliding_window')}")
+            if not sliding and "window" in attrs:
+                say(f"{a['id']}: a global layer draws a window {attrs['window']}")
+            # An explicit softmax scale (in place of 1/√head_dim) needs the implementation fact that sets it.
+            if "scale" in attrs or fact("softmax_scale") is not None:
+                want_scale = fact("softmax_scale")
+                if want_scale == "query_pre_attn_scalar^-0.5":  # Gemma 3: modeling_gemma3.py L290
+                    want_scale = p["query_pre_attn_scalar"] ** -0.5 if p.get("query_pre_attn_scalar") else None
+                if want_scale is None or attrs.get("scale") is None or abs(attrs["scale"] - want_scale) > 1e-12:
+                    say(
+                        f"{a['id']}: softmax scale {attrs.get('scale')}, the implementation uses {fact('softmax_scale')}"
+                    )
             if attrs.get("qk") != p.get("head_dim"):
                 say(f"{a['id']}: query/key width {attrs.get('qk')}, configuration {p.get('head_dim')}")
             want = softmax_multiplier(p)
@@ -328,16 +471,28 @@ def attention(s, p, say, vision=False):
         say(f"{a['id']}: the configuration has a {latent}-wide query latent; the query path is {chain}")
     if not latent and projections != 1:
         say(f"{a['id']}: the configuration projects the query directly; the query path is {chain}")
+    v_head = p.get("v_head_dim", p.get("head_dim"))
     out_shape = a.get("shape")
-    if out_shape and out_shape[1:] != [p.get("num_attention_heads"), p.get("v_head_dim")]:
-        say(
-            f"{a['id']}: attention output {out_shape}, configuration {p.get('num_attention_heads')} heads × {p.get('v_head_dim')}"
-        )
-    rot = p.get("mla_qk_rope_head_dim")
+    if out_shape and out_shape[1:] != [p.get("num_attention_heads"), v_head]:
+        say(f"{a['id']}: attention output {out_shape}, configuration {p.get('num_attention_heads')} heads × {v_head}")
+    # Rotary width: MLA rotates only its rope part; other attention rotates head_dim × partial_rotary_factor.
+    rope_block = p.get("rope") or {}
+    partial = rope_block.get("partial_rotary_factor", 1.0)
+    if rope_block.get("rope_type") == "proportional":  # rotates 2 · ⌊partial · head_dim / 2⌋ values (rope_utils)
+        rot = 2 * int(partial * p.get("head_dim", 0) // 2)
+    else:
+        rot = p.get("mla_qk_rope_head_dim") or int(p.get("head_dim", 0) * partial)
+    scaling = rope_block.get("scaling") if isinstance(rope_block.get("scaling"), dict) else None
     for r in s.ops("rope"):
         at = r.get("attrs") or {}
         if at.get("rotated") != rot or ("slice" in at and at["slice"] != rot):
             say(f"{r['id']}: rotates {at}, configuration rotary width {rot}")
+        # Linear position scaling: drawn exactly when this layer type's RoPE block configures it, with its factor.
+        linear = (
+            scaling.get("factor") if scaling and scaling.get("rope_type", scaling.get("type")) == "linear" else None
+        )
+        if at.get("linear_factor") != linear:
+            say(f"{r['id']}: linear RoPE factor {at.get('linear_factor')}, configuration {linear}")
     caches = s.ops("cache")
     for n in s.ops("rmsnorm"):
         at = n.get("attrs") or {}
@@ -347,6 +502,12 @@ def attention(s, p, say, vision=False):
         say(
             f"{query[0]['id']}: query heads {query[0].get('shape')}, configuration rotary {rot} + non-rotary = {p.get('head_dim')}"
         )
+    shared = s.ops("kv_reuse")
+    if shared:
+        return kv_reuse_attention(s, p, say, a, query[0], shared, caches)
+    kv = [c for c in caches if (c.get("attrs") or {}).get("representation") == "kv"]
+    if kv:
+        return kv_attention(s, p, say, a, query[0], kv, fact, strict, layer_type)
     if caches:
         c = caches[0]
         expand = [u for u in s.users[c["id"]] if u.get("op") == "projection"]
@@ -363,6 +524,213 @@ def attention(s, p, say, vision=False):
         want = p.get("mla_kv_lora_rank", 0) + p.get("mla_qk_rope_head_dim", 0)
         if c.get("shape", [None])[-1] != want:
             say(f"{c['id']}: cache width {c.get('shape')}, configuration latent + rope = {want}")
+
+
+def kv_attention(s, p, say, a, query, caches, fact=lambda name: None, strict=False, layer_type=None):
+    """Grouped-query (or multi-head) attention with a key-value cache: the cache holds the rotated keys and the
+    unrotated values of the key-value heads; attention reads the rotated query and that cache, shared by groups of
+    num_attention_heads / num_kv_heads query heads."""
+    c = caches[0]
+    srcs = [x for x in s.sources(c) if x != "in"]
+    if sorted(x.get("op") for x in srcs) not in (["projection", "rope"], ["rope", "split"], ["rmsnorm", "rope"]):
+        say(f"{c['id']}: a KV cache holds the rotated keys and the values, drawn {[x.get('op') for x in srcs]}")
+    else:
+        key = next(x for x in srcs if x.get("op") == "rope")
+        values(s, p, say, key, next(x for x in srcs if x is not key), fact, strict, layer_type)
+        if (key.get("shape") or [None, None])[1] != p.get("num_kv_heads"):
+            say(
+                f"{key['id']}: cached keys have {key.get('shape')}, configuration {p.get('num_kv_heads')} key-value heads"
+            )
+    want = 2 * p.get("num_kv_heads", 0) * p.get("head_dim", 0)
+    if c.get("shape", [None])[-1] != want:
+        say(f"{c['id']}: cache width {c.get('shape')}, configuration 2 × kv_heads × head_dim = {want}")
+    if {id(x) for x in s.sources(a) if x != "in"} != {id(query), id(c)}:
+        say(
+            f"{a['id']}: attention reads the rotated query and the KV cache, drawn {[x if x == 'in' else x['id'] for x in s.sources(a)]}"
+        )
+    at = a.get("attrs") or {}
+    if (at.get("heads"), at.get("kv_heads")) != (p.get("num_attention_heads"), p.get("num_kv_heads")):
+        say(f"{a['id']}: {at.get('heads')} query heads over {at.get('kv_heads')} KV heads, configuration "
+            f"{p.get('num_attention_heads')} over {p.get('num_kv_heads')}")  # fmt: skip
+    norms = [n for n in s.ops("rmsnorm") if n.get("tensor", "").endswith(("q_norm.weight", "k_norm.weight"))]
+    if bool(norms) != bool(p.get("qk_norm")):
+        say(f"QK-norm drawn={bool(norms)}, configuration qk_norm={p.get('qk_norm')}")
+    for n in norms:  # per-head norms apply before RoPE
+        if not any(u.get("op") == "rope" for u in s.users[n["id"]]):
+            say(f"{n['id']}: the per-head norm feeds RoPE")
+
+
+def values(s, p, say, key, value, fact, strict, layer_type):
+    """The cached values: a value projection, or (attention_k_eq_v on global layers) the key projection itself; an
+    optional weightless norm applies to the values only."""
+    proj = value
+    # A weightless value norm is drawn exactly when the implementation applies one.
+    if strict and (value.get("op") == "rmsnorm") != (fact("value_norm") == "weightless_rmsnorm"):
+        say(
+            f"{value['id']}: value norm drawn={value.get('op') == 'rmsnorm'}, implementation value_norm={fact('value_norm')!r}"
+        )
+    if value.get("op") == "rmsnorm":
+        if value.get("tensor") or (value.get("attrs") or {}).get("learned_scale") is not False:
+            say(f"{value['id']}: the value norm has no learned scale (no weight in the header)")
+        up = [x for x in s.sources(value) if x != "in"]
+        proj = up[0] if len(up) == 1 else None
+    key_proj = [x for x in s.ancestors(key) if x.get("op") == "projection"]
+    if proj is None or proj.get("op") not in ("projection", "split") or len(key_proj) != 1:
+        return say(f"{value['id']}: values come from one projection, drawn {proj and proj.get('op')}")
+    k_eq_v = bool(p.get("attention_k_eq_v")) and layer_type == "full_attention"
+    stored = any(t.endswith("v_proj.weight") for t in s.sec.get("tensors", {}))
+    if k_eq_v:
+        if strict and fact("values_from_keys") != "key_projection_before_norm":
+            say("values from keys: needs the implementation fact values_from_keys")
+        if proj is not key_proj[0] or stored:
+            say(f"{value['id']}: attention_k_eq_v reuses the key projection as values (no v_proj), drawn from "
+                f"{proj.get('tensor') or proj['id']}, v_proj stored={stored}")  # fmt: skip
+    elif proj is key_proj[0]:
+        say(f"{value['id']}: values come from their own projection, drawn from the key projection")
+
+
+def softcap(sections, p, problems):
+    """A final logit soft-cap (cap · tanh(logits / cap)) is drawn exactly when configured, reading the output head
+    and feeding the token choice."""
+    caps = [(s, n) for s in sections.values() for n in s.ops("softcap")]
+    want = p.get("final_logit_softcapping")
+    if bool(caps) != bool(want) or len(caps) > 1:
+        return problems.append(
+            f"output: {len(caps)} logit soft-cap(s) drawn, configuration final_logit_softcapping={want}"
+        )
+    for s, n in caps:
+        if (n.get("attrs") or {}).get("cap") != want:
+            problems.append(f"{s.key}: {n['id']}: soft-cap {(n.get('attrs') or {}).get('cap')}, configuration {want}")
+        if [x.get("tensor") for x in s.sources(n) if x != "in"] != ["lm_head.weight"] and not any(
+            x != "in" and x.get("op") == "logits" for x in s.sources(n)
+        ):
+            problems.append(f"{s.key}: {n['id']}: the soft-cap reads the output head's logits")
+        if not any(u.get("op") == "select_token" for u in s.users[n["id"]]):
+            problems.append(f"{s.key}: {n['id']}: the capped logits choose the next token")
+
+
+def kv_reuse_attention(s, p, say, a, query, shared, caches):
+    """A layer reusing another layer's keys and values: it owns no cache and no key/value projections, and attention
+    reads its query and the keys and values of exactly the producer layer the configuration implies."""
+    if len(shared) != 1 or caches:
+        return say(
+            f"a KV-reusing layer reads one shared K/V and owns no cache; drawn {len(shared)} shared, {len(caches)} cache(s)"
+        )
+    sh = shared[0]
+    if any((n.get("tensor") or "").endswith(("k_proj.weight", "v_proj.weight")) for n in s.nodes):
+        say("a KV-reusing layer draws a key or value projection")
+    if s.src[sh["id"]] != ["in:kv"] or (s.sec.get("inputs") or {}).get("kv", {}).get("source") != "kv_producer":
+        say(f"{sh['id']}: the shared K/V must come from the kv_producer input, drawn {s.src[sh['id']]}")
+    reuse = reuse_map(p)
+    producers = {reuse.get(i) for i in s.members}
+    if None in producers or len(producers) != 1:
+        return say(
+            f"layers {[i + 1 for i in s.members]} do not reuse one producer (configuration: {sorted(map(str, producers))})"
+        )
+    want = producers.pop() + 1
+    at = sh.get("attrs") or {}
+    if at.get("source_layer") != want or s.sec.get("kv_source") != want:
+        say(f"{sh['id']}: reads layer {at.get('source_layer')}, the configuration's producer is layer {want}")
+    if (at.get("kv_heads"), at.get("head_dim")) != (p.get("num_kv_heads"), p.get("head_dim")):
+        say(
+            f"{sh['id']}: shared {at.get('kv_heads')} × {at.get('head_dim')}, configuration {p.get('num_kv_heads')} × {p.get('head_dim')}"
+        )
+    if {id(x) for x in s.sources(a) if x != "in"} != {id(query), id(sh)}:
+        say(f"{a['id']}: attention reads the query and the shared K/V")
+    at = a.get("attrs") or {}
+    if (at.get("heads"), at.get("kv_heads")) != (p.get("num_attention_heads"), p.get("num_kv_heads")):
+        say(f"{a['id']}: {at.get('heads')} query heads over {at.get('kv_heads')} KV heads, configuration "
+            f"{p.get('num_attention_heads')} over {p.get('num_kv_heads')}")  # fmt: skip
+
+
+def per_layer_branch(s, p, say):
+    """gate(h) → activation → × this layer's per-layer input → projection to the hidden width."""
+    if not p.get("per_layer_input_size"):
+        return say("a per-layer-input branch is drawn but the configuration has no per-layer inputs")
+    if (s.sec.get("inputs") or {}).get("per_layer", {}).get("source") != "per_layer_input":
+        say("the per-layer branch needs the per_layer_input source")
+    muls = s.ops("multiply")
+    if len(muls) != 1:
+        return say(f"the per-layer branch multiplies once, drawn {len(muls)}")
+    m = muls[0]
+    srcs = s.src[m["id"]]
+    if len(srcs) != 2 or "in:per_layer" not in srcs or sum(not is_input(e) for e in srcs) != 1:
+        say(f"{m['id']}: multiply joins the activated gate and the per-layer input, drawn {s.src[m['id']]}")
+    act = [x for x in s.sources(m) if x != "in" and x.get("op") in GATED]
+    want = ACTIVATIONS.get(p.get("activation"))
+    if len(act) != 1 or act[0]["op"] != want or [x.get("op") for x in s.sources(act[0]) if x != "in"] != ["projection"]:
+        say(f"{m['id']}: the gate is a projection of the residual followed by {want}")
+    elif s.src[s.sources(act[0])[0]["id"]] != ["in"]:
+        say("the per-layer gate reads the residual stream")
+    out = [n for n in s.nodes if "out" in n]
+    if len(out) != 1 or out[0].get("op") != "projection" or (out[0].get("shape") or [None])[-1] != p.get("hidden_size"):
+        say("the per-layer branch ends with a projection to the hidden width")
+    if (m.get("shape") or [None])[-1] != p.get("per_layer_input_size"):
+        say(f"{m['id']}: {m.get('shape')}, configuration per_layer_input_size {p.get('per_layer_input_size')}")
+
+
+def parallel_ffn(s, p, say):
+    """Dense MLP on the normalized input, router and experts on the residual from before the norm (both through their
+    own norms), each branch post-normalized, then summed."""
+    spec = (s.sec.get("inputs") or {}).get("residual") or {}
+    if spec.get("source") != "pre_norm_residual":
+        say(f"the residual input must come from before the pre-norm, declared {spec.get('source')!r}")
+    if not p.get("moe_parallel_block"):
+        say("a parallel MoE block is drawn but the configuration does not enable one")
+
+    def reads(n, name):  # does n descend from section input `name` ("in" or "in:<x>")
+        seen, todo = set(), [n]
+        while todo:
+            x = todo.pop()
+            if name in s.src[x["id"]]:
+                return True
+            for y in s.sources(x):
+                if y != "in" and y["id"] not in seen:
+                    seen.add(y["id"])
+                    todo.append(y)
+        return False
+
+    score = next((n for n in s.nodes if n.get("op") in SCORES), None)
+    routed = s.one("routed_experts")
+    if score is None or routed is None:
+        return say("a parallel block needs a router score and routed experts")
+    if not reads(score, "in:residual") or reads(score, "in"):
+        say(f"{score['id']}: the router reads only the residual from before the pre-norm")
+    for x in [y for y in s.sources(routed) if y != "in"]:
+        if x.get("op") == "rmsnorm" and (s.src[x["id"]] != ["in:residual"]):
+            say(f"{x['id']}: the experts' norm reads the residual from before the pre-norm")
+    if not any(y != "in" and y.get("op") == "rmsnorm" and s.src[y["id"]] == ["in:residual"] for y in s.sources(routed)):
+        say(f"{routed['id']}: the experts read a normalized copy of the pre-norm residual")
+    dense = [m for m in s.ops("multiply") if reads(m, "in")]
+    if len(dense) != 1 or reads(dense[0], "in:residual"):
+        say("the dense MLP reads only the pre-FFN-normalized input")
+    out = [n for n in s.nodes if "out" in n]
+    if len(out) != 1 or out[0].get("op") != "add":
+        return say("the two branches are summed at the section output")
+    parts = [x for x in s.sources(out[0]) if x != "in"]
+    if sorted(x.get("op") for x in parts) != ["rmsnorm", "rmsnorm"]:
+        say(f"{out[0]['id']}: sums two post-normalized branches, drawn {[x.get('op') for x in parts]}")
+    elif sorted([reads(parts[0], "in:residual"), reads(parts[1], "in:residual")]) != [False, True]:
+        say(f"{out[0]['id']}: one summand is the dense MLP, the other the experts")
+
+
+def ffn_width(s, p, say):
+    """The drawn feed-forward width per layer: ffn_intermediate, doubled on KV-reusing layers when the configuration
+    sets use_double_wide_mlp (modeling_gemma4.py L1050–1055)."""
+    gate = next(
+        (n for n in s.nodes if (n.get("tensor") or "").endswith(("mlp.gate_proj.weight", "mlp.gate_up_proj.weight"))),
+        None,
+    )
+    base = p.get("ffn_intermediate") or (p.get("dense_ffn_intermediate") if p.get("moe_parallel_block") else None)
+    if gate is None or not base:
+        return
+    reuse = reuse_map(p)
+    widths = {base * (2 if p.get("double_wide_mlp") and i in reuse else 1) for i in s.members}
+    drawn = (gate.get("shape") or [None])[-1] // (2 if gate["tensor"].endswith("gate_up_proj.weight") else 1)
+    if len(widths) != 1 or drawn != widths.pop():
+        say(
+            f"{gate['id']}: drawn width {drawn} for layers {s.members[0] + 1}–{s.members[-1] + 1}, configuration gives {sorted(widths) or 'mixed widths'}"
+        )
 
 
 # ---------------------------------------------------------------- MoE routing
@@ -398,7 +766,8 @@ def routing(s, p, fact, say, strict=True):
         say(f"{g['id']}: gates must come from the unbiased scores ({score['id']})")
     if any(x != "in" and x.get("op") == "bias_add" for x in s.sources(g)):
         say(f"{g['id']}: gates read the biased scores")
-    norm = bool(r.get("norm_topk_prob"))
+    # Renormalization is configured (norm_topk_prob) or fixed by the implementation (Gemma 4: always, L1314).
+    norm = bool(r.get("norm_topk_prob")) if "norm_topk_prob" in r else bool(fact("moe_renormalize"))
     if (g["op"] == "gather_normalize") != norm:
         say(f"{g['id']}: draws {g['op']}, configuration norm_topk_prob={r.get('norm_topk_prob')}")
     grouped = (r.get("n_group") or 1) > 1 and (r.get("topk_group") or 1) < (r.get("n_group") or 1)
@@ -419,8 +788,11 @@ def routing(s, p, fact, say, strict=True):
     if top is None or top.get("shape", [None])[-1] != p.get("moe_active_experts"):
         say(f"top-k draws {top and top.get('shape')}, configuration keeps {p.get('moe_active_experts')}")
     sc = s.one("scale")
-    if sc is None or (sc.get("attrs") or {}).get("factor") != r.get("routed_scaling_factor"):
-        say(f"routing scale {sc and sc.get('attrs')}, configuration {r.get('routed_scaling_factor')}")
+    if sc is None:
+        if r.get("routed_scaling_factor", 1.0) != 1.0:
+            say(f"no routing scale drawn, configuration routed_scaling_factor {r.get('routed_scaling_factor')}")
+    elif (sc.get("attrs") or {}).get("factor") != r.get("routed_scaling_factor"):
+        say(f"routing scale {sc.get('attrs')}, configuration {r.get('routed_scaling_factor')}")
     routed = s.one("routed_experts")
     at = (routed or {}).get("attrs") or {}
     if (at.get("count"), at.get("active"), at.get("width")) != (
@@ -450,16 +822,38 @@ def routing(s, p, fact, say, strict=True):
 
 
 # ---------------------------------------------------------------- feed-forward and residual
-def gated_ffn(s, say):
+def gated_ffn(s, say, p=None):
+    want = ACTIVATIONS.get((p or {}).get("activation"), "silu")
+    for n in s.nodes:
+        if n.get("op") in GATED and n.get("op") != want:
+            say(f"{n['id']}: draws {n['op']}, the configured activation {(p or {}).get('activation')!r} is {want}")
     for m in s.ops("multiply"):
         srcs = [x for x in s.sources(m) if x != "in"]
-        acts = [x for x in srcs if x.get("op") == "silu"]
-        if len(acts) != 1 or len(srcs) != 2 or [x.get("op") for x in srcs if x not in acts] != ["projection"]:
+        acts = [x for x in srcs if x.get("op") in GATED]
+        if (
+            len(acts) != 1
+            or len(srcs) != 2
+            or [x.get("op") for x in srcs if x not in acts] not in (["projection"], ["split"])
+        ):
             say(
                 f"{m['id']}: multiply joins the activated gate and the up projection, drawn {[x.get('op') for x in srcs]}"
             )
             continue
         act_src = [x for x in s.sources(acts[0]) if x != "in"]
+        up = [x for x in srcs if x not in acts][0] if len(srcs) == 2 else None
+        if [x.get("op") for x in act_src] == ["split"] and up is not None and up.get("op") == "split":
+            # Fused gate_up_proj: the gate is the first half and the features the second, from one projection.
+            parents = [s.sources(act_src[0]), s.sources(up)]
+            fused = parents[0] == parents[1] and len(parents[0]) == 1 and parents[0][0] != "in"
+            if not fused or not parents[0][0].get("tensor", "").endswith("gate_up_proj.weight"):
+                say(f"{m['id']}: gate and features must be the two halves of one gate_up projection")
+            elif ((act_src[0].get("attrs") or {}).get("part"), (up.get("attrs") or {}).get("part")) != (0, 1):
+                say(
+                    f"{acts[0]['id']}: the activation applies to the first half (gate), the second half is the features"
+                )
+            if len([u for u in s.users[m["id"]] if u.get("op") == "projection"]) != 1:
+                say(f"{m['id']}: the product feeds one down projection")
+            continue
         if [x.get("op") for x in act_src] != ["projection"]:
             say(f"{acts[0]['id']}: the activation applies to the gate projection only")
             continue

@@ -1,0 +1,8 @@
+{
+ "checkpoint": "moonshotai/Kimi-K2-Instruct@fd1984e2b7a3350dbf7305fe73a4ede25c14de50",
+ "files": {
+  "repo_info.json": "c8fb1b3778a43cc5ec6ab2afce04f73802c91c6c7966c4452d87b8c02b5a04a2",
+  "sources.json": "69126845cc32bf13b6d4bf22bca832712286d344dfdaef69212c15e7890beb6f",
+  "tensors.json.gz": "54f7968826afbd46c740144d20266ae4bb576522d3be31000258bd4960bcdde9"
+ }
+}

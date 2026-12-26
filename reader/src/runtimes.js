@@ -7,6 +7,10 @@
 // is a value a published serving command uses. The memory calculator states its assumptions and labels its result
 // a theoretical estimate.
 const ctxLine=(lines)=>lines?' (model card '+lines+')':'';
+// Bytes per token of one runtime cache: unbounded layers grow with every token; sliding-window layers (window,
+// windowed) stop growing once they hold their last `window` positions.
+const cacheAt=(r,t)=>r.grow*t+(r.window?r.windowed*Math.min(t,r.window):0);
+const cacheSay=r=>fmt(r.grow)+' bytes per token'+(r.window?' for global layers, plus '+fmt(r.windowed)+' bytes per token for the last '+fmt(r.window)+' positions of sliding-window layers':'');
 const ctxRows=x=>{
  const c=x.context_detail,r=[['Configured maximum context',fmt(c.configured)+' positions (configuration)']];
  r.push(['Publisher-advertised context',c.advertised?c.advertised.wording+ctxLine(c.advertised.lines):'Not stated on the model card']);
@@ -24,13 +28,13 @@ architecture=(base=>function(){
 memory=(base=>function(bits=4,n=4096,rt=0){
  const x=m(),runs=x.cache.runtimes;
  if(!runs)return base(bits,n);
- const c=x.context_detail,t=Math.max(1,Math.min(n,x.context)),r=runs[rt]||runs[0],w=x.params.total*bits/8,kv=r.grow*t;
+ const c=x.context_detail,t=Math.max(1,Math.min(n,x.context)),r=runs[rt]||runs[0],w=x.params.total*bits/8,kv=cacheAt(r,t);
  const ctx=c?'Tokens are limited to the configured maximum, '+fmt(c.configured)+' positions'+(c.advertised?'; the publisher advertises '+esc(c.advertised.wording)+ctxLine(c.advertised.lines):'')+(c.runtime_example?'; '+esc(c.runtime_example.runtime)+' example: '+fmt(c.runtime_example.tokens)+ctxLine(c.runtime_example.lines):'')+'. ':'This assumes up to '+fmt(x.context)+' tokens. ';
  $('demo').innerHTML='<div class="toolbar">'+pick(['4 bit','8 bit','16 bit'],[4,8,16].indexOf(bits),'memory([4,8,16][+this.value],'+t+','+rt+')','Weight precision')+
   pick(runs.map(z=>z.name),runs.indexOf(r),'memory('+bits+','+t+',+this.value)','Runtime cache')+
   '<label>Tokens in use<input type="number" min="1" max="'+x.context+'" value="'+t+'" onchange="if(this.reportValidity())memory('+bits+',this.valueAsNumber,'+rt+')" required></label></div>'+
-  '<div class="result"><strong>'+gib(w+kv)+'</strong> theoretical estimate for one sequence</div><p>'+gib(w)+' of weights'+(x.params.mtp?' (main model; the '+fmt(x.params.mtp)+'-parameter MTP module is not included)':'')+' + '+gib(kv)+' of 16-bit cache at '+fmt(t)+' tokens: '+fmt(r.grow)+' bytes per token, '+esc(r.name)+'.</p>'+
-  '<div class="note">Assumptions: one sequence (batch 1); every weight stored at the selected precision; cache values at 16 bits; '+(x.params.mtp?'no MTP draft cache; ':'')+'no quantization metadata, activations, runtime or scratch buffers. The cache depends on the runtime: '+runs.map(z=>esc(z.name)+' '+fmt(z.grow)+' bytes per token').join('; ')+'. '+ctx+'Actual device fit depends on the runtime.</div>'
+  '<div class="result"><strong>'+gib(w+kv)+'</strong> theoretical estimate for one sequence</div><p>'+gib(w)+' of weights'+(x.params.mtp?' (main model; the '+fmt(x.params.mtp)+'-parameter MTP module is not included)':'')+' + '+gib(kv)+' of 16-bit cache at '+fmt(t)+' tokens: '+cacheSay(r)+', '+esc(r.name)+'.</p>'+
+  '<div class="note">Assumptions: one sequence (batch 1); every weight stored at the selected precision; cache values at 16 bits; '+(x.params.mtp?'no MTP draft cache; ':'')+'no quantization metadata, activations, runtime or scratch buffers. The cache depends on the runtime: '+runs.map(z=>esc(z.name)+' '+cacheSay(z)).join('; ')+'. '+ctx+'Actual device fit depends on the runtime.</div>'
 })(memory);
 // Offline answers (local() in app.js): where they state a model's context, a model with context_detail gets the
 // labelled values instead: the configured maximum, the publisher's own wording and any serving example, labelled

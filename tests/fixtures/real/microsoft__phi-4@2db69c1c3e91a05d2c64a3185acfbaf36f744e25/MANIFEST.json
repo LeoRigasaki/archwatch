@@ -1,0 +1,10 @@
+{
+ "checkpoint": "microsoft/phi-4@2db69c1c3e91a05d2c64a3185acfbaf36f744e25",
+ "files": {
+  "README.md": "4cc56faa6a5bcbde6227789b2ef9aedfde481ca660c8a4b686703aae19b00011",
+  "config.json": "07eedad2c48798b6e3728e4a1b75e0e092019a375ba725a40e40c78d13664045",
+  "model.safetensors.index.json.gz": "3d38ee712174dae1b83d7a6cdc883c79d06602f01baac90dad30000b68d467ef",
+  "repo_info.json": "1641dc5e43ce02050a0f093be637ac0b2c963037895e317bb166bd7796560987",
+  "tensors.json.gz": "03543f49a58c05861f83508319cb65d27d11bf4b80e599f5946ae9e8e242777e"
+ }
+}

@@ -440,3 +440,69 @@ def test_synthetic_evidence_is_never_accepted_for_real_ids(tmp_path, glm_doc):
 
 def test_generated_yaml_round_trips(glm_doc):
     assert yaml.safe_load(dump(glm_doc)) == glm_doc
+
+
+# --- Multiple block inputs, branch templates, variant-scoped features, cross-layer KV references ----------------
+
+
+@pytest.mark.parametrize(
+    ("mechanism", "name", "edit", "message"),
+    [
+        (
+            "parallel_moe",
+            "undeclared named input",
+            lambda m: m["nodes"][6]["from"].__setitem__(0, {"input": "elsewhere"}),
+            "undeclared input",
+        ),
+        (
+            "parallel_moe",
+            "unknown input source",
+            lambda m: m["inputs"]["residual"].__setitem__("source", "anywhere"),
+            "needs a source",
+        ),
+        ("per_layer_input", "input with no consumer", lambda m: m["nodes"][2]["from"].pop(), "needs 2 inputs"),
+        (
+            "gemma4_attention",
+            "feature on a variant it does not apply to",
+            lambda m: m["features"]["kv_reuse"]["variants"].append("global_k_eq_v"),
+            "drops unknown tensor",
+        ),
+        (
+            "gemma4_attention",
+            "unknown sharing rule",
+            lambda m: m["features"]["kv_store"].__setitem__("kv_store", "nearest"),
+            "unknown sharing rule",
+        ),
+    ],
+)
+def test_new_library_structures_are_validated(mechanism, name, edit, message):
+    lib = library()
+    edit(lib["mechanisms"][mechanism])
+    with pytest.raises(GraphError, match=message):
+        check_mechanism(lib, mechanism, lib["mechanisms"][mechanism])
+
+
+def test_feature_outside_its_variants_is_refused():
+    from graph import resolve
+
+    with pytest.raises(GraphError, match="does not apply to variant"):
+        resolve(library(), "gemma4_attention", "global_k_eq_v", ["kv_reuse"])
+
+
+def test_kv_sharing_rule_names_the_last_earlier_producer_of_each_type():
+    from graph import kv_sharing
+
+    types = ["sliding_attention"] * 4 + ["full_attention"] + ["sliding_attention"] * 4 + ["full_attention"]
+    share = kv_sharing({"layer_types": types, "kv_shared_layer_count": 4})
+    # 0-based: layers 6–8 (sliding) read layer 5, the last earlier sliding layer; layer 9 (global) reads layer 4.
+    assert share["source"] == {6: 5, 7: 5, 8: 5, 9: 4}
+    assert share["consumers"] == {5: [6, 7, 8], 4: [9]}
+    assert kv_sharing({"layer_types": types, "kv_shared_layer_count": 10}) is None  # no producer: never guessed
+    assert kv_sharing({"layer_types": types}) is None
+
+
+def test_template_branches_must_start_with_attention_and_ffn(glm_doc):
+    lib = library()
+    lib["layers"][glm_doc["models"][0]["graph"]["layer"]]["branches"] = [{"slot": "ffn"}, {"slot": "attention"}]
+    with pytest.raises(GraphError, match="unsupported branches"):
+        compile_entry(glm_doc, library=lib)

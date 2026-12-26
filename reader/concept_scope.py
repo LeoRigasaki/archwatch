@@ -75,7 +75,7 @@ def applicable(p, facts, status):
             status=status("moe_routing"),
             fields=["moe_routing"],
         )
-    if p.get("vision_encoder_layers"):
+    if p.get("vision_encoder_layers") and p.get("vision_spatial_merge_size"):  # the drawn (Pixtral) image path
         v = p
         out["vision-patches"] = dict(
             scope=f"{v['vision_patch_size']} × {v['vision_patch_size']} patches of {v['vision_num_channels']} channels → {fmt(v['vision_hidden_size'])} values; 2D RoPE.",

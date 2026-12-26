@@ -91,13 +91,19 @@ def sheet(view, drawing, oracle=None, verification=None):
         "query": f"{p['mla_q_lora_rank']:,}-wide query latent"
         if p.get("mla_q_lora_rank")
         else "direct query projection",
-        "kv_latent": p["mla_kv_lora_rank"],
-        "rotary_key": p["mla_qk_rope_head_dim"],
-        "qk_head": p["head_dim"],
-        "v_head": p["v_head_dim"],
         "mask": attend["attrs"]["mask"],
         "softmax_multiplier": attend["attrs"].get("softmax_mult", 1.0),
     }
+    if "mla_kv_lora_rank" in p:  # multi-head latent attention
+        attention.update(
+            kv_latent=p["mla_kv_lora_rank"],
+            rotary_key=p["mla_qk_rope_head_dim"],
+            qk_head=p["head_dim"],
+            v_head=p["v_head_dim"],
+        )
+    else:  # grouped-query attention with a key-value cache
+        attention.update(query="query projection" + (" with per-head QK-norm" if p.get("qk_norm") else ""),
+                         kv_heads=p["num_kv_heads"], head=p["head_dim"], group=p["num_attention_heads"] // p["num_kv_heads"])  # fmt: skip
     position = {
         "rope_theta": (p.get("rope") or {}).get("rope_theta"),
         "yarn": {
@@ -268,7 +274,8 @@ def markdown(s):
     L += ["", "## Dimensions and attention", "", "| Fact | Value |", "|---|---|",
           f"| Decoder layers · hidden · vocabulary | {fmt(d['layers'])} · {fmt(d['hidden'])} · {fmt(d['vocabulary'])} ({'tied' if d['tied_embeddings'] else 'untied'}) |",
           f"| Attention | {a['mechanism']} ({a['variant']}), {a['heads']} heads, {a['query']} |",
-          f"| KV latent · rotary key · q/k head · v head | {a['kv_latent']} · {a['rotary_key']} · {a['qk_head']} · {a['v_head']} |",
+          (f"| KV latent · rotary key · q/k head · v head | {a['kv_latent']} · {a['rotary_key']} · {a['qk_head']} · {a['v_head']} |"
+           if "kv_latent" in a else f"| KV heads · head width · query heads per KV head | {a['kv_heads']} · {a['head']} · {a['group']} |"),
           f"| Mask · softmax multiplier (exact) | {a['mask']} · {a['softmax_multiplier']!r} |",
           f"| Normalization | {s['normalization']} |"]  # fmt: skip
     pos = s["position"]
@@ -349,7 +356,7 @@ def markdown(s):
     if o := s["independent_oracle"]:
         L += ["", "## Independent tensor oracle", "",
               f"{o['predicted']:,} tensors predicted from the raw configuration; {o['stored']:,} stored; documented artifacts "
-              f"{o['documented_artifacts']} {o['artifact_shapes']}; exact match: {fmt(o['matches'])}."]  # fmt: skip
+              f"{o.get('documented_artifacts', 0)} {o.get('artifact_shapes', [])}; exact match: {fmt(o['matches'])}."]  # fmt: skip
     if cmp_ := s["comparison"]:
         L += ["", "## Independent comparison (not a source)", "", f"{cmp_['source']} ({cmp_['match']}; retrieved {cmp_['retrieved']}): "
               + ", ".join(f"{k} {v}" for k, v in sorted(cmp_["values"].items())) + f". {cmp_['url']}"]  # fmt: skip

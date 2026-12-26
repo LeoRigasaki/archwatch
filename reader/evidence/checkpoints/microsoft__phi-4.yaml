@@ -1,0 +1,11 @@
+version: 1
+checkpoint: microsoft/phi-4@2db69c1c3e91a05d2c64a3185acfbaf36f744e25
+card:
+  lines: {}
+cache_used_by:
+  kv: {used_by: "Transformers (c23aa74)", evidence: reference}
+uncertainties:
+  - "phi3 stores fused qkv_proj and gate_up_proj tensors; the pipeline's weight classifier labels these layers \"unknown\", so the Reader adapter verifies every layer's tensors from the headers instead."
+context:
+  advertised: {wording: "16K tokens", lines: L36}
+holds: []

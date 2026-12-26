@@ -189,7 +189,8 @@ def validate_spec(model, rec):
             positive_int(model.get("card_params")) and abs(model["card_params"] / model["params"]["total"] - 1) < 0.02
         ):
             raise ValueError(f"{mid}: card_params must be within 2% of the counted total")
-    for field in RENDERER_FIELDS.get(p.get("model_type"), ()):
+    # A specialized renderer reads these fields; a model described by a compiled graph is drawn by graph.js instead.
+    for field in () if "graph" in rec else RENDERER_FIELDS.get(p.get("model_type"), ()):
         if field not in p:
             raise ValueError(f"{mid}: the {p['model_type']} renderer needs {field}")
     if "linear_attention" in p["layer_types"] and (
@@ -280,10 +281,17 @@ def render(data, diagram):
         + code
         + "\n}\n"
     )
+    app = read("src/app.js")
+    # Preserve the approved standalone Reader byte for byte.
+    if graphs:
+        before_start, start, after_start = app.rpartition("startReader();")
+        if not start:
+            raise ValueError("Missing Reader startup call")
+        app = before_start + read("src/publisher-fallbacks.js") + start + after_start
     return (
         read("src/frame.html")
         .replace("CSSHERE", read("src/theme.css"))
-        .replace("JSHERE", viewer + read("src/architecture.js") + "\n" + read("src/app.js") + extra)
+        .replace("JSHERE", viewer + read("src/architecture.js") + "\n" + app + extra)
         .replace("DATAHERE", js(library))
     )
 
@@ -296,8 +304,8 @@ def write(path, content):
         tmp.replace(path)
 
 
-def build(out, variants=(), *, catalog=CATALOG, model_id=None, extra=()):
-    data, diagram = load_catalog(catalog, extra)
+def build(out, variants=(), *, catalog=CATALOG, model_id=None, extra=(), qualification=False):
+    data, diagram = load_catalog(catalog, extra, qualification=qualification)
     for record in variants:
         from admission import compile_record
 
@@ -322,6 +330,11 @@ if __name__ == "__main__":
     parser.add_argument(
         "--add", type=Path, action="append", default=[], help="Version-2 YAML with graph-described models"
     )
+    parser.add_argument(
+        "--qualification",
+        action="store_true",
+        help="also load qualification previews of held model types (review only)",
+    )
     opts = parser.parse_args()
     if opts.output.resolve() == opts.catalog.resolve():
         parser.error("Choose a different output from the YAML source")
@@ -335,4 +348,5 @@ if __name__ == "__main__":
         catalog=opts.catalog,
         model_id=opts.model,
         extra=opts.add,
+        qualification=opts.qualification,
     )

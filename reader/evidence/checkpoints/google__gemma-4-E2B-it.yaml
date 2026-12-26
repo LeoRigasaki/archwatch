@@ -1,0 +1,21 @@
+version: 1
+checkpoint: google/gemma-4-E2B-it@4adf15748de9e1a0097b6274cee9c15836c41c37
+card:
+  lines: {gemma4_attention.attend: L52}
+  notes:
+    gemma4_attention.attend: "The card describes local sliding-window attention interleaved with full global attention, the final layer always global (L52)."
+# The card's model table has one column per checkpoint (E2B, E4B, 12B, 31B); this checkpoint's column is E2B.
+card_rows:
+  num_layers: {value: 35, lines: L56, column: E2B}
+  params_total: {wording: "5.1B", lines: L55, column: E2B, measure: total, counts: "the stored total with embeddings (5,123,178,979); the card's own effective figure is not reproduced as a count"}
+cache_used_by:
+  kv: {used_by: "Transformers (c23aa74)", evidence: reference}
+uncertainties:
+  - "KV sharing (configuration_gemma4.py L223–248): the last 20 layers reuse the keys and values of the last earlier layer of their own type (modeling_gemma4.py L1204–1205); their cache layer is a dummy that stores nothing (cache_utils.py L2213–2219)."
+  - "The checkpoint stores k_proj, v_proj and k_norm for every reusing layer; the implementation discards them on load (modeling_gemma4.py L1574–1579). They are counted apart from the learned, runtime-used parameters."
+  - "Per-layer inputs (L1556–1571, L1736, L1763–1774) feed a third residual branch in every layer (L1399–1406)."
+  - "The card's 'effective' parameter figure (L55) has no stated definition; it is reported as the publisher's figure and is not derived here."
+  - "The vision and audio towers are verified in the headers but not drawn; the diagram is labelled text decoder only."
+context:
+  advertised: {wording: "128K tokens", lines: L58}
+holds: []

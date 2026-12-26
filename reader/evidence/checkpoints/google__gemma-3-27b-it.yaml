@@ -1,0 +1,13 @@
+version: 1
+checkpoint: google/gemma-3-27b-it@005ad3404e59d6023443cb575daa05336842228a
+card_rows: {}
+cache_used_by:
+  kv: {used_by: "Transformers (c23aa74)", evidence: reference}
+uncertainties:
+  - "The configuration omits layer_types, the RoPE bases, the vocabulary, the activation and the context length; the record uses the Gemma3TextConfig defaults (configuration_gemma3.py L73, L80, L81, L98, L105–111) and says so in each fact's evidence."
+  - "The 6-layer default pattern over 62 layers gives 10 global layers (layers 6, 12, …, 60); layers 61 and 62 are sliding, so the last layer is not global."
+  - "Linear RoPE scaling ×8 applies to the global layers only (configuration_gemma3.py L143–144); sliding layers use base 10,000 without scaling."
+  - "The vision tower and projector are verified in the headers but not drawn; the diagram is labelled text decoder only."
+context:
+  advertised: {wording: "128K tokens", lines: L53}
+holds: []

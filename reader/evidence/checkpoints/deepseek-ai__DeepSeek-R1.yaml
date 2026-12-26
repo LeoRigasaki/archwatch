@@ -1,0 +1,18 @@
+version: 1
+checkpoint: deepseek-ai/DeepSeek-R1@56d4cbbb4d29f4355bab4b9a39ccb717a14ad5ad
+card:
+  lines: {}
+headers:
+  notes:
+    mla.q_a: "Weights are FP8 (E4M3) with 128 × 128 block scales (weight_scale_inv, F32); 45,808 scale tensors are excluded from parameter counts."
+cache_used_by:
+  mla_latent: {used_by: vLLM, evidence: runtime}
+  expanded_kv: {used_by: "shipped modeling code, eager attention", evidence: reference}
+  expanded_kv_padded: {used_by: "shipped modeling code, FlashAttention-2", evidence: reference}
+uncertainties:
+  - "modeling_deepseek.py and configuration_deepseek.py are byte-identical to DeepSeek-V3-Base's (sha256 checked); config.json differs only in transformers_version (4.46.3 vs 4.33.1). R1's report describes training, not a new architecture, so no report is attached."
+  - "An MTP layer is stored (layer 61, 13,463,426,304 parameters); the R1 card does not mention it."
+  - "MTP concatenation order follows the serving runtime (vLLM [enorm(e), hnorm(h)]); the shipped modeling code does not implement MTP."
+context:
+  advertised: {wording: "128K", lines: L93}
+holds: []

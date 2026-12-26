@@ -294,15 +294,19 @@ def test_evidence_is_selected_per_checkpoint_and_never_inherited():
     # Shipped code applies to its exact revision only; another revision of the same repository gets no shipped code.
     with pytest.raises(EvidenceError, match="revision"):
         select(KIMI, "0" * 40, record(KIMI)["published"])
-    # A report applies only to the checkpoints it lists: DeepSeek-V3 (not -Base) gets no report and no shipped code.
+    # A report applies only to the checkpoints it lists: an unlisted sibling of DeepSeek-V3-Base gets no report and no
+    # shipped code (DeepSeek-V3 itself now has its own pinned evidence, so another revision of it is rejected).
     p = dict(record(V3)["published"])
-    s = select("deepseek-ai/DeepSeek-V3", "f" * 40, p)
+    s = select("deepseek-ai/DeepSeek-V3-0324", "f" * 40, p)
     assert "report" not in s["entries"] and "reference" not in s["entries"] and s["checkpoint"] == {}
-    # Library implementations apply by model type and fields; a dense mistral3 checkpoint gets neither.
-    assert (
-        "reference"
-        not in select("mistralai/Mistral-Small-3.1-24B-Base-2503", "a" * 40, {"model_type": "mistral3"})["entries"]
-    )
+    with pytest.raises(EvidenceError, match="revision"):
+        select("deepseek-ai/DeepSeek-V3", "f" * 40, p)
+    # Library implementations apply by model type and fields: a dense mistral3 checkpoint gets the Transformers
+    # mistral language model, never the MLA mistral4 one; an MLA mistral3 checkpoint gets mistral4.
+    dense = select("mistralai/Mistral-Small-3.1-24B-Base-2503", "a" * 40, {"model_type": "mistral3"})["entries"]
+    assert dense["reference"]["id"] == "transformers-mistral@c23aa74"
+    mla = {"model_type": "mistral3", "mla_kv_lora_rank": 256, "moe_num_experts": 128}
+    assert select("mistralai/x", "a" * 40, mla)["entries"]["reference"]["id"] == "transformers-mistral4@c23aa74"
 
 
 def test_cache_representations_need_applicable_evidence(tmp_path, monkeypatch):

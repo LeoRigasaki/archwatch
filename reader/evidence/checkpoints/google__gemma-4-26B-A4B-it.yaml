@@ -1,0 +1,18 @@
+version: 1
+checkpoint: google/gemma-4-26B-A4B-it@4d7ae4984b7db7de8f8457170b3f1a419ee76d52
+card:
+  lines: {gemma4_attention.attend: L52}
+  notes:
+    gemma4_attention.attend: "The card describes local sliding-window attention interleaved with full global attention, the final layer always global (L52)."
+# The card's 26B A4B table (L72–76) is this checkpoint's own.
+card_rows:
+  params_total: {wording: "25.2B", lines: L72, column: 26B A4B, measure: text_total, counts: "text decoder parameters (vision tower excluded); 3.8B active (L73)"}
+cache_used_by:
+  kv: {used_by: "Transformers (c23aa74)", evidence: reference}
+uncertainties:
+  - "Parallel block (modeling_gemma4.py L1378–1397): the dense GeGLU MLP reads the pre-FFN-normalized state; the router and the experts read the residual from before that norm (L1386–1388), each branch has its own post-norm, the two are summed (L1394), then post_feedforward_layernorm and the residual add."
+  - "Active parameters per token (3,822,530,560 = text decoder minus the 120 of 128 idle experts' share) match the card's 3.8B (L73); the input embedding is counted, as the card's figure requires."
+  - "The vision tower is verified in the headers but not drawn; the diagram is labelled text decoder only."
+context:
+  advertised: {wording: "256K tokens", lines: L76}
+holds: []

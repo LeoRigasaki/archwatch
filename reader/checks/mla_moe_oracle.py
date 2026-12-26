@@ -28,6 +28,15 @@ LAYOUTS = {
     "deepseek-ai/DeepSeek-V3-Base": ("fp8_block", {}),
     "deepseek-ai/DeepSeek-V2-Lite": ("bf16", {}),
     "mistralai/Mistral-Small-4-119B-2603": ("fp8_tensor_packed", {}),
+    # Popular-models wave 1 (same storage layouts as the reviewed checkpoints of their families, checked per header).
+    "deepseek-ai/DeepSeek-R1": ("fp8_block", {}),
+    "deepseek-ai/DeepSeek-V3": ("fp8_block", {}),
+    "moonshotai/Kimi-K2-Instruct": (
+        "fp8_block",
+        {
+            r"model\.layers\.\d+\.self_attn\.rotary_emb\.inv_freq": "serialized non-persistent rotary buffer (unexplained length)"
+        },
+    ),
 }
 
 

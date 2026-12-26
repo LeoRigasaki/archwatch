@@ -1,0 +1,12 @@
+version: 1
+checkpoint: Qwen/Qwen3-30B-A3B@ad44e777bcd18fa416d9da3bd8f70d33ebb85d39
+card:
+  lines: {}
+cache_used_by:
+  kv: {used_by: "Transformers (c23aa74)", evidence: reference}
+uncertainties:
+  - "The configuration allows 40,960 positions; the card explains this reserves 32,768 tokens for outputs and 8,192 for prompts (L319). Its 131,072 tokens need a YaRN rope_scaling override (L293) that this configuration does not contain."
+context:
+  advertised: {wording: "32,768 natively and 131,072 tokens with YaRN", lines: L36}
+  note: "The card's vLLM command (L293) adds a YaRN rope-scaling override with --max-model-len 131072; it describes a modified configuration, so it is not recorded as a runtime value for this one."
+holds: []

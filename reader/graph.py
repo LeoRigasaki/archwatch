@@ -47,8 +47,15 @@ NODE_KEYS = {
 }
 EDGE_KEYS = {"node", "input", "label", "route", "optional"}
 SECTION_KEYS = {"mechanism", "variant", "features", "layers", "tensors", "bind"}
-GRAPH_KEYS = {"layer", "input", "attention", "ffn", "output", "embedding", "head", "cache", "evidence"}
-KINDS = {"attention", "ffn", "output", "embedding", "head", "input", "vision_layer"}
+GRAPH_KEYS = {"layer", "input", "attention", "ffn", "per_layer", "output", "embedding", "head", "cache", "evidence"}
+KINDS = {"attention", "ffn", "per_layer", "output", "embedding", "head", "input", "vision_layer"}
+# Where a named section input comes from (mechanism `inputs`): the residual stream before the branch's pre-norm, the
+# model-level per-layer input of this layer, or the keys and values another layer produced (an explicit cross-layer
+# reference, resolved by the compiler and stated on the drawing).
+INPUT_SOURCES = {"pre_norm_residual", "per_layer_input", "kv_producer"}
+# Cross-layer KV sharing rules a mechanism may name (`kv_reuse` / `kv_store`): the last `count` layers reuse the keys
+# and values of the last earlier non-reusing layer of their own layer type (that layer "stores" them).
+KV_SHARING_RULES = {"last_earlier_of_same_type"}
 # Symbolic axes in node shapes; every other dimension resolves to a number.
 SYMBOLIC_AXES = {"batch", "seq", "patches", "image_tokens"}
 # Variant and feature patches: data edits applied in order to a copy of the base mechanism.
@@ -64,6 +71,13 @@ PATCH_KEYS = {
     "caches",
     "lanes",
     "nodes",
+    "layer_type",
+    "label",
+    "inputs",
+    "discarded",
+    "drop_caches",
+    "kv_reuse",
+    "kv_store",
 }
 NODE_PATCH_KEYS = {"remove", "add", "patch", "append"}
 # Named mathematical functions an expression may call: [name, a, b]. Pure, documented, no other code runs.
@@ -71,6 +85,10 @@ FUNCTIONS = {
     # YaRN softmax-scale multiplier mscale² with mscale = 0.1 · m · ln(factor) + 1 (DeepSeek/YaRN convention)
     # Exact; text templates round for display only.
     "yarn_mscale_sq": lambda factor, m: (0.1 * m * math.log(factor) + 1.0) ** 2 if factor > 1 else 1.0,
+    # Proportional RoPE: 2 · int(partial · head_dim // 2) values rotate (modeling_rope_utils, rope_angles).
+    "rotated_width": lambda partial, head_dim: 2 * int(partial * head_dim // 2),
+    # A softmax scale stated as scalar^-0.5 (e.g. Gemma 3 query_pre_attn_scalar); exact, rounded for display only.
+    "inv_sqrt": lambda value, _unused=0: value**-0.5,
 }
 EVIDENCE_KEYS = {"url", "kind", "title", "lines", "notes", "summary"}
 EVIDENCE_KINDS = {"config", "safetensors-headers", "implementation", "model-card", "report", "serving-runtime"}
@@ -125,7 +143,11 @@ def resolve(lib, name, variant, features=(), where=None):
     for f in features or ():
         if f not in base.get("features", {}):
             fail(where, f"unsupported feature {f!r} of {name} (supported: {sorted(base.get('features', {}))})")
-        patches.append(("feature " + f, base["features"][f]))
+        feature = dict(base["features"][f] or {})
+        # A feature may apply to some variants only (e.g. KV reuse needs a layer that would otherwise own K and V).
+        if variant not in feature.pop("variants", [variant]):
+            fail(where, f"feature {f!r} does not apply to variant {variant!r}")
+        patches.append(("feature " + f, feature))
     for label, patch in patches:
         apply_patch(mech, patch or {}, f"{where} {label}")
     check_mechanism(lib, name, mech, resolved=True)
@@ -149,6 +171,20 @@ def apply_patch(mech, patch, where):
         tensors.pop(t)
     tensors.update(patch.get("tensors", {}))
     mech["caches"] = {**mech.get("caches", {}), **patch.get("caches", {})}
+    for c in patch.get("drop_caches", []):
+        if c not in mech["caches"]:
+            fail(where, f"drops unknown cache {c}")
+        mech["caches"].pop(c)
+    # Named inputs, tensors stored in the checkpoint but discarded by the implementation on load, and KV sharing.
+    mech["inputs"] = {**mech.get("inputs", {}), **patch.get("inputs", {})}
+    mech["discarded"] = {**mech.get("discarded", {}), **patch.get("discarded", {})}
+    for key in ("kv_reuse", "kv_store"):
+        if key in patch:
+            mech[key] = patch[key]
+    if "layer_type" in patch:  # a variant may draw another layer type (e.g. sliding vs global attention)
+        mech["layer_type"] = patch["layer_type"]
+    if "label" in patch:
+        mech["label"] = patch["label"]
     if "lanes" in patch:
         mech["lanes"] = patch["lanes"]
     edits = patch.get("nodes") or {}
@@ -186,8 +222,9 @@ def check_mechanism(lib, name, mech, resolved=False):
         # every supported combination must be a valid graph on its own
         for v in mech["variants"]:
             resolve({**lib, "mechanisms": {name: mech}}, name, v, (), f"{where} variant {v}")
-            for f in mech.get("features", {}):
-                resolve({**lib, "mechanisms": {name: mech}}, name, v, (f,), f"{where} variant {v} + feature {f}")
+            for f, feature in mech.get("features", {}).items():
+                if v in (feature or {}).get("variants", [v]):
+                    resolve({**lib, "mechanisms": {name: mech}}, name, v, (f,), f"{where} variant {v} + feature {f}")
         return
     nodes = mech.get("nodes") or []
     ids = [n.get("id") for n in nodes]
@@ -207,6 +244,16 @@ def check_mechanism(lib, name, mech, resolved=False):
                 fail(where, f"node {node['id']}: unknown example {ex.get('id')!r}")
             if set(ex.get("args", {})) != set(lib["examples"][ex["id"]]):
                 fail(where, f"node {node['id']}: example {ex['id']} needs arguments {lib['examples'][ex['id']]}")
+    for key, spec in (mech.get("inputs") or {}).items():
+        if not NAME.fullmatch(key) or not isinstance(spec, dict) or spec.get("source") not in INPUT_SOURCES:
+            fail(where, f"input {key!r}: needs a source in {sorted(INPUT_SOURCES)}")
+    for node in nodes:
+        for e in node.get("from") or []:
+            if isinstance(e.get("input"), str) and e["input"] not in (mech.get("inputs") or {}):
+                fail(where, f"node {node['id']}: undeclared input {e['input']!r}")
+    for key in ("kv_reuse", "kv_store"):
+        if key in mech and mech[key] not in KV_SHARING_RULES:
+            fail(where, f"{key}: unknown sharing rule {mech[key]!r}")
     if mech["kind"] in {"embedding", "head"}:
         return
     check_flow(where, nodes)
@@ -380,6 +427,25 @@ def environment(mech, binding, p, where):
 # Model graphs
 
 
+def kv_sharing(p):
+    """Rule last_earlier_of_same_type, from the configuration: the last kv_shared_layer_count layers reuse the keys and
+    values of the last earlier non-reusing layer of their own type. Returns {source: {reuser: producer},
+    consumers: {producer: [reusers]}} (0-based), or None when no layer shares."""
+    count, types = p.get("kv_shared_layer_count") or 0, p.get("layer_types") or []
+    if not count:
+        return None
+    first = len(types) - count
+    if first <= 0:
+        return None  # every layer reusing has no producer: unsupported, never guessed
+    source, consumers = {}, {}
+    for i in range(first, len(types)):
+        producers = [j for j in range(first) if types[j] == types[i]]
+        if producers:
+            source[i] = producers[-1]
+            consumers.setdefault(producers[-1], []).append(i)
+    return {"source": source, "consumers": consumers}
+
+
 def layer_ranges(sections, n, where):
     """Each slot's sections cover layers 1..n exactly once, in order."""
     covered = []
@@ -414,13 +480,27 @@ def compile_graph(graph, p, *, concepts, library=None, model_id="model"):
     template = lib["layers"].get(graph.get("layer"))
     if template is None:
         fail(where, f"unknown layer template {graph.get('layer')!r}")
-    if p.get("sandwich_norm"):
-        fail(where, "pre_norm_residual does not describe sandwich normalization")
+    if bool(p.get("sandwich_norm")) != bool(template.get("sandwich")):
+        fail(
+            where,
+            f"layer template {graph.get('layer')} {'does' if template.get('sandwich') else 'does not'} describe sandwich normalization; the record says sandwich_norm={p.get('sandwich_norm')}",
+        )
     n = p["num_layers"]
     t_env = {k: field(p, v, where) for k, v in template["params"].items()}
     layer_tensors = {k: [evaluate(d, t_env, where) for d in v] for k, v in template["tensors"].items()}
-    sections, layers, used = {}, [[None, None] for _ in range(n)], {}
-    envs, tensor_params = {}, {}
+    if unknown := set(template.get("buffers") or ()) - layer_tensors.keys():
+        fail(where, f"layer template {graph.get('layer')}: buffers {sorted(unknown)} are not template tensors")
+    # Values stored as buffers (counted in the stored total, not learned): per layer, from the checked shapes.
+    buffer_values = {b: prod(layer_tensors[b]) * n for b in template.get("buffers") or ()}
+    # Residual branches of one layer, in order: by default attention then FFN; a template may declare more (e.g. a
+    # per-layer-input branch) and whether each branch has a pre-norm and a post-norm.
+    branches = template.get("branches") or [{"slot": "attention"}, {"slot": "ffn"}]
+    slots = [b["slot"] for b in branches]
+    if slots[:2] != ["attention", "ffn"] or len(set(slots)) != len(slots) or not set(slots) <= KINDS:
+        fail(where, f"layer template {graph.get('layer')}: unsupported branches {slots}")
+    sections, layers, used = {}, [[None] * len(slots) for _ in range(n)], {}
+    envs, tensor_params, discarded_values = {}, {}, {}
+    sharing = kv_sharing(p)
 
     def section(slot, index, spec, sub_key=None):
         sw = f"{where} {slot}[{index}]" if index is not None else f"{where} {slot}"
@@ -433,9 +513,31 @@ def compile_graph(graph, p, *, concepts, library=None, model_id="model"):
         if mech["kind"] != slot:
             fail(sw, f"{name} is a {mech['kind']} mechanism, not {slot}")
         env = environment(mech, spec.get("bind"), p, sw)
+        if "kv_reuse" in mech or "kv_store" in mech:  # explicit cross-layer references, from the configuration
+            if "layers" not in spec or sharing is None:
+                fail(sw, f"{name}: KV sharing needs a layer range and a configured kv_shared_layer_count")
+            span = range(spec["layers"][0] - 1, spec["layers"][1])
+            if "kv_reuse" in mech:
+                sources = {sharing["source"].get(i) for i in span}
+                if None in sources or len(sources) != 1:
+                    fail(
+                        sw, f"layers {spec['layers']} do not all reuse one producer layer: {sorted(map(str, sources))}"
+                    )
+                env["kv_source"] = sources.pop() + 1  # 1-based, as drawn
+            if "kv_store" in mech:
+                if len(span) != 1 or span[0] not in sharing["consumers"]:
+                    fail(sw, f"layers {spec['layers']}: a KV store section is the one producer layer")
+                readers = sharing["consumers"][span[0]]
+                env.update(
+                    kv_store_layer=span[0] + 1,
+                    kv_readers=len(readers),
+                    kv_first_reader=readers[0] + 1,
+                    kv_last_reader=readers[-1] + 1,
+                )
         for check in mech.get("requires", []) + mech.get("checks", []):
             holds(check, env, sw)
         expected = {k: [evaluate(d, env, sw) for d in v] for k, v in mech.get("tensors", {}).items()}
+        dropped = {k: [evaluate(d, env, sw) for d in v] for k, v in (mech.get("discarded") or {}).items()}
         if "tensors" in spec:
             block = p.get("block_shapes", {})
             for part in str(spec["tensors"]).split("."):
@@ -450,25 +552,36 @@ def compile_graph(graph, p, *, concepts, library=None, model_id="model"):
                     **{"layer." + k: v for k, v in block["tensors"].items()},
                     **{"projector." + k: v for k, v in block["projector"].items()},
                 }
+            elif spec["tensors"] == "globals":  # model-level tensors (embedding tables, projections, final norm)
+                actual = block
             else:
                 actual = block["tensors"]
-            if slot == "ffn":
+            if slot in ("ffn", "per_layer"):
                 start, end = spec["layers"]
-                if block.get("layer_ranges") != [[start - 1, end - 1]]:
-                    fail(sw, f"tensor block covers layers {block.get('layer_ranges')}, section covers {start}–{end}")
-            for key, shape in expected.items():
+                ranges = block.get("layer_ranges") or []
+                if not any(a <= start - 1 and end - 1 <= b for a, b in ranges):
+                    fail(sw, f"tensor block covers layers {ranges}, section covers {start}–{end}")
+            for key, shape in {**expected, **dropped}.items():
                 if key not in actual:
                     fail(sw, f"missing tensor {key}")
                 if list(actual[key]) != shape:
                     fail(sw, f"incompatible tensor dimensions: {key} is {actual[key]}, {name} expects {shape}")
-            # An expansion describes one part of its parent's tensors; the parent accounts for the rest.
-            if sub_key is None and (extra := set(actual) - set(expected) - set(layer_tensors)):
+            # An expansion describes one part of its parent's tensors; the parent accounts for the rest. Model-level
+            # globals are shared by the embedding, the head and the final norm, each checking its own.
+            if (
+                sub_key is None
+                and spec["tensors"] != "globals"
+                and (extra := set(actual) - set(expected) - set(dropped) - set(layer_tensors))
+            ):
                 fail(sw, f"tensors not described by {name}: {sorted(extra)}")
             for key in set(actual) & set(layer_tensors):
                 if list(actual[key]) != layer_tensors[key]:
                     fail(sw, f"incompatible tensor dimensions: {key} is {actual[key]}, expects {layer_tensors[key]}")
-        elif expected:
+        elif expected or dropped:
             fail(sw, f"{name} needs a tensors block")
+        if dropped:  # stored in the checkpoint, never used by the implementation: counted apart, per layer
+            count = spec["layers"][1] - spec["layers"][0] + 1 if "layers" in spec else 1
+            discarded_values[sub_key or f"{slot}:{index}"] = sum(prod(v) for v in dropped.values()) * count
         size = sum(prod(s) for s in expected.values()) + (env[mech["extra_params"]] if "extra_params" in mech else 0)
         key = sub_key or (f"{slot}:{index}" if index is not None else slot)
         evid = mech.get("evidence", [])
@@ -477,6 +590,14 @@ def compile_graph(graph, p, *, concepts, library=None, model_id="model"):
         sections[key] = build_section(lib, name, mech, spec.get("variant"), env, evidence, concepts, sw)
         sections[key]["features"] = list(spec.get("features") or [])
         sections[key]["kind"] = mech["kind"]
+        sections[key]["layer_type"] = mech.get("layer_type")
+        sections[key]["caches"] = copy.deepcopy(mech.get("caches", {}))  # resolved (variants may change them)
+        if mech.get("discarded"):
+            sections[key]["discarded"] = sorted(mech["discarded"])
+        if "kv_source" in env:
+            sections[key]["kv_source"] = env["kv_source"]
+        if "kv_store_layer" in env:
+            sections[key]["kv_readers"] = [env["kv_first_reader"], env["kv_last_reader"]]
         # Resolved values and tensors, for the semantic validator (reader/semantics.py).
         sections[key]["values"] = {k: v for k, v in env.items() if isinstance(v, (bool, int, float, str))}
         sections[key]["tensors"] = {k: list(v) for k, v in actual.items()} if "tensors" in spec else {}
@@ -494,7 +615,7 @@ def compile_graph(graph, p, *, concepts, library=None, model_id="model"):
         envs[key], tensor_params[key], used[key] = env, size, name
         return key, mech
 
-    for slot in ("attention", "ffn"):
+    for slot in slots:
         specs = graph.get(slot)
         if not isinstance(specs, list) or not specs:
             fail(where, f"{slot} needs at least one section")
@@ -507,13 +628,20 @@ def compile_graph(graph, p, *, concepts, library=None, model_id="model"):
                     fail(
                         where, f"layer {i + 1} is {p['layer_types'][i]}, {spec['mechanism']} draws {mech['layer_type']}"
                     )
-                layers[i][0 if slot == "attention" else 1] = key
+                layers[i][slots.index(slot)] = key
             if mech.get("placement") == "after_dense" and start - 1 != envs[key]["dense"]:
                 fail(
                     where,
                     f"{spec['mechanism']} must start after the {envs[key]['dense']} dense layer(s), starts at {start}",
                 )
-    dense = next((i for i, (_, f) in enumerate(layers) if lib["mechanisms"][used[f]].get("marker") == "experts"), n)
+    # Every per-layer tensor the layer template names must be stored (a template that draws a norm or buffer the
+    # checkpoint lacks would otherwise pass unnoticed).
+    stored = set().union(*(set(sections[k]["tensors"]) for row in layers for k in row))
+    if missing := set(layer_tensors) - stored:
+        fail(
+            where, f"layer template {graph.get('layer')} names tensors the checkpoint does not store: {sorted(missing)}"
+        )
+    dense = next((i for i, row in enumerate(layers) if lib["mechanisms"][used[row[1]]].get("marker") == "experts"), n)
     endpoints = {}
     for slot, out in (("embedding", "embed"), ("head", "head")):
         if slot in graph:
@@ -527,14 +655,14 @@ def compile_graph(graph, p, *, concepts, library=None, model_id="model"):
         output, mech = section("output", None, graph["output"])
         if check := mech.get("layer_params_check"):
             last = layers[-1]
-            layer = sum(prod(s) for s in layer_tensors.values()) + tensor_params[last[0]] + tensor_params[last[1]]
+            layer = sum(prod(s) for s in layer_tensors.values()) + sum(tensor_params[k] for k in last)
             want, extra = (envs[output][x] for x in check)
             if want != layer + extra:
                 fail(
                     where,
                     f"{check[0]} = {want:,} but one decoder layer ({layer:,}) + {check[1]} ({extra:,}) = {layer + extra:,}",
                 )
-    cache = compile_cache(graph.get("cache"), lib, used, envs, layers, evidence, where)
+    cache = compile_cache(graph.get("cache"), lib, used, envs, layers, evidence, where, sections)
     compiled = dict(
         version=GRAPH_SPEC_VERSION,
         layer=graph["layer"],
@@ -545,7 +673,13 @@ def compile_graph(graph, p, *, concepts, library=None, model_id="model"):
         endpoints=endpoints,
         caches=cache["runtimes"] if cache else [],
     )
-    return compiled, dict(dense=dense, cache=cache)
+    if buffer_values:  # only templates that store buffers (other graphs compile byte-identically)
+        compiled["buffers"] = buffer_values
+    if "branches" in template:  # only templates that declare their branches (others compile byte-identically)
+        compiled["branches"] = copy.deepcopy(template["branches"])
+    if discarded_values:
+        compiled["discarded"] = discarded_values
+    return compiled, dict(dense=dense, cache=cache, buffers=buffer_values, discarded=discarded_values)
 
 
 def attr(value, env, where):
@@ -618,7 +752,8 @@ def build_section(lib, name, mech, variant, env, evidence, concepts, where):
         if "from" in node:
             out["from"] = []
             for e in node["from"]:
-                edge = dict(n="in" if e.get("input") else labels[e["node"]])
+                inp = e.get("input")
+                edge = dict(n=("in:" + inp if isinstance(inp, str) else "in") if inp else labels[e["node"]])
                 if "label" in e:
                     edge["label"] = render(e["label"], env, where)
                 route = e.get("route")
@@ -629,12 +764,16 @@ def build_section(lib, name, mech, variant, env, evidence, concepts, where):
                 if e.get("optional"):
                     edge["optional"] = True
                 out["from"].append(edge)
-    known = {f"{name}.{n['id']}" for n in mech.get("nodes", [])}
+    # A citation may name a node the library defines even when this variant removes it.
+    library = lib["mechanisms"].get(name, {})
+    added = [n for part in (*library.get("variants", {}).values(), *library.get("features", {}).values())
+             for n in ((part or {}).get("nodes") or {}).get("add", [])]  # fmt: skip
+    known = {f"{name}.{n['id']}" for n in [*mech.get("nodes", []), *library.get("nodes", []), *added]}
     for ev_key, ev in evidence.items():
         for k in list(ev.get("lines") or {}) + list(ev.get("notes") or {}):
             if k.split("@")[0].split(".")[0] == name and k.split("@")[0] not in known:
                 fail(where, f"evidence {ev_key} cites unknown node {k}")
-    return dict(
+    out = dict(
         mechanism=name,
         variant=variant,
         title=mech["title"],
@@ -643,13 +782,19 @@ def build_section(lib, name, mech, variant, env, evidence, concepts, where):
         marker=mech.get("marker"),
         concept=mech.get("concept"),
         concept_label=render(mech["concept_label"], env, where) if "concept_label" in mech else None,
-        captions=mech.get("lanes", []),
+        captions=[render(c, env, where) for c in mech.get("lanes", [])],
         inLabel=render(mech.get("input", ""), env, where),
         nodes=nodes,
     )
+    if mech.get("inputs"):  # named inputs beside the section input: drawn on their own lane, with their source
+        out["inputs"] = {
+            k: dict(label=render(v["label"], env, where), source=v["source"], lane=v.get("lane", 0))
+            for k, v in mech["inputs"].items()
+        }
+    return out
 
 
-def compile_cache(spec, lib, used, envs, layers, evidence, where):
+def compile_cache(spec, lib, used, envs, layers, evidence, where, sections):
     if spec is None:
         return None
     runtimes, expect = spec.get("runtimes") or [], spec.get("expect") or {}
@@ -658,35 +803,47 @@ def compile_cache(spec, lib, used, envs, layers, evidence, where):
     out = []
     for r in runtimes:
         rep = r.get("representation")
-        owners = [
-            k for k, m in used.items() if k.startswith("attention:") and rep in lib["mechanisms"][m].get("caches", {})
-        ]
+        # The sections' own resolved mechanisms: a variant or feature may add or drop a cache (KV reuse drops it).
+        owners = [k for k in used if k.startswith("attention:") and rep in sections[k]["caches"]]
         if not owners:
             fail(where, f"cache representation {rep!r} is not provided by any attention mechanism in use")
         if r.get("evidence") not in evidence:
             fail(where, f"cache representation {rep}: missing required evidence {r.get('evidence')!r}")
-        grow = 0
+        grow, windowed, window = 0, 0, None
         for key in owners:
-            per_layer = evaluate(lib["mechanisms"][used[key]]["caches"][rep]["per_layer"], envs[key], where)
-            grow += BYTES_PER_CACHE_VALUE * per_layer * sum(1 for a, _ in layers if a == key)
+            # The section's own resolved mechanism (variants may change its cache, e.g. sliding vs global layers).
+            spec_cache = sections[key]["caches"][rep]
+            per_layer = evaluate(spec_cache["per_layer"], envs[key], where)
+            count = sum(1 for row in layers if row[0] == key)
+            if "window" in spec_cache:  # bytes stop growing after the window (sliding-window cache)
+                w = evaluate(spec_cache["window"], envs[key], where)
+                if window not in (None, w):
+                    fail(where, f"cache representation {rep}: sections keep different windows ({window}, {w})")
+                window, windowed = w, windowed + BYTES_PER_CACHE_VALUE * per_layer * count
+            else:
+                grow += BYTES_PER_CACHE_VALUE * per_layer * count
         if rep not in expect:
             fail(where, f"cache representation {rep}: missing expected bytes per token")
-        if expect[rep] != grow:
-            fail(
-                where,
-                f"incorrect cache calculation for {rep}: expected {expect[rep]:,} bytes per token, graph gives {grow:,}",
-            )
+        # Expected: bytes per token for unbounded layers, or {grow, window, windowed} when some layers keep a window.
+        got = grow if window is None else {"grow": grow, "window": window, "windowed": windowed}
+        if expect[rep] != got:
+            fail(where, f"incorrect cache calculation for {rep}: expected {expect[rep]}, graph gives {got}")
         name = lib["mechanisms"][used[owners[0]]]["caches"][rep]["name"]
-        out.append(dict(representation=rep, name=f"{name} ({r['used_by']})" if r.get("used_by") else name, grow=grow))
+        entry = dict(representation=rep, name=f"{name} ({r['used_by']})" if r.get("used_by") else name, grow=grow)
+        if window is not None:
+            entry.update(window=window, windowed=windowed)
+        out.append(entry)
     if set(expect) - {r["representation"] for r in out}:
         fail(
             where,
             f"cache expectations for unknown representations {sorted(set(expect) - {r['representation'] for r in out})}",
         )
+    first = out[0]
     return dict(
         fixed=0,
-        window=0,
-        window_full=0,
-        grow=out[0]["grow"],
-        runtimes=[dict(name=r["name"], grow=r["grow"], representation=r["representation"]) for r in out],
+        # Reader cache fields: window_full is the bytes the windowed layers hold once their window is full.
+        window=first.get("window", 0),
+        window_full=first.get("windowed", 0) * first.get("window", 0),
+        grow=first["grow"],
+        runtimes=[{k: r[k] for k in ("name", "grow", "representation", "window", "windowed") if k in r} for r in out],
     )

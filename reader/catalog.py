@@ -58,7 +58,7 @@ def compile_model(entry, *, concepts=None, library=None, allow_graph=False, appr
         "vision",
         "attention_label",
         "full_profile",
-    } | ({"graph", "replaces"} if allow_graph else set())
+    } | ({"graph", "replaces", "qualification"} if allow_graph else set())
     if unknown := entry.keys() - fields:
         raise ValueError(f"Unknown model keys {unknown}")
     mid, revision = entry["id"], entry["revision"]
@@ -110,7 +110,10 @@ def compile_model(entry, *, concepts=None, library=None, allow_graph=False, appr
             from graph_evidence import check_graph_evidence
 
             check_graph_evidence(mid, revision, p, entry["graph"].get("evidence") or {})
-        validate(mid, compiled, p, sel and sel["facts"], derived["cache"])
+        from graph import load_library
+
+        template = (library or load_library())["layers"][compiled["layer"]]
+        validate(mid, compiled, p, sel and sel["facts"], derived["cache"], template)
         drawing.update(graph=compiled, dense=derived["dense"])
         base = f"https://huggingface.co/{mid}"
         view.update(
@@ -132,11 +135,57 @@ def compile_model(entry, *, concepts=None, library=None, allow_graph=False, appr
         )
         if derived["cache"] is not None:
             view["cache"] = derived["cache"]
+        # The stored total, split into what the drawing covers, all from the header-checked shapes and the record's
+        # components: buffers (stored, not learned), tensors stored but discarded by the implementation on load, and
+        # input paths the diagram does not draw. Learned = stored − buffers; runtime-used = learned − discarded.
+        total, components = p["params_total"], p.get("parameter_components") or {}
+        buffers = {k: v for k, v in (derived.get("buffers") or {}).items() if v}
+        dropped = sum((derived.get("discarded") or {}).values())
+        graph_input = (entry["graph"].get("input") or {}).get("mechanism")
+        vision_drawn = bool(drawing.get("vision")) or graph_input not in (None, "text_only_input")
+        paths = {
+            "vision": components.get("vision", 0) + components.get("vision_projector", 0),
+            "audio": components.get("audio", 0),
+        }
+        undrawn = {k: v for k, v in paths.items() if v and not (k == "vision" and vision_drawn)}
+        notes = []
+        if buffers:
+            names = ", ".join(f"{k} ({v:,} values, one per layer)" for k, v in buffers.items())
+            notes.append(f"{sum(buffers.values()):,} of them are buffers, not learned parameters: {names}.")
+        if dropped:
+            notes.append(
+                f"{dropped:,} are stored for layers that reuse another layer's keys and values and are discarded by the implementation on load."
+            )
+        if undrawn:
+            first, *rest = undrawn.items()
+            said = f"{first[1]:,} belong to the {first[0]} input path" + "".join(
+                f" and {v:,} to the {k} input path" for k, v in rest
+            )
+            notes.append(f"{said}, which the diagram does not draw.")
+        if notes:
+            learned = total - sum(buffers.values())
+            used = learned - dropped
+            text = used - sum(undrawn.values())
+            active = (
+                f" Active per token (the record's count, idle routed experts excluded): {p['params_active']:,}."
+                if p.get("params_active") and p.get("moe_num_experts")
+                else ""
+            )
+            view["spec_note"] = (
+                f"Total parameters count every stored tensor element. {' '.join(notes)} Learned parameters: {learned:,}; "
+                f"used at runtime: {used:,}" + (f" ({text:,} in the text decoder)." if undrawn else ".") + active
+            )
         if "profile" in view:
             # Profile numbers are field placeholders (reader/profile_text.py), never literal text.
             from profile_text import render_profile
 
             reps = {r["representation"]: r["grow"] for r in (derived["cache"] or {}).get("runtimes", [])}
+            for r in (derived["cache"] or {}).get("runtimes", []):
+                if "window" in r:  # sliding-window layers: unbounded and windowed bytes per token, positions kept
+                    rep = r["representation"]
+                    reps.update(
+                        {f"{rep}_grow": r["grow"], f"{rep}_windowed": r["windowed"], f"{rep}_window": r["window"]}
+                    )
             view["profile"] = render_profile(view["profile"], p, reps, mid)
         if sel is not None:
             # Three different context values, kept apart: the configured maximum (positions the configuration
@@ -174,7 +223,7 @@ def reorder_models(text, order=reversed):
     return head + "\nmodels:\n" + "".join(order(entries)) + "\nconcepts:\n" + tail
 
 
-def load_catalog(path=CATALOG, extra=()):
+def load_catalog(path=CATALOG, extra=(), qualification=False):
     """The approved catalog (version 1), plus optional version-2 files that add graph-described models.
 
     A version-2 file has `version: 2`, `models:` and optionally `concepts:` that are new (never overriding). Only
@@ -193,6 +242,10 @@ def load_catalog(path=CATALOG, extra=()):
             or set(add) - {"version", "models", "concepts"}
         ):
             raise ValueError(f"{more}: expected a version-2 catalog with models (and new concepts)")
+        if any(e.get("qualification") for e in add["models"]) and not qualification:
+            raise ValueError(
+                f"{more}: a qualification preview of a held model type; load it only with qualification=True"
+            )
         docs.append(add)
     concepts = dict(doc["concepts"])
     for add in docs[1:]:

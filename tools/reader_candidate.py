@@ -24,6 +24,7 @@ import os
 import shutil
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -40,6 +41,31 @@ SUITE = {
     "deepseek-ai/DeepSeek-V2-Lite": "604d5664dddd88a0433dbae533b7fe9472482de0",
     "mistralai/Mistral-Small-4-119B-2603": "a11f36bebf709121056b1dbcc943d1c6afbe494d",
 }
+# Popular-models waves (build/research/popular): further checkpoints with pinned fixtures, kept apart from SUITE so
+# the reviewed 29-model candidate and its verification are unchanged.
+POPULAR = {
+    "deepseek-ai/DeepSeek-R1": "56d4cbbb4d29f4355bab4b9a39ccb717a14ad5ad",
+    "deepseek-ai/DeepSeek-V3": "e815299b0bcbac849fa540c768ef21845365c9eb",
+    "moonshotai/Kimi-K2-Instruct": "fd1984e2b7a3350dbf7305fe73a4ede25c14de50",
+    "meta-llama/Meta-Llama-3-8B-Instruct": "8afb486c1db24fe5011ec46dfbe5b5dccdb575c2",
+    "Qwen/Qwen3-30B-A3B": "ad44e777bcd18fa416d9da3bd8f70d33ebb85d39",
+    "Qwen/Qwen3-235B-A22B": "8efa61729e24bd65b1d152b5ab5409052aa80e65",
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct": "b2cff646eb4bb1d68355c01b18ae02e7cf42d120",
+    "microsoft/phi-4": "2db69c1c3e91a05d2c64a3185acfbaf36f744e25",
+    "mistralai/Mistral-Small-3.1-24B-Instruct-2503": "6422280d08bb8453a133c022ef110d6fdef41559",
+}
+# Qualification checkpoints (build/research/popular/wave3): held or not yet admitted model types, pinned so their
+# review-only qualification runs from fixtures alone. Never part of a candidate suite; never published from here.
+QUALIFICATION = {
+    "google/gemma-4-31B-it": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+    "google/gemma-4-26B-A4B-it": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+    "google/gemma-4-E4B-it": "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c",
+    "google/gemma-4-E2B-it": "4adf15748de9e1a0097b6274cee9c15836c41c37",
+    "google/gemma-4-12B-it": "43c9d014b231474fa7212dbb48a762566c2b255d",
+    "google/gemma-3-27b-it": "005ad3404e59d6023443cb575daa05336842228a",
+    "google/gemma-3-270m": "9b0cfec892e2bc2afd938c98eabe4e4a7b1e0ca1",
+}
+PINNED = {**SUITE, **POPULAR, **QUALIFICATION}
 # Files the ArchWatch pipeline reads for each checkpoint (recorded from pipeline.analyze), plus the native config.
 FILES = {
     "zai-org/GLM-4.7-Flash": ["README.md", "config.json", "model.safetensors.index.json"],
@@ -47,6 +73,19 @@ FILES = {
     "deepseek-ai/DeepSeek-V3-Base": ["README.md", "config.json", "configuration_deepseek.py", "model.safetensors.index.json", "modeling_deepseek.py"],
     "deepseek-ai/DeepSeek-V2-Lite": ["README.md", "config.json", "configuration_deepseek.py", "model.safetensors.index.json", "modeling_deepseek.py"],
     "mistralai/Mistral-Small-4-119B-2603": ["README.md", "config.json", "params.json", "model.safetensors.index.json"],
+    "deepseek-ai/DeepSeek-R1": ["README.md", "config.json", "configuration_deepseek.py", "model.safetensors.index.json", "modeling_deepseek.py"],
+    "deepseek-ai/DeepSeek-V3": ["README.md", "config.json", "configuration_deepseek.py", "model.safetensors.index.json", "modeling_deepseek.py"],
+    "moonshotai/Kimi-K2-Instruct": ["README.md", "config.json", "configuration_deepseek.py", "model.safetensors.index.json", "modeling_deepseek.py"],
+    **{m: ["README.md", "config.json", "model.safetensors.index.json"] for m in (
+        "meta-llama/Meta-Llama-3-8B-Instruct", "Qwen/Qwen3-30B-A3B", "Qwen/Qwen3-235B-A22B",
+        "Qwen/Qwen3-Coder-30B-A3B-Instruct", "microsoft/phi-4", "mistralai/Mistral-Small-3.1-24B-Instruct-2503")},
+    "google/gemma-4-31B-it": ["README.md", "config.json", "model.safetensors.index.json"],
+    "google/gemma-4-26B-A4B-it": ["README.md", "config.json", "model.safetensors.index.json"],
+    "google/gemma-4-E4B-it": ["README.md", "config.json"],
+    "google/gemma-4-E2B-it": ["README.md", "config.json"],
+    "google/gemma-4-12B-it": ["README.md", "config.json"],
+    "google/gemma-3-27b-it": ["README.md", "config.json", "model.safetensors.index.json"],
+    "google/gemma-3-270m": ["README.md", "config.json"],
 }  # fmt: skip
 
 
@@ -110,9 +149,27 @@ def fixture_manifest(mid, rev):
 # ---------------------------------------------------------------- refreshing evidence (online, explicit)
 
 
+class _SameHostAuth(urllib.request.HTTPRedirectHandler):
+    """Follow redirects, dropping credentials whenever the host changes (a Hub token never leaves huggingface.co)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and urllib.parse.urlsplit(newurl).hostname != urllib.parse.urlsplit(req.full_url).hostname:
+            new.headers.pop("Authorization", None)
+            new.unredirected_hdrs.pop("Authorization", None)
+        return new
+
+
 def get(url, limit=MAX_BYTES):
-    req = urllib.request.Request(url, headers={"User-Agent": "archwatch-reader-evidence"})
-    with urllib.request.urlopen(req, timeout=120) as response:
+    headers = {"User-Agent": "archwatch-reader-evidence"}
+    if urllib.parse.urlsplit(url).hostname == "huggingface.co":
+        # Gated repositories: the token huggingface_hub already holds locally, sent to huggingface.co only.
+        from huggingface_hub import get_token  # noqa: PLC0415
+
+        if token := get_token():
+            headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.build_opener(_SameHostAuth).open(req, timeout=120) as response:
         data = response.read(limit + 1)
     if len(data) > limit:
         raise ValueError(f"{url}: larger than the {limit}-byte bound")
@@ -133,7 +190,7 @@ def refresh(accept: bool, staging: Path, only=None):
     from archwatch import hub  # noqa: PLC0415
 
     report = {}
-    for mid, rev in SUITE.items():
+    for mid, rev in PINNED.items():
         if only and mid not in only:
             continue
         info = hub.repo_info(mid)
@@ -197,7 +254,7 @@ def refresh(accept: bool, staging: Path, only=None):
 
 
 def fetch_sources():
-    for mid, rev in SUITE.items():
+    for mid, rev in PINNED.items():
         f = folder(mid, rev)
         if (f / "sources.json").exists():
             for name, entry in json.loads((f / "sources.json").read_text()).items():
@@ -215,7 +272,7 @@ def fetch_sources():
 def check_manifests():
     """Every stored fixture matches its reviewed manifest (a changed fixture checksum fails)."""
     problems = []
-    for mid, rev in SUITE.items():
+    for mid, rev in PINNED.items():
         m = json.loads((folder(mid, rev) / "MANIFEST.json").read_text())
         if m["files"] != fixture_manifest(mid, rev):
             problems.append(f"{mid}: fixture files differ from MANIFEST.json")
@@ -234,7 +291,7 @@ def main(argv=None):
     r.add_argument("--only", action="append", help="refresh only these checkpoints (repeatable)")
     sub.add_parser("fetch-sources", help="online: download checksum-pinned files listed in sources.json")
     v = sub.add_parser("verify", help="build and verify the candidate from pinned evidence")
-    v.add_argument("--suite", default="mla-moe", choices=["mla-moe"])
+    v.add_argument("--suite", default="mla-moe", choices=["mla-moe", "popular"])
     v.add_argument("--offline", action="store_true", help="block network access for the whole run")
     v.add_argument("--output", type=Path, required=True)
     v.add_argument("--skip-browser", action="store_true")
@@ -254,6 +311,13 @@ def main(argv=None):
         "--reuse-env", action="store_true", help="use this interpreter instead of a fresh uv.lock environment"
     )
     fe.add_argument("--baseline", type=Path, help="a reference results/verify.json to compare both runs with")
+    q = sub.add_parser("qualify", help="review only: qualify the held Gemma 4 representative from pinned inputs")
+    q.add_argument("--output", type=Path, required=True)
+    q.add_argument("--offline", action="store_true", help="block network access for the whole run")
+    q.add_argument("--skip-browser", action="store_true")
+    q.add_argument(
+        "--fresh", action="store_true", help="run inside a clean copy of the source tree (no build/, cache/)"
+    )
     args = ap.parse_args(argv)
     if args.command == "refresh":
         refresh(args.accept, args.staging, args.only)
@@ -263,6 +327,10 @@ def main(argv=None):
         from reader_verify import verify  # noqa: PLC0415  (tools/reader_verify.py)
 
         sys.exit(verify(args))
+    elif args.command == "qualify":
+        from reader_verify import qualify  # noqa: PLC0415
+
+        sys.exit(qualify(args))
     elif args.command == "fresh-env":
         from reader_verify import fresh_env  # noqa: PLC0415
 
@@ -273,4 +341,15 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     main()
 
-__all__ = ["SUITE", "config", "headers", "read_file", "check_manifests", "os", "subprocess"]
+__all__ = [
+    "SUITE",
+    "POPULAR",
+    "QUALIFICATION",
+    "PINNED",
+    "config",
+    "headers",
+    "read_file",
+    "check_manifests",
+    "os",
+    "subprocess",
+]
