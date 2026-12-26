@@ -314,6 +314,9 @@ def test_routing_fact_only_for_configs_that_name_a_top_k_method():
     assert "moe_routing" not in facts
     facts, _ = extract.extract_with_usage(dict(base, topk_method="greedy", norm_topk_prob=False))
     assert facts["moe_routing"][0] == {"topk_method": "greedy", "norm_topk_prob": False}
+    # A config that states only renormalization (Qwen-MoE style) publishes exactly that, nothing more.
+    facts, _ = extract.extract_with_usage(dict(base, norm_topk_prob=True))
+    assert facts["moe_routing"] == ({"norm_topk_prob": True}, "config:norm_topk_prob")
 
 
 def test_independent_header_inventory_matches_glm_flash_and_flags_a_changed_shape():

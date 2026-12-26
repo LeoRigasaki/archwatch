@@ -48,10 +48,12 @@ def plain_hold(values: dict) -> str | None:
     return None
 
 
-def render_values(record: dict) -> dict:
+def render_values(record: dict, *, qualification: bool = False) -> dict:
+    """Published values for rendering. `qualification=True` (review previews only, never publication) skips the
+    model-type hold so a proposed drawing rule can be checked; every other check still applies."""
     values = dict(record["published"])
     hold = held(values)
-    if hold:
+    if hold and not qualification:
         raise PublicationError(
             "Architecture layout/cache sharing is not qualified for this generation; source facts retained for "
             f"review ({hold})"

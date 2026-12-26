@@ -203,12 +203,32 @@ def _base_layer_types(text: dict, prefix: str, n_layers: int) -> tuple[list[str]
     return [kind] * n_layers, "config:(no per-layer pattern; all layers assumed identical)", None
 
 
+# Gemma 3 text configs on the Hub often omit fields the implementation fills from its config-class defaults
+# (transformers c23aa74, configuration_gemma3.py). Each default is applied only when the key is absent, and every fact
+# that uses one says so in its evidence (never "config:" alone).
+GEMMA3_TEXT_DEFAULTS = {
+    "vocab_size": (262_208, "L73"),
+    "hidden_activation": ("gelu_pytorch_tanh", "L80"),
+    "max_position_embeddings": (131_072, "L81"),
+    "query_pre_attn_scalar": (256, "L92"),
+    "sliding_window_pattern": (6, "L105, layer_types from it at L107–111"),
+    "rope_theta": (1_000_000.0, "L98, L148–150 (global layers)"),
+    "rope_local_base_freq": (10_000.0, "L98, L153–155 (sliding layers)"),
+}
+
+
 def _extract(config: dict) -> dict[str, Fact]:
     text, prefix = config, ""
     for nested in ("text_config", "llm_config"):
         if isinstance(config.get(nested), dict):
             text, prefix = config[nested], nested + "."
             break
+    defaulted = {}
+    if text.get("model_type") == "gemma3_text":
+        for key, (value, lines) in GEMMA3_TEXT_DEFAULTS.items():
+            if key not in text:
+                dict.__setitem__(text, key, value)  # not a config path: coverage stays about real keys
+                defaulted[key] = lines
     f: dict[str, Fact] = {}
 
     f["architecture_class"] = ((config.get("architectures") or ["?"])[0], "config:architectures")
@@ -234,6 +254,15 @@ def _extract(config: dict) -> dict[str, Fact]:
         ("input_layers", "n_input_layers"),
         ("output_layers", "n_output_layers"),
         ("recurrent_kv_cache_mode", "recurrent_kv_cache_mode"),
+        # Gemma 4 attention and output mechanisms (stated per checkpoint; drawn only when qualified)
+        ("attention_k_eq_v", "attention_k_eq_v"),
+        ("final_logit_softcapping", "final_logit_softcapping"),
+        ("kv_shared_layer_count", "num_kv_shared_layers"),
+        ("per_layer_input_size", "hidden_size_per_layer_input"),
+        ("moe_parallel_block", "enable_moe_block"),
+        ("double_wide_mlp", "use_double_wide_mlp"),
+        # Gemma 3 softmax scaling: scores × query_pre_attn_scalar^-0.5 (modeling_gemma3.py L290)
+        ("query_pre_attn_scalar", "query_pre_attn_scalar"),
     ):
         if text.get(source) is not None:
             f[field] = (text[source], f"config:{prefix}{source}")
@@ -410,6 +439,10 @@ def _extract(config: dict) -> dict[str, Fact]:
                 if key in text
             }
             f["moe_routing"] = (routing, f"config:{prefix}" + "/".join(sorted(routing)))
+        elif "norm_topk_prob" in text:
+            # Top-k routing without a stated method (Qwen-MoE style): the config states only whether the chosen
+            # experts' weights are renormalized. The scoring function comes from the family's implementation.
+            f["moe_routing"] = ({"norm_topk_prob": text["norm_topk_prob"]}, f"config:{prefix}norm_topk_prob")
     else:
         mixers = set(types)
         hybrid = len(mixers) > 1 and any(
@@ -517,6 +550,25 @@ def _extract(config: dict) -> dict[str, Fact]:
             if config.get(key) is not None:
                 f[field] = (config[key], f"config:{key}")
     f.update(config_facts(config))
+    bidir = text.get("use_bidirectional_attention")
+    if bidir is True or bidir == "all":  # text tokens attend both ways (Gemma 3 bidirectional, Gemma 4 "all")
+        f["bidirectional_attention"] = (bidir, f"config:{prefix}use_bidirectional_attention")
+    if text.get("hidden_size_per_layer_input"):  # per-layer input embedding rows (Gemma 4 PLE)
+        f["per_layer_vocab_size"] = (text["vocab_size_per_layer_input"], f"config:{prefix}vocab_size_per_layer_input")
+    if defaulted:
+        for field, fact in list(f.items()):
+            if not (isinstance(fact, tuple) and len(fact) == 2 and isinstance(fact[1], str)):
+                continue
+            used = [k for k in defaulted if f"{prefix}{k}" in fact[1]]
+            if used:
+                cited = "; ".join(
+                    f"{k}={GEMMA3_TEXT_DEFAULTS[k][0]!r} (configuration_gemma3.py {defaulted[k]})" for k in used
+                )
+                f[field] = (
+                    fact[0],
+                    fact[1].replace("config:", "config+default:", 1)
+                    + f" [Gemma3TextConfig default, transformers c23aa74: {cited}]",
+                )
     return f
 
 
