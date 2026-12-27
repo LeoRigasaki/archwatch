@@ -13,6 +13,7 @@ from reader_verify import SUITES  # noqa: E402
 import build  # noqa: E402
 import hybrid  # noqa: E402
 import specgen  # noqa: E402
+from integrated.render import render  # noqa: E402
 
 
 def main():
@@ -20,6 +21,10 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "build/wave4")
     parser.add_argument("--hybrids-only", action="store_true")
     args = parser.parse_args()
+    site = args.out / "site"
+    if not args.hybrids_only:
+        for name in ("index.html", "compare.html"):
+            (site / name).unlink(missing_ok=True)
     dest = args.out / "catalog"
     dest.mkdir(parents=True, exist_ok=True)
     extra = []
@@ -37,6 +42,12 @@ def main():
     for mid in hybrid.PINS:
         add(hybrid.record(mid), True)
     build.build(args.out / "candidate.html", model_id=next(iter(hybrid.PINS)), extra=extra, qualification=True)
+
+    if not args.hybrids_only:
+        reader, compare = render((args.out / "candidate.html").read_text())
+        site.mkdir(exist_ok=True)
+        (site / "index.html").write_text(reader)
+        (site / "compare.html").write_text(compare)
 
 
 if __name__ == "__main__":

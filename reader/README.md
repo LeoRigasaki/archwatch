@@ -77,3 +77,23 @@ The proposed nightly sequence is to reuse the existing daily watcher output at 2
 ### Adding support
 
 Start in [admission.py](admission.py). A new family must satisfy the existing publication rules and a family-specific inventory check. Include a known passing record and negative tests for swapped projection axes, missing tensors, alternate layer order and unknown operations. The adapter must supply independent provenance, layer order, cache semantics and concept keys. Do not transfer another checkpoint's scores, capabilities or predictions. Put reusable visual logic in [components.js](diagram/components.js) and connect it to the native explorer. Review the output before changing the YAML catalog.
+
+### Integrated Reader V2 and Compare V4.1
+
+From the repository root, use Python 3.12 with the locked dependencies.
+
+```sh
+uv sync --locked --python 3.12
+.venv/bin/python tools/wave4.py
+(cd build/wave4/site && shasum -a 256 -c ../../../reader/integrated/checksums.sha256)
+.venv/bin/python -m http.server 8080 --bind 127.0.0.1 --directory build/wave4/site
+```
+
+Open http://127.0.0.1:8080/ or /compare.html. The complete qualification run builds
+the YAML catalog, compiles candidate.html and derives both pages from that one
+catalog. The presentation adapter in integrated/render.py depends on the Reader
+template anchors. Review changes to those anchors and the rendered pages before
+updating checksums. The hashes freeze the reviewed data as well as the UI.
+
+This is a local review build with held models. Keep it outside the production
+publish directory. The approved Reader build and publication rules remain separate.

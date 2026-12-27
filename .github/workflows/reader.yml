@@ -41,5 +41,8 @@ jobs:
       - name: Full offline browser and qualification checks
         if: steps.evidence.outputs.full == 'true'
         run: .venv/bin/python tools/reader_ci.py
-      - name: Rebuild eight hybrid decoder graphs from pinned local inputs
-        run: .venv/bin/python tools/wave4.py --hybrids-only --out build/ci-hybrids
+      - name: Build 52-model qualification Reader and Compare V4.1
+        run: .venv/bin/python tools/wave4.py --out build/ci-reader
+      - name: Verify both pages against the reviewed build
+        working-directory: build/ci-reader/site
+        run: sha256sum --check ../../../reader/integrated/checksums.sha256
