@@ -1,6 +1,6 @@
 {
  "id": "tencent/Hy4-flash",
- "source_commit": "1e3e4005da28b6ef7f53c1298b09c8e00bfc659e",
+ "source_commit": "2c4299ecfbd53930f020d0ce4068d6682bf6e41d",
  "hub_created_at": "2026-11-17T03:44:46+00:00",
  "license": "tencent-hy-license",
  "hub_metadata": {
@@ -24,7 +24,7 @@
    "transformers"
   ]
  },
- "analyzed_at": "2026-12-10T10:23:16+00:00",
+ "analyzed_at": "2026-12-24T08:56:49+00:00",
  "config_file": "config.json",
  "facts": {
   "architecture_class": {
