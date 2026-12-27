@@ -1,0 +1,10 @@
+{
+ "checkpoint": "Qwen/Qwen3-Coder-30B-A3B-Instruct@b2cff646eb4bb1d68355c01b18ae02e7cf42d120",
+ "files": {
+  "README.md": "98e8f0e00f2d6c7f1743fc4ef2b6297dcc57bec73d71f36588aed984370ac3f3",
+  "config.json": "e2c8d8eea39471785cd93379d8b48241ad7dcda299013155dd02526e34a0de62",
+  "model.safetensors.index.json.gz": "6ebdc215269be549c2fe5acabb961afe4c582b3d89ace1d251788d01599be4b2",
+  "repo_info.json": "bd346e117c495044d28971154394081228083adaab13ec8d24c7556ff5fa284a",
+  "tensors.json.gz": "7af8d6e43a38da5b9c84ffb8c09a1291f50a5fe621d35325f18664962026f63a"
+ }
+}

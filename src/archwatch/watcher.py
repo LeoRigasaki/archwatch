@@ -101,11 +101,6 @@ def retry_seconds(error, now):
             return None
 
 
-def tracked_publishers(policy: dict) -> list[str]:
-    """Publishers listed directly every run: the core labs (one gold label each) plus followed labs (no gold label)."""
-    return list(policy["core_publishers"]) + list(policy.get("followed_publishers") or [])
-
-
 def load_policy(path: Path) -> dict:
     value = yaml.safe_load(path.read_text())
     if value.get("schema_version") != 1 or not value.get("core_publishers") or not value.get("tasks"):
@@ -268,7 +263,7 @@ class HubSource:
 
 
 def discover(source: HubSource, policy: dict, repos: list[str] | None = None) -> tuple[list[dict], list[str]]:
-    core = {s.casefold() for s in tracked_publishers(policy)}
+    core = {s.casefold() for s in policy["core_publishers"]}
     candidates, errors = {}, []
 
     def add(repo, origin, rank=None):
@@ -288,7 +283,7 @@ def discover(source: HubSource, policy: dict, repos: list[str] | None = None) ->
             add(repo, "explicit")
     else:
         for task in policy["tasks"]:
-            for org in tracked_publishers(policy):
+            for org in policy["core_publishers"]:
                 try:
                     for model in source.listing(
                         author=org, pipeline_tag=task, sort="created_at", limit=policy["per_publisher_task"], full=True
@@ -333,8 +328,29 @@ def _load_records(root):
     }
 
 
+def select_for_processing(admitted: list, policy: dict) -> list:
+    """Order admitted rows for analysis: core slots, outside slots, then the rest, capped at max_process.
+
+    Pure: the same admitted list and policy always give the same selection. The run loop and the
+    opt-in selection experiment (tools/selection_experiment.py) share this one implementation.
+    """
+    selected = []
+    for pool, slots in (("core", policy["core_slots"]), ("outside", policy["outside_slots"])):
+        selected.extend([row for row in admitted if row[0]["pool"] == pool][:slots])
+    selected.extend(row for row in admitted if row not in selected)
+    return selected[: policy["max_process"]]
+
+
 def run(
-    root: Path, policy: dict, *, source=None, repos=None, process=False, retry_review=False, reprocess=False
+    root: Path,
+    policy: dict,
+    *,
+    source=None,
+    repos=None,
+    process=False,
+    retry_review=False,
+    reprocess=False,
+    observe=None,
 ) -> dict:
     source = source or HubSource(policy)
     path = root / "data/seen.json"
@@ -361,7 +377,7 @@ def run(
                 "family": family(repo, policy),
                 "created_at": record.get("hub_created_at"),
                 "pool": "core"
-                if repo.split("/")[0].casefold() in {o.casefold() for o in tracked_publishers(policy)}
+                if repo.split("/")[0].casefold() in {o.casefold() for o in policy["core_publishers"]}
                 else "outside",
             },
         )
@@ -407,7 +423,7 @@ def run(
             {
                 "id": r,
                 "pool": "core"
-                if r.split("/")[0].casefold() in {o.casefold() for o in tracked_publishers(policy)}
+                if r.split("/")[0].casefold() in {o.casefold() for o in policy["core_publishers"]}
                 else "outside",
                 "explicit": False,
                 "trending_rank": None,
@@ -530,15 +546,13 @@ def run(
                     "family": entry["family"],
                 },
             )
+    if observe is not None:
+        # Opt-in instrumentation for offline comparison; it never alters state or the selection.
+        observe(candidates=candidates, admitted=admitted, selected=select_for_processing(admitted, policy))
     if process:
-        selected = []
-        for pool, slots in (("core", policy["core_slots"]), ("outside", policy["outside_slots"])):
-            selected.extend([row for row in admitted if row[0]["pool"] == pool][:slots])
-        selected.extend(row for row in admitted if row not in selected)
-        for candidate, info, config in selected[: policy["max_process"]]:
+        for candidate, info, config in select_for_processing(admitted, policy):
             repo, entry = candidate["id"], entries[candidate["id"]]
             entry["attempts"] = entry.get("attempts", 0) + 1
-            record = None
             try:
                 record = source.analyze(repo, info)
                 if record["id"] != repo or record["source_commit"] != info["sha"]:
@@ -641,10 +655,6 @@ def run(
                 report["processed"] += 1
             except PublicationError as error:
                 entry.update(status="review", reason=str(error))
-                if record is not None and record.get("id") == repo and record.get("source_commit") == info["sha"]:
-                    # Keep the analysed facts as diagnostic JSON (no public YAML or diagram), like the backfill does,
-                    # so a held model is listed with its reason and its facts stay inspectable.
-                    save_record(record, root / "data/models")
             except Exception as error:
                 entry.update(status="error", reason=error_reason(error))
                 delay = retry_seconds(error, datetime.now(timezone.utc))

@@ -155,3 +155,13 @@ def test_speculative_decoding_heads_are_auxiliary_and_not_active():
     # (a row lookup) and keeps the output head; the speculative head is published separately as MTP.
     assert rec["published"]["params_active"] == 51_079_459_104
     assert rec["published"]["params_mtp"] == 2_099_969_024
+
+
+def test_next_interval_respects_explicit_schedule():
+    cfg = {"model_type": "qwen3_next", "full_attention_interval": 3}
+    types, source, _ = extract._layer_types(cfg, "", 4)
+    assert types == ["linear_attention", "linear_attention", "full_attention", "linear_attention"]
+    assert source == "config:full_attention_interval"
+    assert extract._layer_types(dict(cfg, layer_types=["full_attention"]), "", 1)[0] == ["full_attention"]
+    with pytest.raises(ValueError, match="full_attention_interval"):
+        extract._layer_types(dict(cfg, full_attention_interval=0), "", 4)

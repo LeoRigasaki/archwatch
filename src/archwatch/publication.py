@@ -48,10 +48,12 @@ def plain_hold(values: dict) -> str | None:
     return None
 
 
-def render_values(record: dict) -> dict:
+def render_values(record: dict, *, qualification: bool = False) -> dict:
+    """Published values for rendering. `qualification=True` (review previews only, never publication) skips the
+    model-type hold so a proposed drawing rule can be checked; every other check still applies."""
     values = dict(record["published"])
     hold = held(values)
-    if hold:
+    if hold and not qualification:
         raise PublicationError(
             "Architecture layout/cache sharing is not qualified for this generation; source facts retained for "
             f"review ({hold})"
@@ -122,13 +124,6 @@ def render_values(record: dict) -> dict:
 
 def render_cache(values: dict) -> dict:
     memory = calc.cache_model(values)
-    unsupported = sorted(
-        {
-            row["layer_type"]
-            for row in memory["breakdown"]
-            if row["grows_per_token_bytes"] is None or row["constant_bytes"] is None
-        }
-    )
-    if unsupported:
-        raise PublicationError("No cache rule yet for layer type(s): " + ", ".join(unsupported))
+    if any(row["grows_per_token_bytes"] is None or row["constant_bytes"] is None for row in memory["breakdown"]):
+        raise PublicationError("Cache calculation contains an unsupported layer type")
     return memory

@@ -1,0 +1,10 @@
+{
+ "checkpoint": "Qwen/Qwen3-235B-A22B@8efa61729e24bd65b1d152b5ab5409052aa80e65",
+ "files": {
+  "README.md": "30c0bf0d8f2f926d22db64d47bc78cb0790b898742aecfb2e208bad77b190907",
+  "config.json": "0ecd5d6fe6f2db6739e4e36ab06b88ebe7bd013ef31b9583f43796059a2b23a4",
+  "model.safetensors.index.json.gz": "ac6836f04804c1ab3a5fc4748209f49277fdb4bd08f38472214f888cfd8c8b1d",
+  "repo_info.json": "940810b160703d61ae3d09ed8ba0a762a63a14140ed75a457200b424399123a2",
+  "tensors.json.gz": "5c439a2529335046838d2a64ee15a53d7220cb94ead57d9a4a94b9d2162445a0"
+ }
+}

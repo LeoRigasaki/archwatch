@@ -1,0 +1,20 @@
+version: 1
+checkpoint: google/gemma-4-12B-it@43c9d014b231474fa7212dbb48a762566c2b255d
+card:
+  lines: {gemma4_attention.attend: L52}
+  notes:
+    gemma4_attention.attend: "The card describes local sliding-window attention interleaved with full global attention, the final layer always global (L52)."
+# The card's model table has one column per checkpoint (E2B, E4B, 12B, 31B); this checkpoint's column is the third.
+card_rows:
+  num_layers: {value: 48, lines: L59, column: 12B}
+  params_total: {wording: "11.95B", lines: L58, column: 12B, measure: total, rounding: truncate, counts: "the stored total, truncated to two decimals (11,959,730,224)"}
+cache_used_by:
+  kv: {used_by: "Transformers (c23aa74)", evidence: reference}
+uncertainties:
+  - "model_type gemma4_unified has its own implementation file; its text attention, MLP, RMSNorm and scaled embedding are statement-for-statement the Gemma 4 ones and its decoder layer is the Gemma 4 layer without the MoE and per-layer-input branches (diffed at c23aa74)."
+  - "The text configuration and the header inventory are identical to the approved google/gemma-4-12B (1a2c7729…), which the approved Reader draws with its hand-written renderer."
+  - "Encoder-free multimodal input (card L69): image patches and audio enter through embedders (vision_embedder, embed_vision, embed_audio; 52,379,904 stored values), verified in the headers but not drawn."
+  - "layer_scalar is a per-layer buffer (48 values); the stored total counts it and the Reader states it apart from the learned parameters."
+context:
+  advertised: {wording: "256K tokens", lines: L61}
+holds: []

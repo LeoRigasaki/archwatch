@@ -1,0 +1,138 @@
+# Candidate-scoped concepts (Phase 4.4.1). Definitions only: whether a concept applies to a model is decided by
+# reader/concept_scope.py from that model's verified fields and implementation facts, never by its name, and a
+# generated specification carries a definition only when its model uses it. The approved catalog is unchanged.
+#
+# Fields follow the Reader's concept schema: title, short, summary (the beginner explanation shown with the
+# highlight), mechanism (the technical explanation, formula, dimensions, purpose, costs and limits). Worked examples
+# and source lines live on the diagram parts the concept highlights.
+version: 1
+concepts:
+
+  yarn:
+    title: YaRN context extension
+    short: YaRN
+    summary: >-
+      YaRN stretches the rotary position encoding so a model trained on a short window can address many more
+      positions, and slightly sharpens attention to compensate.
+    mechanism: >-
+      Two separate changes. (1) Rotary frequency scaling: the rotary frequencies are interpolated by a factor s beyond
+      the original window (high-frequency pairs kept, low-frequency pairs divided by s, a ramp between beta_fast and
+      beta_slow), so the configured maximum becomes s times the original window. (2) Attention-logit scaling: the
+      softmax scale 1/√d is multiplied by mscale², with mscale = 0.1 · mscale_all_dim · ln s + 1. With s = 40 and
+      mscale_all_dim = 1 that is (0.1 · ln 40 + 1)² ≈ 1.874. When mscale equals mscale_all_dim the rotary magnitude is
+      unchanged. Neither change alters the cache size per token. A configured maximum is the number of positions the
+      configuration allows; it is not a tested or supported context length.
+
+  query-position-scale:
+    title: Position-dependent query scaling
+    short: Query scale
+    summary: >-
+      Far into a very long input, each query is multiplied by a factor that grows in steps with its position, which
+      keeps attention from flattening out over many positions.
+    mechanism: >-
+      After the rotary encoding, the query at position p is multiplied by 1 + β · ln(1 + ⌊p / W⌋) (Llama-4-style
+      attention scaling; W is the original window). It is exactly 1 inside the first window and grows by steps after
+      it: with β = 0.1 and W = 8,192 it is 1.0693 from position 8,192 and 1.4852 at position 1,048,575. Keys and values
+      are not scaled, so the cache is unchanged. This is a third operation, distinct from rotary frequency scaling and
+      from the YaRN softmax multiplier.
+
+  group-routing:
+    title: Group-limited expert routing
+    short: Group routing
+    summary: >-
+      The experts are split into groups; each token first keeps only the best few groups and then chooses its experts
+      inside them.
+    mechanism: >-
+      With E experts in G groups, each group is ranked by a group score (here the sum of its two highest selection
+      scores), the best K groups are kept and every expert outside them is masked before the usual top-k. For 256
+      experts in 8 groups keeping 4, a token's experts come from at most half of the groups. The limit exists to bound
+      how many devices a token's experts span when experts are spread across devices; it does not change the expert
+      parameters or the number of active experts.
+
+  selection-bias:
+    title: Selection-only expert bias
+    short: Selection bias
+    summary: >-
+      A learned bias nudges which experts are chosen, but the chosen experts are weighted by their original,
+      unbiased scores.
+    mechanism: >-
+      Each expert has a bias b_i (stored as e_score_correction_bias) added to its score s_i only for selection:
+      chosen = top-k(s + b). The gates use the unbiased scores of the chosen experts, g_i = s_i / Σ_chosen s_j (then
+      scaled). Training adjusts b to balance load without an auxiliary loss. Because the bias never reaches the
+      gates, a drawing that feeds biased scores into the weights would describe a different model.
+
+  shared-experts:
+    title: Shared experts
+    short: Shared experts
+    summary: >-
+      Alongside the routed experts, one or more shared experts process every token, whatever the router picks.
+    mechanism: >-
+      The MoE output is Σ_chosen g_i · E_i(x) + Σ_shared S_j(x): shared experts run in parallel with the routed
+      experts, take no gate and are always active, so they count toward the active parameters of every token.
+      Several shared experts can be stored as one wider expert (two experts of width 1,408 fused into one of 2,816),
+      which computes the same sum.
+
+  unnormalized-gates:
+    title: Non-renormalized expert weights
+    short: Raw gates
+    summary: >-
+      The chosen experts are weighted by their probabilities as they are, without rescaling them to add up to one.
+    mechanism: >-
+      With softmax scores s over all experts and the top-k chosen, g_i = s_i (norm_topk_prob false) instead of
+      s_i / Σ_chosen s_j. The weights then sum to less than one (for example 0.38 + 0.22 = 0.60), so the routed
+      update is smaller when the router is unsure. A routing scale, if any, multiplies the weights afterwards.
+
+  vision-patches:
+    title: Vision patch embedding and 2D positions
+    short: Patches
+    summary: >-
+      An image is cut into small square patches; each patch becomes one vector, and its row and column are encoded
+      so the encoder knows where it came from.
+    mechanism: >-
+      A convolution with kernel and stride P maps each P × P × C patch to a d-wide vector: an image of side L gives
+      ⌈L / P⌉² patches (1,540 px with P = 14 gives 110² = 12,100). Positions are two-dimensional: half of each
+      head's rotary pairs turn with the patch row and half with the column (2D RoPE), applied to queries and keys
+      inside every encoder layer.
+
+  vision-encoder:
+    title: Vision encoder
+    short: Vision encoder
+    summary: >-
+      A stack of transformer layers turns the patch vectors of an image into features that describe its content.
+    mechanism: >-
+      Each layer is pre-norm: RMSNorm → multi-head attention with 2D RoPE → residual add, then RMSNorm → SwiGLU
+      feed-forward → residual add. Attention is bidirectional within one image (a block-diagonal mask), not causal,
+      and patches of different images never attend to each other. The encoder runs once per image; its outputs are
+      not cached per generated token.
+
+  patch-merge:
+    title: Patch merging
+    short: Patch merge
+    summary: >-
+      Neighbouring patches are joined into one feature, so an image needs fewer tokens in the language model.
+    mechanism: >-
+      Each m × m block of patch features (m = 2) is concatenated into one vector of m² · d values and projected back
+      to d by a learned linear layer. The number of image tokens falls by m²: 12,100 patches become 3,025 image
+      tokens. Fewer image tokens mean fewer positions in the language model's KV cache.
+
+  multimodal-projector:
+    title: Multimodal projector
+    short: Projector
+    summary: >-
+      A small network maps image features into the language model's own vector width.
+    mechanism: >-
+      Two linear maps with a GELU between them take each merged image feature from the vision width to the language
+      width (1,024 → 4,096 → 4,096). The result has the same width as a text token embedding, so it can take a token's
+      place in the sequence.
+
+  image-token-replacement:
+    title: Image-token replacement
+    short: Image tokens
+    summary: >-
+      The prompt holds placeholder tokens where an image goes; each placeholder's embedding is replaced by one
+      projected image feature.
+    mechanism: >-
+      Text is embedded as usual; at every position holding the image token ID the embedding is overwritten, in order,
+      by the next projected image feature (masked scatter). Nothing is added: the text embedding at those positions is
+      discarded. The number of image-token placeholders must equal the number of image features. The language model
+      then processes text and image positions alike.

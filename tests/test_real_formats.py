@@ -225,7 +225,8 @@ def test_fixtures_redistribute_no_third_party_model_files():
         assert not [n for n in stored if n.endswith(".py")], folder.name  # modelling code is never copied here
         licence = (json.loads((folder / "repo_info.json").read_text()).get("license") or "").lower()
         if licence not in ("mit", "apache-2.0"):
-            assert stored <= {"repo_info.json", "tensors.json", "sources.json"}, folder.name
+            # MANIFEST.json is ArchWatch-authored (checksums of the stored fixture files), not a model file.
+            assert stored <= {"repo_info.json", "tensors.json", "sources.json", "MANIFEST.json"}, folder.name
         if (folder / "sources.json").exists():
             listed = json.loads((folder / "sources.json").read_text())
             assert not set(listed) & stored and all(
@@ -273,75 +274,72 @@ def test_mixtral_style_moe_reads_expert_width_from_intermediate_size_and_mxfp4_b
     assert "expert_intermediate" not in weights.shape_facts(tensors, None, num_layers=1)
 
 
-def _types(cfg):
-    from archwatch import extract
-
-    return extract.extract_with_usage(cfg)[0]["layer_types"][0]
+GLM_FLASH = "zai-org/GLM-4.7-Flash"
 
 
-BASE = dict(
-    hidden_size=64, num_attention_heads=4, num_key_value_heads=2, head_dim=16, vocab_size=100, intermediate_size=128
-)
-
-
-def test_indexer_types_split_indexed_mla_into_own_and_shared_index_layers():
-    cfg = dict(
-        BASE,
-        num_hidden_layers=6,
-        kv_lora_rank=32,
-        qk_rope_head_dim=8,
-        indexer_types=["full", "full", "shared", "shared", "full", "shared"],
-    )
-    assert _types(cfg) == [
-        "indexed_mla",
-        "indexed_mla",
-        "indexed_mla_shared_index",
-        "indexed_mla_shared_index",
-        "indexed_mla",
-        "indexed_mla_shared_index",
-    ]
-    cfg["indexer_types"] = ["full"] * 5  # wrong length: not applied
-    assert set(_types(cfg)) == {"full_attention_mla"}
-
-
-def test_layer_group_size_makes_the_last_layer_of_each_group_attention():
-    cfg = dict(BASE, num_hidden_layers=8, kv_lora_rank=32, qk_rope_head_dim=8, layer_group_size=4, linear_silu=True)
-    assert _types(cfg) == ["linear_attention"] * 3 + ["full_attention_mla"] + ["linear_attention"] * 3 + [
-        "full_attention_mla"
-    ]
-    del cfg["linear_silu"]  # no linear-attention keys: the group size alone proves nothing
-    assert set(_types(cfg)) == {"full_attention_mla"}
-
-
-def test_full_attention_with_an_indexer_is_sparse_attention_next_to_deltanet():
-    cfg = dict(BASE, num_hidden_layers=4, indexer_n_heads=4, layer_types=["linear_attention"] * 3 + ["full_attention"])
-    assert _types(cfg) == ["gated_delta_net"] * 3 + ["qwen_sparse_attention"]
-    del cfg["indexer_n_heads"]
-    assert _types(cfg) == ["linear_attention"] * 3 + ["full_attention"]
-
-
-def test_generic_linear_attention_must_show_deltanet_weights():
-    from archwatch.verify import TO_WEIGHT_KIND
-
-    assert TO_WEIGHT_KIND["linear_attention"] == "linear_delta"
-    assert TO_WEIGHT_KIND["indexed_mla_shared_index"] == "mla" and TO_WEIGHT_KIND["indexed_mla"] == "dsa_mla"
-
-
-def test_packed_fp4_expert_stacks_named_weight_with_underscore_count_two_values_per_byte():
-    from archwatch import weights
-
-    tensors = {
-        "model.llm.layers.0.mlp.experts.w13_weight": {"dtype": "U8", "shape": [128, 2304, 1152]},
-        "model.llm.layers.0.mlp.experts.w13_weight_scale": {"dtype": "F8_E4M3", "shape": [128, 2304, 144]},
+def test_glm4_moe_lite_mla_moe_mtp_record(offline):
+    record, _ = offline(GLM_FLASH)
+    counted = record["params"]["counted_from_weights"]
+    assert counted["headline_total"] == 29_943_393_920 and counted["mtp_params"] == 1_278_094_656
+    assert counted["total"] == 31_221_488_576 and counted["tensor_count"] == 9703 and counted["moe_layers"] == 46
+    assert record["params"]["active"]["text_active_without_embeddings"] == 3_579_571_840
+    routing = record["published"]["moe_routing"]
+    assert routing == {
+        "topk_method": "noaux_tc",
+        "norm_topk_prob": True,
+        "routed_scaling_factor": 1.8,
+        "n_group": 1,
+        "topk_group": 1,
     }
-    weights.annotate_packed_fp4(tensors)
-    assert tensors["model.llm.layers.0.mlp.experts.w13_weight"].get("fp4_packed") is True
-    plain = {"x.experts.w13_weight": {"dtype": "U8", "shape": [4, 8, 8]}}  # no scale sibling: never assumed packed
-    assert not weights.annotate_packed_fp4(plain)["x.experts.w13_weight"].get("fp4_packed")
+    assert record["review_queue"] == []
+    # The Reader adapter test replays this exact record; keep the two in step.
+    stored = json.loads(
+        (Path(__file__).resolve().parents[1] / "reader/checks/fixtures/zai-org__GLM-4.7-Flash.json").read_text()
+    )
+    assert {k: v for k, v in json.loads(json.dumps(record)).items() if k != "analyzed_at"} == stored
 
 
-def test_engram_multi_head_embedding_tables_are_lookups_not_active_weights():
-    from archwatch import weights
+def test_routing_fact_only_for_configs_that_name_a_top_k_method():
+    base = dict(
+        model_type="x",
+        hidden_size=8,
+        num_hidden_layers=2,
+        num_attention_heads=2,
+        vocab_size=10,
+        n_routed_experts=4,
+        num_experts_per_tok=2,
+        moe_intermediate_size=4,
+    )
+    facts, _ = extract.extract_with_usage(base)
+    assert "moe_routing" not in facts
+    facts, _ = extract.extract_with_usage(dict(base, topk_method="greedy", norm_topk_prob=False))
+    assert facts["moe_routing"][0] == {"topk_method": "greedy", "norm_topk_prob": False}
+    # A config that states only renormalization (Qwen-MoE style) publishes exactly that, nothing more.
+    facts, _ = extract.extract_with_usage(dict(base, norm_topk_prob=True))
+    assert facts["moe_routing"] == ({"norm_topk_prob": True}, "config:norm_topk_prob")
 
-    assert weights.LOOKUP_TABLE.search("model.layers.1.engram_layer.multi_head_embedding.embedding.weight")
-    assert not weights.LOOKUP_TABLE.search("model.layers.1.mlp.experts.gate_up_proj")
+
+def test_independent_header_inventory_matches_glm_flash_and_flags_a_changed_shape():
+    import importlib.util
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("verify_mla_moe_headers", root / "tools/verify_mla_moe_headers.py")
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    folder = fixture_dir(GLM_FLASH)
+    config = json.loads(read(folder, "config.json"))
+    headers = json.loads(gzip.decompress((folder / "tensors.json.gz").read_bytes()))
+    report = tool.compare(config, headers)
+    assert report["inventory_matches"] and report["tensors"]["expected"] == report["tensors"]["actual"] == 9703
+    assert report["params"] == {
+        "main": 29_943_393_920,
+        "mtp": 1_278_094_656,
+        "stored": 31_221_488_576,
+        "active_per_token": 3_579_571_840,
+    }
+    assert report["cache"] == {"values_per_token_per_layer": 576, "bytes_per_token_bf16": 54_144}
+    assert report["routing"]["selection_bias_tensors"] == 47  # 46 main MoE layers + the MTP layer
+    headers["model.layers.5.self_attn.o_proj.weight"]["shape"] = [2048, 4096]
+    assert tool.compare(config, headers)["tensors"]["shape_or_dtype_mismatch"] == [
+        "model.layers.5.self_attn.o_proj.weight"
+    ]

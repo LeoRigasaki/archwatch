@@ -1,0 +1,44 @@
+{
+ "google__gemma-3-270m.json": {
+  "checkpoint": "google/gemma-3-270m@9b0cfec892e2bc2afd938c98eabe4e4a7b1e0ca1",
+  "extracted_by": "src/archwatch pipeline.analyze (tools/qualification_reextract.py), offline from pinned inputs",
+  "fixture_manifest_sha256": "34a071d59c878f2bae30304641eaec1a3cfc22620fc7c341c70f9191216fce56",
+  "sha256": "e076b8cfe076d350c6aff0e0fec22ec925c0a3236bb3ea7c94bb3db71e46d9aa"
+ },
+ "google__gemma-3-27b-it.json": {
+  "checkpoint": "google/gemma-3-27b-it@005ad3404e59d6023443cb575daa05336842228a",
+  "extracted_by": "src/archwatch pipeline.analyze (tools/qualification_reextract.py), offline from pinned inputs",
+  "fixture_manifest_sha256": "eb318782f049ac6725bb38fa0336bc9e668b96a3332b55a47a524842d61f2ef2",
+  "sha256": "44a18843804f3300b1de3d52077afa56ca3f6b8c321cdf60e0ebeaa9da1043de"
+ },
+ "google__gemma-4-12B-it.json": {
+  "checkpoint": "google/gemma-4-12B-it@43c9d014b231474fa7212dbb48a762566c2b255d",
+  "extracted_by": "src/archwatch pipeline.analyze (tools/qualification_reextract.py), offline from pinned inputs",
+  "fixture_manifest_sha256": "53cb1d850739f25eed68458b317c41b188aa1fd30c099077ed7ab8d9fc01ac83",
+  "sha256": "ed041e3c2a139dd0d5d90687792c96a892167b29bd8c6f7edc7f8927f8ed77ec"
+ },
+ "google__gemma-4-26B-A4B-it.json": {
+  "checkpoint": "google/gemma-4-26B-A4B-it@4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+  "extracted_by": "src/archwatch pipeline.analyze (tools/qualification_reextract.py), offline from pinned inputs",
+  "fixture_manifest_sha256": "abac53fbbdca370f90f6e3a67daaab160b36130108543dd232e9a3ea012ed7e0",
+  "sha256": "34c07695accc557f9a748eecce11a02227d2aa6c7e29ea1637cfc19b8c377acb"
+ },
+ "google__gemma-4-31B-it.json": {
+  "checkpoint": "google/gemma-4-31B-it@842da3794eaa0b77d5f08bae87a17459d91ff475",
+  "extracted_by": "src/archwatch pipeline.analyze (tools/qualification_reextract.py), offline from pinned inputs",
+  "fixture_manifest_sha256": "bf9d35118e16e55c2475a5f2d8070cad23f59c0cd580e9d69cf039496be4512e",
+  "sha256": "7d6b9d899628b8bbf581f659e7935149bd27b61115c1e4408e11625ec8966a59"
+ },
+ "google__gemma-4-E2B-it.json": {
+  "checkpoint": "google/gemma-4-E2B-it@4adf15748de9e1a0097b6274cee9c15836c41c37",
+  "extracted_by": "src/archwatch pipeline.analyze (tools/qualification_reextract.py), offline from pinned inputs",
+  "fixture_manifest_sha256": "ea41238cb4a6be95dbe33015b757cea1a7255dc5d16d6f95c4d720475b65cb39",
+  "sha256": "c1d146970453a07c57491cc5d066a7976d3b3e94385a23a2902c792b83b6cec5"
+ },
+ "google__gemma-4-E4B-it.json": {
+  "checkpoint": "google/gemma-4-E4B-it@4ecc2ba63bcac23ba4a767fc87025b1450f84c9c",
+  "extracted_by": "src/archwatch pipeline.analyze (tools/qualification_reextract.py), offline from pinned inputs",
+  "fixture_manifest_sha256": "deb996e0c5956d61d942b0d3ae91f6ac1627102c0fe1002839a4d46a2096d1b6",
+  "sha256": "a1a02c48520595897c7b043e5a47ae0336f0aadcd8a10dc6e00e3491a0c04346"
+ }
+}

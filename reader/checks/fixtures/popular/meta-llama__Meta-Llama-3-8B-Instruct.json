@@ -1,0 +1,1109 @@
+{
+ "analyzed_at": "2026-12-25T20:42:16+00:00",
+ "cache": {
+  "assumptions": [
+   "cache values stored in bf16 (2 bytes) unless noted"
+  ],
+  "breakdown": [
+   {
+    "constant_bytes": 0,
+    "formula": "2 x 8 KV heads x 128 head_dim x 2 B x 32 layers",
+    "grows_per_token_bytes": 131072,
+    "layer_type": "full_attention",
+    "layers": 32
+   }
+  ],
+  "constant_bytes": 0,
+  "constant_bytes_low": 0,
+  "grows_per_token_bytes": 131072,
+  "grows_per_token_bytes_low": 131072,
+  "memory_at_context": {
+   "8192": {
+    "bytes": 1073741824,
+    "gib": 1.0
+   }
+  },
+  "naive_mha_per_token_bytes": 524288,
+  "reduction_vs_naive_mha": 4.0
+ },
+ "card_claims": {
+  "context_length": {
+   "raw": "GQA"
+  }
+ },
+ "checks": [
+  {
+   "candidates": [
+    {
+     "evidence": "config:num_hidden_layers",
+     "value": 32
+    },
+    {
+     "evidence": "weights:highest layer index + 1",
+     "value": 32
+    }
+   ],
+   "confidence": 1.0,
+   "field": "num_layers",
+   "published": true,
+   "status": "verified",
+   "value": 32
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "config:hidden_size",
+     "value": 4096
+    },
+    {
+     "evidence": "weights:embed_tokens columns",
+     "value": 4096
+    }
+   ],
+   "confidence": 1.0,
+   "field": "hidden_size",
+   "published": true,
+   "status": "verified",
+   "value": 4096
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "config:vocab_size",
+     "value": 128256
+    },
+    {
+     "evidence": "weights:embed_tokens rows",
+     "value": 128256
+    }
+   ],
+   "confidence": 1.0,
+   "field": "vocab_size",
+   "published": true,
+   "status": "verified",
+   "value": 128256
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "config:max_position_embeddings",
+     "value": 8192
+    }
+   ],
+   "confidence": 0.7,
+   "field": "context_length",
+   "published": true,
+   "status": "single source",
+   "value": 8192
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "config:num_attention_heads",
+     "value": 32
+    }
+   ],
+   "confidence": 0.7,
+   "field": "num_attention_heads",
+   "published": true,
+   "status": "single source",
+   "value": 32
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "config:num_key_value_heads",
+     "value": 8
+    }
+   ],
+   "confidence": 0.7,
+   "field": "num_kv_heads",
+   "published": true,
+   "status": "single source",
+   "value": 8
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "derived:hidden_size/num_attention_heads",
+     "value": 128
+    }
+   ],
+   "confidence": 0.7,
+   "field": "head_dim",
+   "published": true,
+   "status": "single source",
+   "value": 128
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "derived:num_key_value_heads(8) vs num_attention_heads(32)",
+     "value": "GQA"
+    }
+   ],
+   "confidence": 0.7,
+   "field": "attention_type",
+   "published": true,
+   "status": "single source",
+   "value": "GQA"
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "weights:FFN gate/up/down tensor layout",
+     "value": true
+    }
+   ],
+   "confidence": 0.7,
+   "field": "ffn_gated",
+   "published": true,
+   "status": "single source",
+   "value": true
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "config:tie_word_embeddings",
+     "value": false
+    },
+    {
+     "evidence": "weights:separate lm_head tensor present or absent",
+     "value": false
+    }
+   ],
+   "confidence": 1.0,
+   "field": "tied_embeddings",
+   "published": true,
+   "status": "verified",
+   "value": false
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "config:intermediate_size",
+     "value": 14336
+    },
+    {
+     "evidence": "weights:feed_forward.w1 rows",
+     "value": 14336
+    }
+   ],
+   "confidence": 1.0,
+   "field": "ffn_intermediate",
+   "published": true,
+   "status": "verified",
+   "value": 14336
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "config:(no per-layer pattern; all layers assumed identical)",
+     "value": {
+      "full_attention": 32
+     }
+    }
+   ],
+   "confidence": 0.7,
+   "field": "layer_type_counts",
+   "published": true,
+   "status": "single source",
+   "value": {
+    "full_attention": 32
+   }
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "config:(no per-layer pattern; all layers assumed identical) (mapped to weight-level kinds)",
+     "value": [
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention"
+     ]
+    },
+    {
+     "evidence": "weights:tensor names per layer",
+     "value": [
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention",
+      "attention"
+     ]
+    }
+   ],
+   "confidence": 1.0,
+   "field": "layer_pattern_per_layer",
+   "published": true,
+   "status": "verified",
+   "value": [
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention",
+    "attention"
+   ]
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "weights:sum of tensor shapes, MTP modules reported separately",
+     "value": 8030261248
+    }
+   ],
+   "confidence": 0.7,
+   "field": "params_total",
+   "published": true,
+   "status": "single source",
+   "value": 8030261248
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "config:model_type",
+     "value": "llama"
+    }
+   ],
+   "confidence": 0.7,
+   "field": "model_type",
+   "published": true,
+   "status": "single source",
+   "value": "llama"
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "config:(no per-layer pattern; all layers assumed identical)",
+     "value": [
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention",
+      "full_attention"
+     ]
+    }
+   ],
+   "confidence": 0.7,
+   "field": "layer_types",
+   "published": true,
+   "status": "single source",
+   "value": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+   ]
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "derived:no expert keys",
+     "value": "Dense"
+    }
+   ],
+   "confidence": 0.7,
+   "field": "decoder_type",
+   "published": true,
+   "status": "single source",
+   "value": "Dense"
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "config:rope_theta/rope_scaling/partial_rotary_factor/rope_local_base_freq (present keys)",
+     "value": {
+      "rope_theta": 500000.0
+     }
+    }
+   ],
+   "confidence": 0.7,
+   "field": "rope",
+   "published": true,
+   "status": "single source",
+   "value": {
+    "rope_theta": 500000.0
+   }
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "config:hidden_act",
+     "value": "silu"
+    }
+   ],
+   "confidence": 0.7,
+   "field": "activation",
+   "published": true,
+   "status": "single source",
+   "value": "silu"
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "config:dtype",
+     "value": "bfloat16"
+    }
+   ],
+   "confidence": 0.7,
+   "field": "released_weights_format",
+   "published": true,
+   "status": "single source",
+   "value": "bfloat16"
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "weights:parameter totals by tensor group",
+     "value": {
+      "attention_or_linear_mixer": 1342177280,
+      "dense_ffn": 5637144576,
+      "embedding": 525336576,
+      "lm_head": 525336576,
+      "norms": 266240
+     }
+    }
+   ],
+   "confidence": 0.7,
+   "field": "parameter_components",
+   "published": true,
+   "status": "single source",
+   "value": {
+    "attention_or_linear_mixer": 1342177280,
+    "dense_ffn": 5637144576,
+    "embedding": 525336576,
+    "lm_head": 525336576,
+    "norms": 266240
+   }
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "weights:tensor header inventory",
+     "value": {
+      "skipped_buffer_tensors": 0,
+      "skipped_scale_tensors": 0,
+      "tensor_count": 291
+     }
+    }
+   ],
+   "confidence": 0.7,
+   "field": "weight_header_summary",
+   "published": true,
+   "status": "single source",
+   "value": {
+    "skipped_buffer_tensors": 0,
+    "skipped_scale_tensors": 0,
+    "tensor_count": 291
+   }
+  },
+  {
+   "candidates": [
+    {
+     "evidence": "weights:per-layer tensor shapes, identical within each config layer type",
+     "value": {
+      "ffns": [
+       {
+        "layer_ranges": [
+         [
+          0,
+          31
+         ]
+        ],
+        "tensors": {
+         "mlp.down_proj.weight": [
+          4096,
+          14336
+         ],
+         "mlp.gate_proj.weight": [
+          14336,
+          4096
+         ],
+         "mlp.up_proj.weight": [
+          14336,
+          4096
+         ]
+        }
+       }
+      ],
+      "globals": {
+       "embed_tokens.weight": [
+        128256,
+        4096
+       ],
+       "lm_head.weight": [
+        128256,
+        4096
+       ],
+       "norm.weight": [
+        4096
+       ]
+      },
+      "mixers": {
+       "full_attention": {
+        "layers": 32,
+        "tensors": {
+         "input_layernorm.weight": [
+          4096
+         ],
+         "post_attention_layernorm.weight": [
+          4096
+         ],
+         "self_attn.k_proj.weight": [
+          1024,
+          4096
+         ],
+         "self_attn.o_proj.weight": [
+          4096,
+          4096
+         ],
+         "self_attn.q_proj.weight": [
+          4096,
+          4096
+         ],
+         "self_attn.v_proj.weight": [
+          1024,
+          4096
+         ]
+        }
+       }
+      }
+     }
+    }
+   ],
+   "confidence": 0.7,
+   "field": "block_shapes",
+   "published": true,
+   "status": "single source",
+   "value": {
+    "ffns": [
+     {
+      "layer_ranges": [
+       [
+        0,
+        31
+       ]
+      ],
+      "tensors": {
+       "mlp.down_proj.weight": [
+        4096,
+        14336
+       ],
+       "mlp.gate_proj.weight": [
+        14336,
+        4096
+       ],
+       "mlp.up_proj.weight": [
+        14336,
+        4096
+       ]
+      }
+     }
+    ],
+    "globals": {
+     "embed_tokens.weight": [
+      128256,
+      4096
+     ],
+     "lm_head.weight": [
+      128256,
+      4096
+     ],
+     "norm.weight": [
+      4096
+     ]
+    },
+    "mixers": {
+     "full_attention": {
+      "layers": 32,
+      "tensors": {
+       "input_layernorm.weight": [
+        4096
+       ],
+       "post_attention_layernorm.weight": [
+        4096
+       ],
+       "self_attn.k_proj.weight": [
+        1024,
+        4096
+       ],
+       "self_attn.o_proj.weight": [
+        4096,
+        4096
+       ],
+       "self_attn.q_proj.weight": [
+        4096,
+        4096
+       ],
+       "self_attn.v_proj.weight": [
+        1024,
+        4096
+       ]
+      }
+     }
+    }
+   }
+  }
+ ],
+ "code_scan": {
+  "classes": [],
+  "facts": {
+   "modeling_code_in_repo": {
+    "evidence": "repo file list",
+    "value": false
+   }
+  },
+  "files": []
+ },
+ "config_coverage": {
+  "consumed": [
+   "architectures",
+   "hidden_act",
+   "hidden_size",
+   "intermediate_size",
+   "max_position_embeddings",
+   "model_type",
+   "num_attention_heads",
+   "num_hidden_layers",
+   "num_key_value_heads",
+   "rope_scaling",
+   "rope_theta",
+   "tie_word_embeddings",
+   "torch_dtype",
+   "vocab_size"
+  ],
+  "unconsumed": [
+   "attention_bias",
+   "attention_dropout",
+   "bos_token_id",
+   "eos_token_id",
+   "initializer_range",
+   "pretraining_tp",
+   "rms_norm_eps",
+   "transformers_version",
+   "use_cache"
+  ]
+ },
+ "config_file": "config.json",
+ "facts": {
+  "activation": {
+   "evidence": "config:hidden_act",
+   "value": "silu"
+  },
+  "architecture_class": {
+   "evidence": "config:architectures",
+   "value": "LlamaForCausalLM"
+  },
+  "attention_type": {
+   "evidence": "derived:num_key_value_heads(8) vs num_attention_heads(32)",
+   "value": "GQA"
+  },
+  "context_length": {
+   "evidence": "config:max_position_embeddings",
+   "value": 8192
+  },
+  "decoder_type": {
+   "evidence": "derived:no expert keys",
+   "value": "Dense"
+  },
+  "ffn_intermediate": {
+   "evidence": "config:intermediate_size",
+   "value": 14336
+  },
+  "head_dim": {
+   "evidence": "derived:hidden_size/num_attention_heads",
+   "value": 128
+  },
+  "hidden_size": {
+   "evidence": "config:hidden_size",
+   "value": 4096
+  },
+  "layer_type_counts": {
+   "evidence": "config:(no per-layer pattern; all layers assumed identical)",
+   "value": {
+    "full_attention": 32
+   }
+  },
+  "layer_types": {
+   "evidence": "config:(no per-layer pattern; all layers assumed identical)",
+   "value": [
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention",
+    "full_attention"
+   ]
+  },
+  "model_type": {
+   "evidence": "config:model_type",
+   "value": "llama"
+  },
+  "num_attention_heads": {
+   "evidence": "config:num_attention_heads",
+   "value": 32
+  },
+  "num_kv_heads": {
+   "evidence": "config:num_key_value_heads",
+   "value": 8
+  },
+  "num_layers": {
+   "evidence": "config:num_hidden_layers",
+   "value": 32
+  },
+  "released_weights_format": {
+   "evidence": "config:dtype",
+   "value": "bfloat16"
+  },
+  "rope": {
+   "evidence": "config:rope_theta/rope_scaling/partial_rotary_factor/rope_local_base_freq (present keys)",
+   "value": {
+    "rope_theta": 500000.0
+   }
+  },
+  "tied_embeddings": {
+   "evidence": "config:tie_word_embeddings",
+   "value": false
+  },
+  "vocab_size": {
+   "evidence": "config:vocab_size",
+   "value": 128256
+  }
+ },
+ "hub_created_at": "2024-04-17T09:35:12+00:00",
+ "hub_metadata": {
+  "base_model": null,
+  "base_model_relation": null,
+  "tags": [
+   "conversational",
+   "deploy:sagemaker",
+   "en",
+   "endpoints_compatible",
+   "eval-results",
+   "facebook",
+   "license:llama3",
+   "llama",
+   "llama-3",
+   "meta",
+   "pytorch",
+   "region:us",
+   "safetensors",
+   "text-generation",
+   "text-generation-inference",
+   "transformers"
+  ]
+ },
+ "id": "meta-llama/Meta-Llama-3-8B-Instruct",
+ "license": "llama3",
+ "params": {
+  "active": null,
+  "counted_from_weights": {
+   "by_component": {
+    "attention_or_linear_mixer": 1342177280,
+    "dense_ffn": 5637144576,
+    "embedding": 525336576,
+    "lm_head": 525336576,
+    "norms": 266240
+   },
+   "experts_per_moe_layer": [],
+   "headline_total": 8030261248,
+   "layer_indices_in_weights": [
+    0,
+    31
+   ],
+   "moe_layers": 0,
+   "mtp_params": 0,
+   "routed_expert_params": 0,
+   "skipped_buffer_tensors": 0,
+   "skipped_scale_tensors": 0,
+   "tensor_count": 291,
+   "text_total": 8030261248,
+   "total": 8030261248
+  }
+ },
+ "published": {
+  "activation": "silu",
+  "attention_type": "GQA",
+  "block_shapes": {
+   "ffns": [
+    {
+     "layer_ranges": [
+      [
+       0,
+       31
+      ]
+     ],
+     "tensors": {
+      "mlp.down_proj.weight": [
+       4096,
+       14336
+      ],
+      "mlp.gate_proj.weight": [
+       14336,
+       4096
+      ],
+      "mlp.up_proj.weight": [
+       14336,
+       4096
+      ]
+     }
+    }
+   ],
+   "globals": {
+    "embed_tokens.weight": [
+     128256,
+     4096
+    ],
+    "lm_head.weight": [
+     128256,
+     4096
+    ],
+    "norm.weight": [
+     4096
+    ]
+   },
+   "mixers": {
+    "full_attention": {
+     "layers": 32,
+     "tensors": {
+      "input_layernorm.weight": [
+       4096
+      ],
+      "post_attention_layernorm.weight": [
+       4096
+      ],
+      "self_attn.k_proj.weight": [
+       1024,
+       4096
+      ],
+      "self_attn.o_proj.weight": [
+       4096,
+       4096
+      ],
+      "self_attn.q_proj.weight": [
+       4096,
+       4096
+      ],
+      "self_attn.v_proj.weight": [
+       1024,
+       4096
+      ]
+     }
+    }
+   }
+  },
+  "context_length": 8192,
+  "decoder_type": "Dense",
+  "ffn_gated": true,
+  "ffn_intermediate": 14336,
+  "head_dim": 128,
+  "hidden_size": 4096,
+  "layer_pattern_per_layer": [
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention",
+   "attention"
+  ],
+  "layer_type_counts": {
+   "full_attention": 32
+  },
+  "layer_types": [
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention",
+   "full_attention"
+  ],
+  "model_type": "llama",
+  "num_attention_heads": 32,
+  "num_kv_heads": 8,
+  "num_layers": 32,
+  "parameter_components": {
+   "attention_or_linear_mixer": 1342177280,
+   "dense_ffn": 5637144576,
+   "embedding": 525336576,
+   "lm_head": 525336576,
+   "norms": 266240
+  },
+  "params_total": 8030261248,
+  "released_weights_format": "bfloat16",
+  "rope": {
+   "rope_theta": 500000.0
+  },
+  "tied_embeddings": false,
+  "vocab_size": 128256,
+  "weight_header_summary": {
+   "skipped_buffer_tensors": 0,
+   "skipped_scale_tensors": 0,
+   "tensor_count": 291
+  }
+ },
+ "review_queue": [],
+ "source_commit": "8afb486c1db24fe5011ec46dfbe5b5dccdb575c2",
+ "source_files": [
+  "README.md",
+  "config.json",
+  "model-00001-of-00004.safetensors",
+  "model-00002-of-00004.safetensors",
+  "model-00003-of-00004.safetensors",
+  "model-00004-of-00004.safetensors",
+  "model.safetensors.index.json"
+ ],
+ "unchecked_notes": [
+  "No modeling_*.py in the repo: mechanism details (layer internals, residual scheme, activation) are read from config, card and tensor names only, not from code.",
+  "Config keys not consumed by the extractor (including metadata/defaults): attention_bias, attention_dropout, bos_token_id, eos_token_id, initializer_range, pretraining_tp, rms_norm_eps, transformers_version, use_cache"
+ ],
+ "weight_layer_kinds": [
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention",
+  "attention"
+ ]
+}

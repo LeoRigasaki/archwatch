@@ -1,0 +1,21 @@
+version: 1
+checkpoint: moonshotai/Kimi-K2-Instruct@fd1984e2b7a3350dbf7305fe73a4ede25c14de50
+card:
+  lines: {moe.topk: L78–80, mla.attend: L83}
+  notes:
+    moe.routed: "The card lists 384 experts, 8 selected per token and 1 shared expert (L78–80)."
+headers:
+  notes:
+    mla.q_a: "Weights are FP8 (E4M3) with 128 × 128 block scales (weight_scale_inv, F32); 69,608 scale tensors are excluded from parameter counts."
+cache_used_by:
+  mla_latent: {used_by: vLLM, evidence: runtime}
+  expanded_kv: {used_by: "shipped modeling code, eager attention", evidence: reference}
+  expanded_kv_padded: {used_by: "shipped modeling code, FlashAttention-2", evidence: reference}
+uncertainties:
+  - "config.json, configuration_deepseek.py and modeling_deepseek.py are byte-identical to Kimi-K2-Base's (sha256 checked); the weights differ (instruction-tuned)."
+  - "61 stored self_attn.rotary_emb.inv_freq tensors hold 56 values (as in Kimi-K2-Base); non-persistent in the shipped code, ignored and not counted; which code wrote them is not established."
+  - "Published totals (card 1T / 32B; report 1.04T, 32.6B activated) vs 1,026,408,232,448 stored and 31,687,095,808 active (convention 2): the total gap is unresolved, as for Kimi-K2-Base."
+  - No MTP layer is stored (num_nextn_predict_layers 0).
+context:
+  advertised: {wording: "128K", lines: L82}
+holds: []

@@ -1,0 +1,8 @@
+{
+ "checkpoint": "google/gemma-3-270m@9b0cfec892e2bc2afd938c98eabe4e4a7b1e0ca1",
+ "files": {
+  "repo_info.json": "d0f7c1cdc0e0e462ba10bece5d8a076fee19392f24145b1765574b9c2bce94b2",
+  "sources.json": "dc03a65256d27f5a4dde1a9bb25c391244e24f443c869566cd34bdb909e1d17d",
+  "tensors.json.gz": "b0c147668baf14c7b7964388e69620b498bedb371128ff60975bce7d9dfe7a23"
+ }
+}

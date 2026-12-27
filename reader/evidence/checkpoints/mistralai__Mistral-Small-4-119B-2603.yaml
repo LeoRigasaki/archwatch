@@ -1,0 +1,20 @@
+version: 1
+checkpoint: mistralai/Mistral-Small-4-119B-2603@a11f36bebf709121056b1dbcc943d1c6afbe494d
+card:
+  lines: {mla.attend: L161, pixtral_vision.insert: L55}
+  notes:
+    mtp_decoding.verify: "The card ships speculative decoding through a separate EAGLE head checkpoint (L39), not a stored MTP layer."
+headers:
+  notes:
+    mla.q_a: "Language weights are FP8 (E4M3) with per-tensor weight scales and static activation scales; routed experts are stored packed (gate_up_proj [128, 4,096, 4,096], down_proj [128, 4,096, 2,048]); 720 scale tensors are excluded from parameter counts. The vision tower and projector are BF16."
+cache_used_by:
+  mla_latent: {used_by: "Transformers (c23aa74), vLLM", evidence: reference}
+uncertainties:
+  - "The card states 119B parameters with 6.5B activated (L47); the headers give 119,401,298,944 stored (vision included) and 6,095,717,376 active by counting convention 2 (6,632,588,288 with the input embedding). Neither active count rounds to 6.5B; 6,095,717,376 + 403,305,472 (vision tower) + 25,166,848 (projector) = 6,524,189,696 does, so the card's figure is consistent with counting the vision path as active. The card does not state its convention: unconfirmed."
+  - "The card states a 256k context (L48, L61) and serves with --max-model-len 262144 (L161); the configuration allows 1,048,576 positions (YaRN factor 128 over 8,192)."
+  - The publisher ships both config.json (Transformers) and params.json (native, used by vLLM); both agree on every dimension; native yarn.apply_scale false corresponds to an unchanged rotary magnitude.
+  - "The vision encoder expands into one representative encoder layer (24 identical layers, shapes verified per layer); the patch convolution's ln_pre is drawn as part of the patch embedding and there is no final encoder norm (Transformers pixtral c23aa74 L339, L416–424)."
+context:
+  advertised: {wording: "256k", lines: "L48, L61"}
+  runtime_example: {tokens: 262144, runtime: vLLM, wording: "vllm serve … --max-model-len 262144", lines: L161}
+holds: []

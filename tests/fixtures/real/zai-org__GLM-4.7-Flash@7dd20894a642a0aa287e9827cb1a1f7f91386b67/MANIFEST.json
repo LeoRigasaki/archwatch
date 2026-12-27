@@ -1,0 +1,10 @@
+{
+ "checkpoint": "zai-org/GLM-4.7-Flash@7dd20894a642a0aa287e9827cb1a1f7f91386b67",
+ "files": {
+  "README.md": "7bfcbced42741ceb3fff8809f8d6c84ada9696850e257c4e53e6c2fe9ef4f9bf",
+  "config.json": "dc9b97c7c9bed726a2e6939da4234d5c43abb3edec8812068c9a1af1dbc13acb",
+  "model.safetensors.index.json.gz": "a76058c640899b582610123c1030e47dbb55627d4ba2cb3e8dad1296d019b3a8",
+  "repo_info.json": "0fe7fc170eff1aa99fc1035eb8acb77d1d478ac47e3aaabe0cdbc82fdc0d98e6",
+  "tensors.json.gz": "39c4dd92635a9dfb2c4c7b61cb0e267260a9b54519736816c4825166c8a40f51"
+ }
+}

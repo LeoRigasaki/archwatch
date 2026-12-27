@@ -1,0 +1,41 @@
+Qwen/Qwen3-Next-80B-A3B-Instruct:
+  inputs:
+    _tensors.json: f301de2d73f53fce2799ca3f9090d673955a6b81886b7b05bd978474647e46a9
+    config.json: 2d483c7cabad7c8704478ed4038fa7e7b2eff840bc00a118eccbe38e2b488303
+  revision: 9c7f2fbe84465e40164a94cc16cd30b6999b0cc7
+Qwen/Qwen3.5-0.8B-Base:
+  inputs:
+    _tensors.json: 14546f20123c0214a550ab2029f0860cff4ab0a6eb0083283b0bdcebb513ad87
+    config.json: b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204
+  revision: dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68
+Qwen/Qwen3.5-397B-A17B:
+  inputs:
+    _tensors.json: c1b472784312643042cc2031a10a8da81815e5b9e2886ac19cf0c07d119b9758
+    config.json: 3ae7fa89c2f7d1354096418ddaf1331e9e0898a8ca11e804fb6dbaa087efb7da
+  revision: 8472618112abcbd45acbcdc58436aff4233c23f7
+Qwen/Qwen3.6-27B:
+  inputs:
+    _tensors.json: c761842a6be08db16e0a2e5e86f684d6deab108f7b82cf04e375b927d45ed54f
+    config.json: 69db4eb7196bc8190813231b3018ca05d8c2e3abc7b1af19d55c157af44a9d9c
+  revision: 8f33b98937c6031bb49e713dee3e8e185aafd26f
+Qwen/Qwen3.6-35B-A3B:
+  inputs:
+    _tensors.json: ae2973dbe3313bf639a81aed2994a32fc9707cd3502677e95416dc91b27a26ce
+    config.json: 93a4693fa9d8392fbfccd4b3c9873f4bfdcb14fdede978b123d07d19675efe99
+  revision: 345d467b117d1fd5eda9b879a5988de9ae5f47a7
+Qwen/Qwen3.8-2.4T-A95B:
+  inputs:
+    _tensors.json: 533df15352a10c197fb19fc1549ce1b2896e86b6f148b5deae79254f2df2bcc8
+    config.json: 4e3819548967e319ab435d044a3a331dbe3b078590ce822e9d74b79430533987
+  revision: 4f885e51d6bbfee5866446d56d3f96f336c39723
+Qwen/Qwen3.8-27B:
+  inputs:
+    _tensors.json: 8de25e7cb9d23d925bb624b69ce89627b7422bad917cfe83f6c9e8c0fb293db2
+    config.json: 191e0af232104ed8b65258cf3fb2b842e288008baca7633c11b82a1ac7203aab
+  revision: 37561816e66b5b9153b1b64c10968c18c1e6f4a0
+moonshotai/Kimi-Linear-48B-A3B-Base:
+  inputs:
+    _tensors.json: 2fb9411fc010f160c0df8ee5cca8bc1dbd2ac8ff592f6f2da1fc79f62451e8ff
+    config.json: 732c453928a14df15ad7b7bf8c626a02236d10eee80ce63a36aa05df73bc17eb
+    modeling_kimi.py: de8607248bb5fdcf1bc46bd5a7afc810bdb4bdadd3fa0198dcbb8598a1c5f9f5
+  revision: 3b171c17bfc4ee348599b6781a2ca8715c21c8dc

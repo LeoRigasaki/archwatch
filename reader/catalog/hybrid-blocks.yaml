@@ -1,0 +1,55 @@
+# id, row, column, icon, label, input ids, explanation
+gated_gqa:
+  title: Gated GQA
+  lanes: [Queries, Keys, Values, Output gate]
+  nodes:
+    - [q,0,0,ff,Query + gate,[in],"Each of {heads} heads splits into a {dim}-wide query and an equally wide output gate."]
+    - [qn,0,1,norm,Query norm,[q],"Apply RMSNorm within each query head."]
+    - [qr,0,2,full_attention,Query RoPE,[qn],"Rotate {rot} channels per query head."]
+    - [k,1,0,ff,Key projection,[in],"{kv} KV heads × {dim} channels."]
+    - [kn,1,1,norm,Key norm,[k],"Normalize keys before rotation."]
+    - [kr,1,2,full_attention,Key RoPE,[kn],"Rotate the same {rot} channels as the queries."]
+    - [v,2,0,ff,Values,[in],"Project values for {kv} heads without rotation."]
+    - [cache,1,3,embed,KV cache,[kr,v],"Cache rotated keys and unrotated values."]
+    - [att,0,4,full_attention,Causal GQA,[qr,cache],"Share one KV head across {group} query heads."]
+    - [gate,3,2,gate,Sigmoid gate,[q],"Apply sigmoid to the gate half of the query projection."]
+    - [mul,0,5,gate,Gate output,[att,gate],"Multiply the attention result by the gate element by element."]
+    - [out,0,6,out,Output projection,[mul],"Project {width} channels back to {hidden}."]
+nope_mla:
+  title: MLA · NoPE
+  lanes: [Queries, Compressed KV, Shared key channels]
+  nodes:
+    - [q,0,0,ff,Direct query,[in],"Direct projection to {heads} heads of {dim} channels. No query bottleneck."]
+    - [kv,1,0,ff,Compress KV,[in],"Split {latent} latent and {shared} shared key channels."]
+    - [norm,1,1,norm,Latent norm,[kv],"RMS normalize the latent only."]
+    - [expand,1,2,ff,Expand K and V,[norm],"Produce {plain} key and {value} value channels per head."]
+    - [shared,2,1,ff,Shared key,[kv],"Broadcast across heads without a rotary transform."]
+    - [join,1,3,ff,Join keys,[expand,shared],"Concatenate the two key slices."]
+    - [cache,1,4,embed,KV cache,[join,expand],"Store the complete key and the unpadded value in the checkpoint implementation."]
+    - [att,0,5,full_attention,Causal MLA,[q,cache],"Attend over prior positions without RoPE."]
+    - [out,0,6,out,Output projection,[att],"Return to {hidden} residual channels."]
+dense:
+  title: SwiGLU
+  marker: dense
+  lanes: [Gate, Features]
+  nodes:
+    - [g,0,0,ff,Gate projection,[in],"Expand to {ff} channels."]
+    - [s,0,1,gate,SiLU,[g],"Multiply each gate value by its sigmoid."]
+    - [u,1,0,ff,Up projection,[in],"Project the same input to {ff} channels."]
+    - [m,0,2,gate,Multiply,[s,u],"Combine activated gates and features elementwise."]
+    - [d,0,3,out,Down projection,[m],"Return to {hidden} channels."]
+experts:
+  title: MoE
+  marker: experts
+  lanes: [Routing, Expert computation, Shared path, Shared gate]
+  nodes:
+    - [r,0,0,ff,Router,[in],"Compute one logit for each of {experts} experts."]
+    - [p,0,1,gate,"{score|raw}",[r],"{rule|raw}"]
+    - [top,0,2,gate,"Top {top}",[p],"Select {top} of {experts} experts for each token."]
+    - [w,0,3,norm,Normalize,[top],"Divide by the sum of selected scores and multiply by {scale}."]
+    - [e,1,3,ff,Routed experts,[in,top],"Evaluate selected SwiGLU experts at width {inner}."]
+    - [sum,1,4,ff,Weighted sum,[e,w],"Weight each expert output by its routing coefficient."]
+    - [shared,2,0,ff,Shared expert,[in],"Every token uses the shared SwiGLU branch of width {shared_ff}."]
+    - [gate,3,0,gate,Shared sigmoid,[in],"One learned scalar gate per token, independent of expert selection."]
+    - [m,2,2,gate,Gate shared,[shared,gate],"Scale the shared branch by the scalar gate."]
+    - [add,1,5,add,Combine branches,[sum,m],"Add routed and shared results before the residual addition."]

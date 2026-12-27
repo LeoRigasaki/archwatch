@@ -18,7 +18,11 @@ SCALE_SUFFIXES = (
     "qscale_weight",
     "k_scale",  # KV-cache quantization scales (modelopt NVFP4 exports): metadata, not weights
     "v_scale",
+    "_scale_inv",  # block or per-tensor FP8 dequantization scales (weight_scale_inv, gate_up_proj_scale_inv)
+    "activation_scale",  # static FP8 activation scales
 )
+# Non-parameter buffers some checkpoints serialize (recomputable from the config).
+BUFFER_SUFFIXES = ("rotary_emb.inv_freq",)
 
 
 def annotate_packed_fp4(tensors: dict[str, dict]) -> dict[str, dict]:
@@ -49,6 +53,8 @@ def logical_elements(name, tensor, quant_bits=None, native_expert_bits=None):
     """Exclude recognized storage metadata; unpack only an explicitly supported format."""
     if name.endswith(SCALE_SUFFIXES) or (name.endswith(".scale") and tensor["dtype"] == "F8_E8M0"):
         return None
+    if name.endswith(BUFFER_SUFFIXES):
+        return None
     if tensor["dtype"] == "I64" and not name.endswith(".weight"):
         return None  # e.g. n-gram hash multipliers, offsets and vocabulary sizes
     if CAUSAL_MASK.search(name) and len(tensor["shape"]) == 4 and tensor["shape"][:2] == [1, 1]:
@@ -78,8 +84,15 @@ def _is_mtp(name: str) -> bool:
     return bool(MTP.search(name))
 
 
+AUDIO = re.compile(r"(?:^|\.)(?:audio_tower|embed_audio)\.")  # speech encoders and their embedders (Gemma 4)
+
+
 def main_language_tensor(name, num_layers=None):
-    if any(s in name for s in ("vision", "visual.", "cls_net.", "nextn_predict")) or _is_mtp(name):
+    if (
+        any(s in name for s in ("vision", "visual.", "cls_net.", "nextn_predict"))
+        or _is_mtp(name)
+        or AUDIO.search(name)
+    ):
         return False
     index = _layer_idx(name)
     return num_layers is None or index is None or index < num_layers
@@ -108,6 +121,8 @@ def _component(name: str) -> str:
         return "vision_projector"  # image-to-text projectors (incl. Mistral-native adapter, InternVL-style mlp1)
     if "vision" in n or "visual." in n:
         return "vision"
+    if AUDIO.search(n):
+        return "audio"
     if (
         "embed_tokens" in n
         or "word_embeddings" in n
@@ -169,14 +184,19 @@ def count(tensors: dict[str, dict], quant_bits: int | None, *, native_expert_bit
     for name, t in sorted(tensors.items()):
         n = logical_elements(name, t, quant_bits, native_expert_bits)
         if n is None:
-            if t["dtype"] == "I64":
+            if t["dtype"] == "I64" or name.endswith(BUFFER_SUFFIXES):
                 skipped_buffers += 1
             else:
                 skipped_scales += 1
             continue
         c = _component(name)
         li = _layer_idx(name)
-        if li is not None and num_layers is not None and li >= num_layers and c not in ("vision", "vision_projector"):
+        if (
+            li is not None
+            and num_layers is not None
+            and li >= num_layers
+            and c not in ("vision", "vision_projector", "audio")
+        ):
             c = "auxiliary"  # MTP / next-token predictor layers stored after the decoder stack
         by_comp[c] = by_comp.get(c, 0) + n
         if c == "auxiliary" and "cls_net." not in name:
@@ -194,7 +214,7 @@ def count(tensors: dict[str, dict], quant_bits: int | None, *, native_expert_bit
     )
     return {
         "total": total,
-        "text_total": total - by_comp.get("vision", 0) - by_comp.get("vision_projector", 0),
+        "text_total": total - by_comp.get("vision", 0) - by_comp.get("vision_projector", 0) - by_comp.get("audio", 0),
         # MTP modules are reported separately (DeepSeek-V3's card: 685B stored = 671B main model + 14B MTP).
         "mtp_params": mtp,
         "headline_total": total - mtp,
@@ -322,11 +342,11 @@ def shape_facts(tensors: dict[str, dict], quant_bits: int | None, *, native_expe
         if ".router.proj.weight" in name and any(
             k.startswith(name.split(".router.")[0] + ".experts.") for k in tensors
         ):
-            # Gemma MoE keeps a dense MLP alongside the routed experts.
-            out["shared_experts"] = 1
+            # Gemma 4 parallel block: a dense MLP beside the routed experts, on a different input and with its own
+            # post-norm (modeling_gemma4.py L1378–1394). It is not a shared expert added into the routed sum.
             dense_gate = tensors.get(name.split(".router.")[0] + ".mlp.gate_proj.weight")
             if dense_gate:
-                out["shared_expert_intermediate"] = dense_gate["shape"][0]
+                out["parallel_dense_intermediate"] = dense_gate["shape"][0]
         if name.endswith("routed_expert_up_proj.weight") and "latent_dim" not in out:
             out["latent_dim"] = t["shape"][1] if t["shape"][0] > t["shape"][1] else t["shape"][0]
         if name.endswith("fc1_latent_proj.weight") and "latent_dim" not in out:
@@ -405,6 +425,11 @@ def shape_facts(tensors: dict[str, dict], quant_bits: int | None, *, native_expe
 
 LAYER_TENSOR = re.compile(r"^(?:.*\.)?(?:layers|h)\.(\d+)\.(.+)$")
 FFN_PREFIXES = ("mlp.", "feed_forward.", "block_sparse_moe.")
+# A decoder layer's own routed block beside its dense MLP (Gemma 4 parallel MoE: layers.N.router.*, layers.N.experts.*
+# as fused 3-D tensors, and the extra FFN norms *_feedforward_layernorm_<k>) belongs to the layer's FFN group.
+LAYER_FFN = re.compile(r"^(?:router\.|experts\.|(?:pre|post)_feedforward_layernorm_\d+\.)")
+# Per-layer input embeddings (Gemma 4 PLE): each layer's gate, projection and post-norm form a third block.
+PER_LAYER = re.compile(r"^(?:per_layer_input_gate|per_layer_projection|post_per_layer_input_norm)\.")
 GLOBAL_PREFIXES = ("language_model.", "model.", "backbone.")
 
 
@@ -432,10 +457,11 @@ def block_shapes(tensors: dict[str, dict], layer_types: list[str] | None, *, num
     per_layer: dict[int, dict] = {}
     global_shapes = {}
     for name, t in tensors.items():
+        layer_own_experts = (m := LAYER_TENSOR.match(name)) is not None and m.group(2).startswith("experts.")
         if (
             not main_language_tensor(name, num_layers)
-            or ".experts." in name
-            or _component(name) in ("vision", "vision_projector")
+            or (".experts." in name and not layer_own_experts)
+            or _component(name) in ("vision", "vision_projector", "audio")
         ):
             continue
         if logical_elements(name, t, quant_bits) is None:
@@ -458,10 +484,19 @@ def block_shapes(tensors: dict[str, dict], layer_types: list[str] | None, *, num
         return None
     mixers: dict[str, dict] = {}
     ffn_groups: dict[str, dict] = {}
+    ple_groups: dict[str, dict] = {}
+
+    def in_ffn(k):
+        return k.startswith(FFN_PREFIXES) or LAYER_FFN.match(k)
+
     for index, kind in enumerate(layer_types):
         layer = per_layer[index]
-        mixer = {k: v for k, v in sorted(layer.items()) if not k.startswith(FFN_PREFIXES)}
-        ffn = {k: v for k, v in sorted(layer.items()) if k.startswith(FFN_PREFIXES)}
+        mixer = {k: v for k, v in sorted(layer.items()) if not in_ffn(k) and not PER_LAYER.match(k)}
+        ffn = {k: v for k, v in sorted(layer.items()) if in_ffn(k)}
+        if ple := {k: v for k, v in sorted(layer.items()) if PER_LAYER.match(k)}:
+            ple_groups.setdefault(repr(sorted(ple.items())), {"layer_ranges": [], "tensors": ple})[
+                "layer_ranges"
+            ].append(index)
         if kind in mixers:
             if mixers[kind]["tensors"] != mixer:
                 return None  # same config type, different weights: needs review, not a representative shape
@@ -473,4 +508,42 @@ def block_shapes(tensors: dict[str, dict], layer_types: list[str] | None, *, num
             ffn_groups.setdefault(key, {"layer_ranges": [], "tensors": ffn})["layer_ranges"].append(index)
     ffns = [dict(group, layer_ranges=_ranges(group["layer_ranges"])) for group in ffn_groups.values()]
     ffns.sort(key=lambda g: g["layer_ranges"][0][0])
-    return {"mixers": mixers, "ffns": ffns, "globals": dict(sorted(global_shapes.items()))}
+    out = {"mixers": mixers, "ffns": ffns, "globals": dict(sorted(global_shapes.items()))}
+    if ple_groups:
+        out["per_layer"] = sorted(
+            (dict(g, layer_ranges=_ranges(g["layer_ranges"])) for g in ple_groups.values()),
+            key=lambda g: g["layer_ranges"][0][0],
+        )
+    if vision := vision_block_shapes(tensors, quant_bits):
+        out["vision"] = vision
+    return out
+
+
+VISION_LAYER = re.compile(r"^(?:model\.)?vision_tower\.transformer\.layers\.(\d+)\.(.+)$")
+VISION_PREFIXES = ("model.vision_tower.", "vision_tower.")
+PROJECTOR_PREFIXES = ("model.multi_modal_projector.", "multi_modal_projector.")
+
+
+def vision_block_shapes(tensors, quant_bits=None):
+    """Pixtral-style vision tower (stem + identical transformer layers) and multimodal projector shapes, or None."""
+    layers, stem, projector = {}, {}, {}
+    for name, t in tensors.items():
+        if logical_elements(name, t, quant_bits) is None:
+            continue
+        if m := VISION_LAYER.match(name):
+            layers.setdefault(int(m.group(1)), {})[m.group(2)] = list(t["shape"])
+        elif name.startswith(VISION_PREFIXES):
+            stem[name.split("vision_tower.", 1)[1]] = list(t["shape"])
+        elif name.startswith(PROJECTOR_PREFIXES):
+            projector[name.split("multi_modal_projector.", 1)[1]] = list(t["shape"])
+    if not layers:
+        return None
+    first = layers[min(layers)]
+    if sorted(layers) != list(range(len(layers))) or any(layer != first for layer in layers.values()):
+        return None  # not a uniform stack: leave it unpublished
+    return {
+        "layers": len(layers),
+        "tensors": dict(sorted(first.items())),
+        "stem": dict(sorted(stem.items())),
+        "projector": dict(sorted(projector.items())),
+    }

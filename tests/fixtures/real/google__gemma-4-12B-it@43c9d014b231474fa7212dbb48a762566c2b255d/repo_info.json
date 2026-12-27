@@ -1,0 +1,38 @@
+{
+ "base_model": [
+  "google/gemma-4-12B"
+ ],
+ "base_model_relation": null,
+ "created_at": "2026-05-23T01:17:15+00:00",
+ "files": [
+  ".gitattributes",
+  "README.md",
+  "chat_template.jinja",
+  "config.json",
+  "generation_config.json",
+  "model.safetensors",
+  "processor_config.json",
+  "tokenizer.json",
+  "tokenizer_config.json"
+ ],
+ "last_modified": "2026-10-30T15:47:58+00:00",
+ "license": "apache-2.0",
+ "license_name": null,
+ "pipeline_tag": "any-to-any",
+ "sha": "43c9d014b231474fa7212dbb48a762566c2b255d",
+ "tags": [
+  "any-to-any",
+  "arxiv:2607.02770",
+  "base_model:finetune:google/gemma-4-12B",
+  "base_model:google/gemma-4-12B",
+  "deploy:sagemaker",
+  "endpoints_compatible",
+  "eval-results",
+  "gemma4_unified",
+  "image-text-to-text",
+  "license:apache-2.0",
+  "region:us",
+  "safetensors",
+  "transformers"
+ ]
+}

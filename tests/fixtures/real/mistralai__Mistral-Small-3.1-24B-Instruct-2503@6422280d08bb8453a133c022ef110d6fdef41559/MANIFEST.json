@@ -1,0 +1,10 @@
+{
+ "checkpoint": "mistralai/Mistral-Small-3.1-24B-Instruct-2503@6422280d08bb8453a133c022ef110d6fdef41559",
+ "files": {
+  "README.md": "68effd5695d7053fa8153feedaaae529ce10bd6481f86dad76374a59de3592e6",
+  "config.json": "ce3ec410cac74da358f786c574b73b6624c50c8bb876bcb628f06500fe07adcc",
+  "model.safetensors.index.json.gz": "139341614e0a5cc60c13860d7d1c02ea17349f08d53324a32d2ba4f57eb374b7",
+  "repo_info.json": "1d567afbbc40283b667050331610570febceb322ac2214e92258aeec1a650bd8",
+  "tensors.json.gz": "fa5916a522fe783893806ae049f03e26bdbc23dd9b6c3e35d0f048a1aef375b5"
+ }
+}

@@ -1,0 +1,21 @@
+version: 1
+checkpoint: moonshotai/Kimi-K2-Base@ce72df012259dcc55d945e890f815fe7ef69159c
+card:
+  lines: {moe.topk: L68–70, mla.attend: L73}
+  notes:
+    moe.routed: "The card lists 384 experts, 8 selected per token and 1 shared expert (L68–70)."
+headers:
+  notes:
+    mla.q_a: "Weights are FP8 (E4M3) with 128 × 128 block scales (weight_scale_inv, F32); 69,608 scale tensors are excluded from parameter counts."
+cache_used_by:
+  mla_latent: {used_by: vLLM, evidence: runtime}
+  expanded_kv: {used_by: "shipped modeling code, eager attention", evidence: reference}
+  expanded_kv_padded: {used_by: "shipped modeling code, FlashAttention-2", evidence: reference}
+uncertainties:
+  - "Report Table 2 states 1.04T total and 32.6B activated parameters; Table 4 states 1043B / 32B; the card states 1T / 32B. The headers give 1,026,408,232,448 stored parameters (scales and buffers excluded) and 31,687,095,808 active by counting convention 2 (input embedding excluded)."
+  - "61 stored self_attn.rotary_emb.inv_freq tensors hold 56 values, not the 32 frequencies of the 64-wide rotary part; the shipped code registers inv_freq as non-persistent and recomputes it (L121–124), so they are ignored and not counted. 56 equals (7,168 / 64) / 2, the frequency count of a rotary embedding built for hidden_size / num_attention_heads = 112; which code wrote them is not established (values not read: no weight download)."
+  - "Neither published total follows from the headers by rounding: 1,026,408,232,448 (1.026T) vs 1.04T / 1043B (report) and 1T (card); the 13.6–16.6B gap is unexplained (no MTP layer is stored; scales add 62,495,192; buffers 3,416). Activated: 31,687,095,808 (convention 2) rounds to the card's 32B; with the input embedding 32,861,500,928; neither gives the report's 32.6B. Unresolved."
+  - No MTP layer is stored (num_nextn_predict_layers 0; no model.layers.61 tensors).
+context:
+  advertised: {wording: "128K", lines: L72}
+holds: []
