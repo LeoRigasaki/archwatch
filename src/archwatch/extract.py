@@ -209,6 +209,17 @@ def _base_layer_types(text: dict, prefix: str, n_layers: int) -> tuple[list[str]
         )
     if window and text.get("model_type") == "mistral":
         return ["sliding_attention"] * n_layers, f"config:{prefix}sliding_window (Mistral all-layer rule)", None
+    if (
+        model_type in {"deepseek_v32", "glm_moe_dsa"}
+        and text.get("kv_lora_rank")
+        and all(type(text.get(k)) is int and text[k] > 0 for k in ("index_topk", "index_n_heads", "index_head_dim"))
+    ):
+        # The independent weight check requires an indexer at each declared decoder position.
+        return (
+            ["indexed_mla"] * n_layers,
+            f"config:{prefix}index_topk + {prefix}index_n_heads + {prefix}index_head_dim",
+            None,
+        )
     kind = "full_attention_mla" if text.get("kv_lora_rank") else "full_attention"
     return [kind] * n_layers, "config:(no per-layer pattern; all layers assumed identical)", None
 
@@ -380,6 +391,11 @@ def _extract(config: dict) -> dict[str, Fact]:
     if dsa:
         for k in ["index_topk", "index_num_heads", "index_head_dim"]:
             f[f"dsa_{k}"] = (dsa[k], f"config:{prefix}dsa_config.{k}")
+    elif text.get("model_type") in {"deepseek_v32", "glm_moe_dsa"} and "indexed_mla" in types:
+        for key in ("index_topk", "index_n_heads", "index_head_dim"):
+            if key in text:
+                target = "index_num_heads" if key == "index_n_heads" else key
+                f[f"dsa_{target}"] = (text[key], f"config:{prefix}{key}")
     lac = text.get("linear_attn_config")
     if lac:
         f["linear_attn_num_heads"] = (lac.get("num_heads"), f"config:{prefix}linear_attn_config.num_heads")

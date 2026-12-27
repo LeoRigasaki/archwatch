@@ -165,3 +165,17 @@ def test_next_interval_respects_explicit_schedule():
     assert extract._layer_types(dict(cfg, layer_types=["full_attention"]), "", 1)[0] == ["full_attention"]
     with pytest.raises(ValueError, match="full_attention_interval"):
         extract._layer_types(dict(cfg, full_attention_interval=0), "", 4)
+
+
+@pytest.mark.parametrize("family", ["deepseek_v32", "glm_moe_dsa"])
+def test_top_level_indexer_requires_all_fields_and_respects_schedule(family):
+    cfg = dict(
+        model_type=family, num_hidden_layers=2, kv_lora_rank=512, index_topk=2048, index_n_heads=32, index_head_dim=128
+    )
+    facts = extract.extract(cfg)
+    assert facts["layer_types"][0] == ["indexed_mla"] * 2
+    assert facts["dsa_index_num_heads"] == (32, "config:index_n_heads")
+    cfg["layer_types"] = ["full_attention_mla", "indexed_mla"]
+    assert extract.extract(cfg)["layer_types"][0] == cfg.pop("layer_types")
+    del cfg["index_n_heads"]
+    assert extract.extract(cfg)["layer_types"][0] == ["full_attention_mla"] * 2
