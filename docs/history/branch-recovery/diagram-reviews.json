@@ -1,0 +1,125 @@
+[
+  {
+    "id": "MiniMaxAI/MiniMax-M3.1-Flash",
+    "artifact_directory": "3ec06bcb8aec",
+    "attempt": "v1",
+    "passed": false,
+    "failures": {
+      "lines_avoid_other_boxes": [
+        "edge in->experts crosses or runs along the box \"router: 128 experts, top 4\""
+      ],
+      "callouts_beside_their_part": [
+        "callout 1 \"Context length: 1M tokens\" is not beside its part inside the left panel (109 px right of and 80 px off level with stack)"
+      ],
+      "no_lines_through_text": [
+        "a line or arrow passes through the text \"router: 128 experts, top 4\""
+      ]
+    }
+  },
+  {
+    "id": "MiniMaxAI/MiniMax-M3.1-Flash",
+    "artifact_directory": "3ec06bcb8aec",
+    "attempt": "v2",
+    "passed": true,
+    "failures": {}
+  },
+  {
+    "id": "RecursiveSI/flint-v1.1",
+    "artifact_directory": "0cd1b5d9ef5c",
+    "attempt": "v1",
+    "passed": false,
+    "failures": {
+      "layer_bars_match_spec": [
+        "group 2: bars from bottom to top are ['Global GQA + MoE', 'Sliding-window GQA + MoE', 'Sliding-window GQA + MoE', 'Sliding-window GQA + MoE'], spec says ['Sliding-window GQA + MoE', 'Sliding-window GQA + MoE', 'Sliding-window GQA + MoE', 'Global GQA + MoE'] (data-layer must be each layer's exact label)"
+      ],
+      "lines_avoid_other_boxes": [
+        "edge in->experts crosses or runs along the box \"router: 256 experts, top 6\""
+      ],
+      "no_lines_through_text": [
+        "a line or arrow passes through the text \"token mixer: Global GQA or Sliding-window GQA\""
+      ],
+      "readable_font_sizes": [
+        "text \"LM head is not tied to the embedding\" is smaller than 13.5 px"
+      ]
+    }
+  },
+  {
+    "id": "RecursiveSI/flint-v1.1",
+    "artifact_directory": "0cd1b5d9ef5c",
+    "attempt": "v2",
+    "passed": true,
+    "failures": {}
+  },
+  {
+    "id": "meta-models/Muse-Glimmer-1.5-30B",
+    "artifact_directory": "b69c553e12e1",
+    "attempt": "v1",
+    "passed": false,
+    "failures": {
+      "callouts_beside_their_part": [
+        "callout 5 \"KV cache: 13 KB per token (only the 13 global layers grow)\" is not beside its part inside the left panel (164 px right of and 121 px off level with bar:Global GQA + FFN)"
+      ],
+      "no_lines_through_text": [
+        "a line or arrow passes through the text \"LM head 6656 -> 202,048\""
+      ],
+      "readable_font_sizes": [
+        "text \"LM head is not tied to the embedding\" is smaller than 13.5 px"
+      ]
+    }
+  },
+  {
+    "id": "meta-models/Muse-Glimmer-1.5-30B",
+    "artifact_directory": "b69c553e12e1",
+    "attempt": "v2",
+    "passed": true,
+    "failures": {}
+  },
+  {
+    "id": "openai/gpt-oss-20b",
+    "artifact_directory": "20139408f2a5",
+    "attempt": "v1",
+    "passed": false,
+    "failures": {
+      "fixed_layout_positions": [
+        "left panel must stay within x 24-780 (found 24-856)"
+      ],
+      "callouts_beside_their_part": [
+        "callout 1 \"Context length: 128K tokens\" is not beside its part inside the left panel (109 px right of and 84 px off level with stack)"
+      ],
+      "no_lines_through_text": [
+        "a line or arrow passes through the text \"FFN: MoE\""
+      ],
+      "no_box_edge_through_text": [
+        "a box edge runs through the text \"12 Sliding-window GQA + 12 Global GQA\""
+      ]
+    }
+  },
+  {
+    "id": "openai/gpt-oss-20b",
+    "artifact_directory": "20139408f2a5",
+    "attempt": "v2",
+    "passed": false,
+    "failures": {
+      "callouts_beside_their_part": [
+        "callout 1 \"Context length: 128K tokens\" is not beside its part inside the left panel (105 px right of and 67 px off level with stack)"
+      ],
+      "readable_font_sizes": [
+        "text \"Context length:\" is smaller than 13.5 px"
+      ]
+    }
+  },
+  {
+    "id": "openai/gpt-oss-20b",
+    "artifact_directory": "20139408f2a5",
+    "attempt": "v3",
+    "passed": true,
+    "failures": {}
+  },
+  {
+    "id": "openbmb/MiniCPM5-15B-A2.5B",
+    "artifact_directory": "a41903fd271e",
+    "attempt": "v1",
+    "passed": true,
+    "failures": {}
+  }
+]

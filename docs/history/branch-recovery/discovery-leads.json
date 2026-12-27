@@ -1,0 +1,91 @@
+{
+  "records": [
+    {
+      "id": "Rhine-AI/basil-1b",
+      "revision": "27ad1953467fc0d76421695c24ad051bc8aa9d0e",
+      "reason": "Layer pattern is not verified; architecture rendering is withheld",
+      "review_fields": [
+        "layer_pattern_per_layer"
+      ]
+    },
+    {
+      "id": "inclusionAI/LingSante-3.1-flash",
+      "revision": "7a6274439e29a425e62f0189dee2b4068ced0301",
+      "reason": "Required published inputs are unavailable: params_total",
+      "review_fields": [
+        "params_total"
+      ]
+    },
+    {
+      "id": "tencent/Hy4-base",
+      "revision": "0ba747eda9d6fda230a9145482eb9b331e4ce55d",
+      "reason": "Architecture layout/cache sharing is not qualified for this generation; source facts retained for review (model_type hy_v4_vl: DeepSeek-style sparse attention on some layers and sliding-window MLA on the rest, under hyper-connection residual streams, with engram n-gram memory layers; layout and cache rules for these are not qualified.)",
+      "review_fields": [
+        "layer_pattern_per_layer"
+      ]
+    },
+    {
+      "id": "tencent/Hy4-flash",
+      "revision": "2c4299ecfbd53930f020d0ce4068d6682bf6e41d",
+      "reason": "Architecture layout/cache sharing is not qualified for this generation; source facts retained for review (model_type hy_v4_flash: Same family as hy_v4_vl: sparse attention plus sliding-window MLA, hyper-connection residual streams and engram n-gram memory layers; layout and cache rules for these are not qualified.)",
+      "review_fields": [
+        "layer_pattern_per_layer"
+      ]
+    },
+    {
+      "id": "tencent/Hy4.1-flash",
+      "revision": "e08355106a4203e212bc512c809912a28d2509ff",
+      "reason": "Architecture layout/cache sharing is not qualified for this generation; source facts retained for review (model_type hy_v4_flash: Same family as hy_v4_vl: sparse attention plus sliding-window MLA, hyper-connection residual streams and engram n-gram memory layers; layout and cache rules for these are not qualified.)",
+      "review_fields": [
+        "layer_pattern_per_layer"
+      ]
+    },
+    {
+      "id": "tencent/Qwen4-35B-A3B-DSpine2-b8",
+      "revision": "e7ec19cd8be5e94168ba24c5403c9edcafe2aff4",
+      "reason": "Layer pattern is not verified; architecture rendering is withheld",
+      "review_fields": [
+        "layer_pattern_per_layer",
+        "tied_embeddings"
+      ]
+    },
+    {
+      "id": "third-intelligence/edama-petit-0.1-31b-a3b",
+      "revision": "15269aceba000a84f845d3d95a29697ccceca53b",
+      "reason": "Required published inputs are unavailable: context_length",
+      "review_fields": [
+        "context_length"
+      ]
+    },
+    {
+      "id": "zai-org/GLM-5.4",
+      "revision": "e123c583d8cea643b7fec941d9b4b925a4ca4c2b",
+      "reason": "Layer pattern is not verified; architecture rendering is withheld",
+      "review_fields": [
+        "layer_pattern_per_layer"
+      ]
+    }
+  ],
+  "unprocessed": [
+    {
+      "id": "BILGEM-AI/Bilge-9B-base",
+      "revision": "e7579703dd60b6ad3b97630560cc4840f7ba755b",
+      "reason": "HTTPError (HTTP 401)"
+    },
+    {
+      "id": "Sauers/daughter-eim1",
+      "revision": "1b49d8f5743cfd0d6be303f63105ca12a6844371",
+      "reason": "KeyError: 'num_hidden_layers'"
+    },
+    {
+      "id": "SupraLabs/Supra2.7-M3-Base",
+      "revision": "e0a5a08269e57c8b1f4e8d017f9dcae1e38e90f2",
+      "reason": "TypeError: unsupported operand type(s) for *: 'int' and 'NoneType'"
+    },
+    {
+      "id": "inclusionAI/Ling-3.3-flash",
+      "revision": "dc830a57e4d00d675978946b7a48f33115a6af6c",
+      "reason": "TypeError: int() argument must be a string, a bytes-like object or a real number, not 'list'"
+    }
+  ]
+}
