@@ -2,13 +2,35 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "uv --version",
-  "buildCommand": "uv run --frozen --python 3.12 python build_site.py",
+  "buildCommand": "uv run --frozen --python 3.12 python tools/release.py",
   "outputDirectory": "site",
-  "cleanUrls": true,
+  "cleanUrls": false,
   "git": {
     "deploymentEnabled": {
       "feat/reader": false,
       "main": false
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/compare",
+      "destination": "/compare.html",
+      "permanent": false
+    },
+    {
+      "source": "/compare/:path*",
+      "destination": "/compare.html",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/models/:slug",
+      "destination": "/models/:slug.html"
+    },
+    {
+      "source": "/concepts/:slug",
+      "destination": "/concepts/:slug.html"
+    }
+  ]
 }

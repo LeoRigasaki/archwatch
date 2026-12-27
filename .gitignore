@@ -16,7 +16,7 @@ dist/
 results/test-results.xml
 .vscode/
 
-# Built by build_site.py (Vercel runs it on deploy)
+# Built by tools/release.py (Vercel runs it on deploy)
 site/
 
 # Vercel CLI project link (local only)

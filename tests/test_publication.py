@@ -20,7 +20,7 @@ def record():
 
 
 def builder():
-    spec = importlib.util.spec_from_file_location("archwatch_site_builder", ROOT / "build_site.py")
+    spec = importlib.util.spec_from_file_location("archwatch_site_builder", ROOT / "reference_pages.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

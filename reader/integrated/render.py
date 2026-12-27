@@ -11,7 +11,7 @@ def render(s):
     data = json.loads(s.split("const D=", 1)[1].splitlines()[0].rstrip(";"))
     ms = data["models"]
     if len(ms) != 52 or len({m["id"] for m in ms}) != 52:
-        raise ValueError("Expected 52 unique qualification models")
+        raise ValueError("Expected 52 unique Reader models")
     colors = {}
     for i, m in enumerate(sorted(ms, key=lambda m: m["id"])):
         h = i * 0.61803398875 % 1

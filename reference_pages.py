@@ -1,14 +1,4 @@
-"""Build the static site from published records only.
-
-    uv run --frozen python build_site.py
-
-Pages: site/index.html (explore), site/models/<stem>.html (one per published model), site/compare/<stem>.html
-(a model next to its predecessor, only when both are published) and site/compare/index.html. Every number comes
-from published, verifier-approved record fields or from the cache calculator run on them; every sentence is
-written by code from those fields, except an explainer note that passed every check for the current diff. Held
-records appear by name and a plain reason only; fine-tunes are out of scope and not listed. Plain HTML/CSS with a
-small vanilla script for the filters, the memory planner and the theme switch.
-"""
+"""Export supporting model references, concept lessons, data, review and feed."""
 
 import datetime as dt
 import hashlib
@@ -493,7 +483,7 @@ def frame(title, body, *, depth=0, active="", description=""):
         f'<a href="{href}"{" aria-current=page" if key == active else ""}>{text}</a>'
         for key, href, text in (
             ("explore", f"{up}index.html", "Explore"),
-            ("compare", f"{up}compare/index.html", "Compare"),
+            ("compare", f"{up}compare.html", "Compare"),
             ("concepts", f"{up}concepts/index.html", "Concept guide"),
             ("review", f"{up}review/index.html", "Evidence"),
             ("github", repo, "GitHub ↗"),
@@ -612,145 +602,6 @@ def cache_at(pub, cache, n):
 
 
 # ---------------------------------------------------------------- explore (home)
-
-
-def model_card(stem, rec, pub, published, pubs):
-    org, name = rec["id"].split("/")
-    kinds = set(pub["layer_types"])
-    flags = [key for key, _, members in LAYER_FILTERS if kinds & members]
-    data = dict(
-        publisher=org,
-        design=design(pub).lower(),
-        hybrid="1" if hybrid(pub) else "0",
-        layers=" ".join(flags),
-        params=int(pub["params_total"]),
-        date=rec["hub_created_at"][:10],
-        name=name.lower(),
-        search=" ".join(
-            [
-                rec["id"],
-                pubs.get(org, org),
-                design(pub),
-                mix_text(pub),
-                describe(pub),
-                *(concepts()[key]["title"] for key in concept_keys(pub)),
-            ]
-        ).lower(),
-    )
-    attrs = " ".join(f'data-{k}="{e(v)}"' for k, v in data.items())
-    return f"""<li class="card" {attrs}><article aria-labelledby="h-{e(stem)}">
-<div class="cardhead"><span>{e(pubs.get(org, org))}</span><span>{e(when(rec, pub)[0])} <time datetime="{e(when(rec, pub)[1])}">{e(date(when(rec, pub)[1]))}</time></span></div>
-<h3 id="h-{e(stem)}"><a href="models/{e(stem)}.html">{e(name)}</a> <span class="tag">{e(design(pub))}</span></h3>
-<p class="line">{e(describe(pub))}</p>
-{concept_links(pub, limit=4, rec=rec, stem=stem)}
-{cells(pub, "Layer order, layer 1 on the left: " + mix_text(pub))}<p class="mixcap">{e(mix_text(pub))}</p>
-<dl class="mini"><div><dt>parameters</dt><dd>{e(human(pub["params_total"]))}</dd></div>
-<div><dt>layers</dt><dd>{pub["num_layers"]}</dd></div><div><dt>context</dt><dd>{e(tokens(pub["context_length"]))}</dd></div>
-<div><dt>{e(cache_value(pub)[1])}</dt><dd>{e(cache_value(pub)[0])}</dd></div></dl>
-<div class="cardbtns"><a class="btn primary" href="models/{e(stem)}.html">Inspect model ↗</a><a class="btn" href="models/{e(stem)}.html#fit">Will it fit?</a><button type="button" class="btn compare-pick" data-stem="{e(stem)}" data-name="{e(name)}" aria-pressed="false" aria-label="Add {e(name)} to comparison">+ Compare</button></div>
-</article></li>"""
-
-
-def table_row(stem, rec, pub, pubs):
-    org, name = rec["id"].split("/")
-    return (
-        f'<tr><th scope=row><a href="models/{e(stem)}.html">{e(name)}</a><span class="detail">{e(pubs.get(org, org))} · '
-        f"{e(when(rec, pub)[0])} {e(date(when(rec, pub)[1]))}</span></th><td>{e(design(pub))}</td><td class=mono>{e(human(pub['params_total']))}</td>"
-        f"<td class=mono>{pub['num_layers']}</td><td class=mono>{e(tokens(pub['context_length']))}</td>"
-        f"<td class=mono>{e(cache_value(pub)[0])}{'' if cache_value(pub)[1] == 'cache / token' else '<span class=detail>' + e(cache_value(pub)[1].replace('cache, ', '')) + '</span>'}</td><td>{cells(pub, mix_text(pub))}</td></tr>"
-    )
-
-
-def home(published, held, seen):
-    pubs = settings()["publishers"]
-    order = sorted(published.values(), key=lambda x: (x[1]["hub_created_at"] or "", x[1]["id"]), reverse=True)
-    cards = "".join(model_card(s, r, p, published, pubs) for s, r, p in order)
-    rows = "".join(table_row(s, r, p, pubs) for s, r, p in order)
-    newest = "".join(
-        f'<li><span class="mono">{e(date(r["hub_created_at"], year=False))}</span> <a href="models/{e(s)}.html">'
-        f"{e(r['id'].split('/')[-1])}</a></li>"
-        for s, r, _ in order[:3]
-    )
-    pubs_list = [p for _, _, p in published.values()]
-
-    def box(group, value, label, count, checked=False):
-        return (
-            f'<li><label><input type="checkbox" name="{group}" value="{e(value)}"{" checked" if checked else ""}>'
-            f'{e(label)}</label><span class="count">{count}</span></li>'
-        )
-
-    designs = "".join(
-        box("design", key, label, sum(1 for p in pubs_list if test(p)), True)
-        for key, label, test in (
-            ("dense", "Dense", lambda p: design(p) != "MoE"),
-            ("moe", "Mixture of experts", lambda p: design(p) == "MoE"),
-            ("hybrid", "Hybrid (not only attention)", hybrid),
-        )
-    )
-    layers = "".join(
-        box("layers", key, label, sum(1 for p in pubs_list if set(p["layer_types"]) & members))
-        for key, label, members in LAYER_FILTERS
-        if any(set(p["layer_types"]) & members for p in pubs_list)
-    )
-    sizes = "".join(
-        box("size", key, label, sum(1 for p in pubs_list if lo <= p["params_total"] < hi))
-        for key, label, lo, hi in SIZE_FILTERS
-    )
-    publisher_options = "".join(
-        f'<option value="{e(org)}">{e(pubs.get(org, org))}</option>'
-        for org in sorted({repo.split("/")[0] for repo in published}, key=lambda x: pubs.get(x, x).lower())
-    )
-    feature = ""
-    if order:
-        stem, record, values = order[0]
-        feature = f"""<a class="featured" href="models/{e(stem)}.html"><span class="eyebrow">Latest in the collection <span>↗</span></span>
-<h2>{e(record["id"].split("/")[-1])}</h2><p>{e(describe(values))}</p>{cells(values, "Published layer order: " + mix_text(values))}
-<div class="feature-bottom"><span>{e(human(values["params_total"]))} parameters</span><span>{values["num_layers"]} layers</span><span>{e(tokens(values["context_length"]))} context</span></div></a>"""
-    held_rows = "".join(f"<li><b>{e(repo.split('/')[-1])}</b><span>{e(r)}</span></li>" for repo, r in held.items())
-    body = f"""<section class="hero homehero"><div><p class="eyebrow"><span class="status-dot"></span> Open model architecture observatory</p><h1>Understand the model.<br><em>Inspect the evidence.</em></h1>
-<p class="lead">Explore how open-weight models are built, compare their moving parts, and plan memory from facts you can trace to the source.</p>
-<div class="hero-links"><a class="btn primary" href="#collection">Explore the collection ↓</a><a href="concepts/index.html">Start with a concept →</a></div>
-<dl class="collection-stats"><div><dt>explorable models</dt><dd>{len(published):02d}</dd></div><div><dt>in review</dt><dd>{len(held):02d}</dd></div><div><dt>publishers tracked</dt><dd>{len({repo.split("/")[0] for repo in set(published) | set(held)}):02d}</dd></div></dl></div>{feature}</section>
-<div id="collection" class="collectionhead"><div><p class="eyebrow">The collection</p><h2>Find an architecture worth understanding.</h2></div><p class="hint">Published facts only. No weight downloads required.</p></div>
-<div class="searchrow"><label class="sr" for="q">Search models</label><span aria-hidden="true">⌕</span>
-<input id="q" type="search" placeholder="Search models, publishers, or a layer type…" autocomplete="off"><span class="search-hint">Search the published collection</span></div>
-<section class="newbar" aria-label="Newest on the Hub"><b>Newest on the Hub</b><ul>{newest}</ul></section>
-<div class="explore">
-<aside class="filters" aria-label="Filters"><details id="filter-panel" open><summary>Filter collection <span aria-hidden="true">＋</span></summary><form id="filters">
-<fieldset><legend><label for="publisher">Publisher</label></legend><select id="publisher" name="publisher"><option value="">All publishers</option>{publisher_options}</select></fieldset>
-<fieldset><legend>Design</legend><ul>{designs}</ul></fieldset>
-<fieldset><legend>Layer types inside</legend><ul>{layers}</ul></fieldset>
-<fieldset><legend>Size</legend><ul>{sizes}</ul></fieldset>
-<fieldset><legend>Added to Hub</legend><ul>
-<li><label><input type="radio" name="released" value="any" checked>Any time</label></li>
-<li><label><input type="radio" name="released" value="6m">Last 6 months</label></li>
-<li><label><input type="radio" name="released" value="year">This year</label></li></ul></fieldset>
-<button type="reset" class="linkbtn">Reset filters</button></form></details></aside>
-<section id="models" aria-labelledby="count">
-<div class="listhead"><h2 id="count"><span class="shown">{len(published)}</span> models</h2>
-<div class="tools"><label for="sort">Sort</label><select id="sort"><option value="new">Newest first</option>
-<option value="big">Largest first</option><option value="small">Smallest first</option><option value="name">Name</option></select>
-<div class="seg" role="group" aria-label="View"><button type="button" data-view="cards" aria-pressed="true">Cards</button>
-<button type="button" data-view="table" aria-pressed="false">Table</button></div></div></div>
-<ul class="cards">{cards}</ul>
-<div class="tablebox tableview" hidden><table class="facts"><thead><tr><th scope=col>Model</th><th scope=col>Design</th>
-<th scope=col>Parameters</th><th scope=col>Layers</th><th scope=col>Context</th><th scope=col>Cache / token</th>
-<th scope=col>Layer order</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p class="empty" hidden>No model matches these filters. Try a broader search or reset the filters.</p>
-<details class="heldbox"><summary>{len(held)} models found but not yet published</summary>
-<p class="sub">Analysed, but not published until every rule for them is checked. Fine-tunes are out of scope and not listed.</p>
-<ul>{held_rows}</ul></details>
-</section></div>
-<div class="comparetray" id="compare-tray" hidden><div><b>Compare your selection</b><p id="compare-selection" role="status" aria-live="polite"></p></div><div class="actions"><button type="button" class="btn" id="clear-selection">Clear</button><a class="btn primary" id="compare-selection-link" href="compare/index.html" aria-disabled="true">Select at least 2</a></div></div>"""
-    return frame(
-        "ArchWatch: find, compare and size open LLM architectures",
-        body,
-        active="explore",
-        description="Architectures of open-weight models, read from their own files and checked.",
-    )
-
-
-# ---------------------------------------------------------------- model page
 
 
 def config_key(c):
@@ -961,7 +812,7 @@ def model_page(stem, rec, pub, published):
     changed_html = ""
     if before:
         pred_name = before[1]["id"].split("/")[-1]
-        compare = f'<a class="btn" href="../compare/{e(stem)}.html">Compare with {e(pred_name)}</a>'
+        compare = '<a class="btn" href="../compare.html">Open Compare</a>'
         items = "".join(
             f"<li><b>{e(label)}</b>: <span class=mono>{e(a)}</span> &rarr; <span class=mono>{e(b)}</span></li>"
             for label, a, b in changes(rec, before[1])
@@ -1278,49 +1129,6 @@ def compare_data(published):
     )
 
 
-def compare_tool(data, default=None):
-    """The compare tool page. `default` = (a, b) pre-selects a pair (the /compare/<pair> pages)."""
-    pairs = [s for s in data["suggested"] if s["why"] == "predecessor"]
-    nojs = (
-        "".join(f'<li><a href="../compare/{e(s["b"])}.html">{e(s["label"])}</a></li>' for s in pairs)
-        or "<li>No published model has a published predecessor yet.</li>"
-    )
-    chips = "".join(
-        f'<li><a class="chipbtn" href="../compare/index.html?a={e(s["a"])}&amp;b={e(s["b"])}" data-a="{e(s["a"])}" data-b="{e(s["b"])}">'
-        f"{e(s['label'])}<span>{e(s['why'])}</span></a></li>"
-        for s in data["suggested"]
-    )
-    options = "".join(f'<option value="{e(m["name"])}">{e(m["publisher"])}</option>' for m in data["models"])
-    pick = lambda slot, label: (  # noqa: E731
-        f'<div class="slot compare-model" data-slot="{slot}"{" hidden" if slot == "c" else ""}>'
-        f'<div class="slot-top"><label for="pick-{slot}">{label}</label><button type="button" class="linkbtn change-model" data-edit="{slot}">Change</button></div>'
-        f'<input id="pick-{slot}" list="models-list" autocomplete="off" placeholder="Choose a published model" aria-describedby="slot-meta-{slot}">'
-        f'<span class="slotmeta" id="slot-meta-{slot}"></span><div class="slot-preview"></div>'
-        + ('<button type="button" class="linkbtn" id="clear-c">Remove C</button>' if slot == "c" else "")
-        + "</div>"
-    )
-    preset = f' data-a="{e(default[0])}" data-b="{e(default[1])}"' if default else ""
-    body = f"""<div class="compare-title"><div><p class="eyebrow">Side by side</p><h1>Compare</h1><p class="sub">See what changed, inspect the evidence, and compare memory under the same assumptions.</p></div><div class="seg reading-mode" role="group" aria-label="Reading mode"><button type="button" data-reading="plain" aria-pressed="true">Plain</button><button type="button" data-reading="technical" aria-pressed="false">Technical</button></div></div>
-<noscript><p class="lead">The compare tool needs JavaScript. Each model next to its predecessor:</p><ul class="plainlist">{nojs}</ul></noscript>
-<p id="compare-error" class="panel" role="alert" hidden>Could not load the published model data. Reload the page to try again.</p>
-<div id="tool" class="tool" data-reading="plain" data-version="{hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()[:12]}" hidden{preset}>
-<datalist id="models-list">{options}</datalist>
-<form class="comparison-models" id="pickers" aria-label="Models to compare">{pick("a", "Model A")}{pick("b", "Model B")}{pick("c", "Model C (optional)")}
-<button type="button" class="add-third" id="add-third"><span aria-hidden="true">＋</span>Add a third model</button>
-<div class="compare-actions"><button type="button" class="btn" id="swap" aria-label="Swap model A and model B">⇄ Swap A and B</button><details class="compare-suggestions"><summary>Suggested comparisons</summary><ul class="suggest">{chips}</ul></details><span class="hint">Search a card to change its model.</span></div></form><p id="selection-error" class="hint" role="alert"></p>
-<section class="panel compare-summary" aria-labelledby="kd"><div class="sechead"><h2 id="kd">What changed</h2><span class="eyebrow">Computed from published fields</span></div><div id="keydiff"></div></section>
-<section aria-labelledby="fbf"><div class="sechead"><h2 id="fbf">Field by field</h2><div class="compare-table-actions"><label class="toggle"><input type="checkbox" id="onlydiff"> Only show differences</label><button type="button" class="btn" id="copylink">Copy link</button><button type="button" class="btn" id="export-csv">Export CSV ↓</button></div></div><p class="hint" id="copied" aria-live="polite"></p><div class="tablebox compare-fields" id="fields"></div></section>
-<section class="panel" aria-labelledby="cc"><h2 id="cc">Cache memory as context grows</h2><div id="cache-summarybars"></div><p class="hint">Persistent state for one sequence, including fixed state and window caps. Attention uses bf16; recurrent state can use fp32 under the model's cache rules. Contexts stay within both models' limits.</p><details class="compare-chart-details"><summary>Explore the full cache curves</summary><div id="chart"></div><details><summary>Show the numbers</summary><div id="chartdata" class="tablebox"></div></details></details></section>
-<details class="compare-layer-details"><summary>Inspect layer strips in detail</summary><section aria-labelledby="ls"><h2 id="ls">Layer by layer</h2><p class="sub">Every strip has the same width; layer 1 is on the left.</p><div id="strips"></div></section></details>
-<section class="panel" aria-labelledby="fit-h"><h2 id="fit-h">Will they fit?</h2><p class="sub">Weight storage plus persistent state for one conversation. Runtime overhead is excluded. “Tight” means over 75% of device memory.</p><div class="choice"><span>Context length</span><div class="seg" role="group" aria-label="Context length" id="ctxseg"></div></div><div class="choice"><span>Weight precision</span><div class="seg" role="group" aria-label="Weight precision" id="precseg"></div></div><div id="fit-compare" aria-live="polite"></div></section></div>"""
-    page = frame("Compare · ArchWatch", body, depth=1, active="compare")
-    version = hashlib.sha256(COMPARE_JS.encode()).hexdigest()[:12]
-    return page.replace("</body>", f'<script src="../compare.js?v={version}" defer></script></body>')
-
-
-# ---------------------------------------------------------------- assets
-
-
 def lessons():
     return yaml.safe_load((CODE / "config/concept-lessons.yaml").read_text())
 
@@ -1574,11 +1382,9 @@ def analysis_feed(published):
     return '<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(rss, encoding="unicode") + "\n"
 
 
-CSS = (CODE / "web/style.css").read_text()
+CSS = (CODE / "reference_assets/style.css").read_text()
 
-JS = (CODE / "web/site.js").read_text()
-
-COMPARE_JS = (CODE / "web/compare.js").read_text()
+JS = (CODE / "reference_assets/site.js").read_text()
 
 
 def main():
@@ -1586,9 +1392,8 @@ def main():
     site = ROOT / "site"
     write_if_changed(site / "style.css", CSS.lstrip())
     write_if_changed(site / "site.js", JS.lstrip())
-    write_if_changed(site / "favicon.svg", (CODE / "web/favicon.svg").read_text())
+    write_if_changed(site / "favicon.svg", (CODE / "reference_assets/favicon.svg").read_text())
     write_if_changed(site / "feed.xml", analysis_feed(published))
-    write_if_changed(site / "index.html", home(published, held, seen))
     write_if_changed(
         site / "data/concepts.json",
         json.dumps({"schema_version": "archwatch-concept-registry/1", "concepts": concepts()}, indent=2, sort_keys=True)
@@ -1602,8 +1407,6 @@ def main():
     write_if_changed(site / "review/index.html", review_page(published, held, seen))
     data = compare_data(published)
     write_if_changed(site / "data" / "models.json", json.dumps(data, indent=1, sort_keys=True) + "\n")
-    write_if_changed(site / "compare.js", COMPARE_JS.lstrip())
-    pairs, expected = [], {"index.html"}
     for repo, (stem, rec, pub) in published.items():
         write_if_changed(site / "models" / f"{stem}.html", model_page(stem, rec, pub, published))
         write_if_changed(
@@ -1614,15 +1417,9 @@ def main():
             site / "data/concepts" / f"{stem}.json",
             json.dumps(concept_data.evidence_spec(rec), indent=2, sort_keys=True) + "\n",
         )
-        before = published_predecessor(rec, published)
-        if before:
-            write_if_changed(site / "compare" / f"{stem}.html", compare_tool(data, (before[0], stem)))
-            pairs.append(stem)
-            expected.add(f"{stem}.html")
-    write_if_changed(site / "compare" / "index.html", compare_tool(data))
     # pages of records that are no longer published are removed, so held numbers never stay online
     stems = {stem for stem, _, _ in published.values()}
-    for folder, keep in (("models", {f"{s}.html" for s in stems}), ("compare", expected), ("concepts", set(guides))):
+    for folder, keep in (("models", {f"{s}.html" for s in stems}), ("concepts", set(guides))):
         for path in (site / folder).glob("*.html"):
             if path.name not in keep:
                 path.unlink()
@@ -1634,7 +1431,7 @@ def main():
     for path in (site / "diagrams").glob("*.svg") if (site / "diagrams").exists() else []:
         if path.name not in approved:
             path.unlink()
-    print(f"site: {len(published)} model pages, {len(pairs)} compare pages, {len(held)} held")
+    print(f"site: {len(published)} model pages, {len(held)} held")
 
 
 if __name__ == "__main__":

@@ -271,7 +271,7 @@ def test_cached_enrichment_is_additive_reproducible_and_conflicts_are_held(tmp_p
 def test_concept_downloads_disappear_when_a_model_is_held(tmp_path, monkeypatch):
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location("concept_site_gate", ROOT / "build_site.py")
+    spec = importlib.util.spec_from_file_location("concept_site_gate", ROOT / "reference_pages.py")
     site = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(site)
     monkeypatch.setattr(site, "ROOT", tmp_path)

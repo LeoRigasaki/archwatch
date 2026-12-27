@@ -227,7 +227,11 @@ def reorder_models(text, order=reversed):
     return head + "\nmodels:\n" + "".join(order(entries)) + "\nconcepts:\n" + tail
 
 
-def load_catalog(path=CATALOG, extra=(), qualification=False):
+def load_catalog(path=CATALOG, extra=(), qualification=False, *, production=False):
+    from release_policy import approved
+
+    if production and qualification:
+        raise ValueError("Production cannot enable preview mode")
     """The approved catalog (version 1), plus optional version-2 files that add graph-described models.
 
     A version-2 file has `version: 2`, `models:` and optionally `concepts:` that are new (never overriding). Only
@@ -258,12 +262,13 @@ def load_catalog(path=CATALOG, extra=(), qualification=False):
             marked = entry.get("qualification", False)
             if type(marked) is not bool:
                 raise ValueError(f"{entry['id']}: qualification must be boolean")
-            if marked and not qualification:
+            released = production and marked and approved(entry)
+            if marked and not qualification and not released:
                 raise ValueError(
                     f"{entry['id']}: a qualification preview of a held model type; load it only with qualification=True"
                 )
             if reason := held(entry["architecture"]):
-                if not (qualification and marked):
+                if not released and not (qualification and marked):
                     raise ValueError(
                         f"{entry['id']}: publication hold requires a marked qualification preview: {reason}"
                     )

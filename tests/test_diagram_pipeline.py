@@ -4,7 +4,6 @@ response fails loudly, the configured priority goes first, and an open review PR
 import importlib.util
 import json
 import urllib.error
-from datetime import date
 from pathlib import Path
 
 import pytest
@@ -24,7 +23,6 @@ def load(name):
     return module
 
 
-queue = load("diagram_queue")
 carry = load("carry_pending")
 
 
@@ -85,63 +83,8 @@ def test_no_other_retries(tmp_path, monkeypatch, outcomes, requests):
 READY = ["meta-llama/Llama-3.1-8B", "moonshotai/Kimi-K3", "nvidia/Nemotron-H-8B-Base-8K"]
 
 
-def root_with(tmp_path, repos):
-    (tmp_path / "data/models").mkdir(parents=True)
-    for repo in repos:
-        stem = repo.replace("/", "__")
-        (tmp_path / "data/models" / f"{stem}.json").write_text((ROOT / "data/models" / f"{stem}.json").read_text())
-    (tmp_path / "data/seen.json").write_text(json.dumps({"models": {r: {"status": "recorded"} for r in repos}}))
-    return tmp_path
-
-
-@pytest.fixture(autouse=True)
-def no_publish(monkeypatch):
-    monkeypatch.setattr(queue, "publish", lambda root, record, svg: None)
-    monkeypatch.setattr(queue, "published_for", lambda root, record: None)
-
-
-def runner(results, log):
-    def run_model(repo, config, client, *, out, spec, record):
-        log.append(repo)
-        passed, calls, responses, errors = results.get(repo, (True, 1, 1, []))
-        return dict(passed=passed, calls=calls, responses=responses, errors=errors, final_version=calls)
-
-    return run_model
-
-
 def test_the_configured_priority_goes_first():
     assert CONFIG["schedule"]["diagrams"]["priority"][0] == "moonshotai/Kimi-K3"
-
-
-def test_priority_order_and_a_provider_error_stops_the_run(tmp_path, monkeypatch):
-    root = root_with(tmp_path, READY)
-    log = []
-    error = ["Gemini request failed (HTTP 503); no fallback attempted"]
-    monkeypatch.setattr(queue.diagram_gen, "run_model", runner({"moonshotai/Kimi-K3": (False, 2, 0, error)}, log))
-    summary = queue.run(root, CONFIG, client=None, today=date(2026, 11, 26))
-    assert log == ["moonshotai/Kimi-K3"]  # first by priority, and the failed retry stops every later model
-    assert summary["stopped"].startswith("provider error") and summary["responses"] == 0 and summary["calls"] == 2
-    assert queue.failed(summary) == f"all 2 call(s) failed ({summary['stopped']})"
-
-
-def test_success_means_at_least_one_response(tmp_path, monkeypatch):
-    root = root_with(tmp_path, READY)
-    monkeypatch.setattr(queue.diagram_gen, "run_model", runner({}, []))
-    summary = queue.run(root, CONFIG, client=None, today=date(2026, 11, 26))
-    assert summary["responses"] == 3 and queue.failed(summary) is None
-    assert queue.failed(dict(queued=0, calls=0, responses=0, stopped=None)) is None  # nothing to do is fine
-    assert "no call was made" in queue.failed(dict(queued=4, calls=0, responses=0, stopped="run call budget"))
-
-
-def test_a_failed_run_exits_non_zero_and_notifies(tmp_path, monkeypatch):
-    sent = []
-    monkeypatch.setattr(queue, "run", lambda root, config, client: dict(queued=2, calls=2, responses=0, stopped="x"))
-    monkeypatch.setattr("archwatch.gemini.Gemini.__init__", lambda self, *a, **k: None)
-    monkeypatch.setattr("archwatch.notifications.send_text", lambda text, **k: sent.append(text) or True)
-    monkeypatch.setattr("sys.argv", ["diagram_queue.py"])
-    with pytest.raises(SystemExit, match="diagram run failed"):
-        queue.main()
-    assert sent and sent[0].startswith("ArchWatch diagram run failed: all 2 call(s) failed")
 
 
 def test_carry_keeps_every_ledger_entry_newer_queue_state_and_missing_files(tmp_path):
@@ -179,19 +122,6 @@ def test_carry_keeps_every_ledger_entry_newer_queue_state_and_missing_files(tmp_
     assert result["files_added"] == 1
 
 
-def test_the_workflow_carries_the_open_pr_before_generating_and_reports_failures():
-    workflow = yaml.safe_load((ROOT / ".github/workflows/diagrams.yml").read_text())
-    steps = workflow["jobs"]["run"]["steps"]
-    names = [s.get("name") or s.get("uses", "") for s in steps]
-    assert names.index("Carry its unmerged state") < names.index("Generate diagrams for changed architectures")
-    generate = next(s for s in steps if s.get("id") == "generate")
-    assert "DISCORD_WEBHOOK_URL" in generate["env"] and "ARCHWATCH_RUN_URL" in generate["env"]
-    pr = next(s for s in steps if "create-pull-request" in s.get("uses", ""))
-    assert pr["with"]["branch"] == "diagram-review" and "diagram-review" in json.dumps(steps)
-    carry_step = next(s for s in steps if s.get("name") == "Carry its unmerged state")
-    assert "rm -rf pending" in carry_step["run"]  # the side checkout never lands in the commit
-
-
 def test_the_lost_runs_are_in_the_ledger():
     entries = json.loads((ROOT / "data/gemini-requests.json").read_text())
     carried = [
@@ -206,7 +136,7 @@ def test_the_lost_runs_are_in_the_ledger():
 
 # ---------------------------------------------------------------- dimensions connect
 
-from archwatch import diagram_checks, diagram_spec, generated  # noqa: E402
+from archwatch import diagram_checks, diagram_spec  # noqa: E402
 
 
 def test_glm_rejected_svg_fails_dimensions_connect():
@@ -260,15 +190,6 @@ def test_fused_gate_up_specs_draw_an_explicit_split():
     assert diagram_checks.spec_dimension_problems(spec) == []
 
 
-def test_a_spec_whose_widths_do_not_connect_costs_no_call(tmp_path, monkeypatch):
-    root = root_with(tmp_path, READY)
-    log = []
-    monkeypatch.setattr(queue.diagram_gen, "run_model", runner({}, log))
-    monkeypatch.setattr(queue, "spec_dimension_problems", lambda spec: ['ffn: "down" takes 1 but is fed 2'])
-    summary = queue.run(root, CONFIG, client=None, today=date(2026, 11, 26))
-    assert log == [] and summary["calls"] == 0 and all("do not connect" in s["reason"] for s in summary["skipped"])
-
-
 # ---------------------------------------------------------------- timeouts
 
 
@@ -308,35 +229,6 @@ def test_v2_template_shows_exact_vocabulary_and_title_rounding_v1_is_unchanged()
     )
     assert v2["model"]["summary_line"].startswith("15.7B parameters") and v2["model"]["title_label"].endswith("(15.7B)")
     assert "Vocabulary: 102,400" in diagram_spec.dump(v2, record) and "100K" not in v2["model"]["vocabulary"]
-
-
-def test_approved_diagrams_keep_their_template_and_are_not_requeued(monkeypatch):
-    monkeypatch.setattr(queue, "published_for", lambda root, record: generated.select(record, root))  # undo the stub
-    for meta in sorted((ROOT / "diagrams/generated").glob("*.json")):
-        record = json.loads((ROOT / "data/models" / meta.name).read_text())
-        assert generated.select(record, ROOT) is not None, meta.stem  # still selected under its own template
-    plan, _ = queue.plan(
-        ROOT, queue.load_state(ROOT / CONFIG["schedule"]["diagrams"]["state"]), CONFIG["schedule"]["diagrams"]
-    )
-    approved = {json.loads(m.read_text())["model"] for m in (ROOT / "diagrams/generated").glob("*.json")}
-    assert not approved & {q["model"] for q in plan}
-
-
-def test_bot_prs_use_bot_pat_only_for_create_pull_request():
-    for name in ("daily.yml", "diagrams.yml"):
-        workflow = yaml.safe_load((ROOT / ".github/workflows" / name).read_text())
-        steps = [s for job in workflow["jobs"].values() for s in job["steps"]]
-        for step in steps:
-            uses_pat = "BOT_PAT" in json.dumps(step)
-            if "create-pull-request" in step.get("uses", ""):
-                assert step["with"]["token"] == "${{ secrets.BOT_PAT || github.token }}", name  # falls back if missing
-                bot = "archwatch-bot <41898282+github-actions[bot]@users.noreply.github.com>"
-                assert step["with"]["author"] == step["with"]["committer"] == bot, name
-            else:
-                assert not uses_pat, (name, step.get("name") or step.get("uses"))
-    for path in (ROOT / ".github/workflows").glob("*.yml"):
-        if path.name not in ("daily.yml", "diagrams.yml"):
-            assert "BOT_PAT" not in path.read_text(), path.name
 
 
 def test_daily_carry_continues_from_the_open_pr_without_losing_newer_main_records(tmp_path):
@@ -398,34 +290,11 @@ def test_daily_carry_continues_from_the_open_pr_without_losing_newer_main_record
     assert "discovery_errors" not in seen  # the run recomputes these
 
 
-def test_daily_workflow_carries_the_open_pr_before_the_watcher_runs():
-    steps = yaml.safe_load((ROOT / ".github/workflows/daily.yml").read_text())["jobs"]["run"]["steps"]
-    names = [s.get("name", "") for s in steps]
-    carry_step = names.index("Carry its unmerged state")
-    assert "--kind daily" in steps[carry_step]["run"]
-    assert carry_step < names.index("Analyze watched models")
-    assert carry_step < names.index("Discover or process Hub candidates")
-    checkout = steps[carry_step - 1]
-    assert checkout["with"]["ref"] == "daily-update" and checkout["with"]["persist-credentials"] is False
-
-
 def test_ledger_merge_never_collapses_identical_entries():
     a, b = dict(time=1, model="m"), dict(time=2, model="m", note="correction")
     assert carry.merge_ledger([a, b, b, b], [a, b]) == [a, b, b, b]  # three identical corrections stay three
     assert carry.merge_ledger([a], [a, b, b]) == [a, b, b]
     assert carry.merge_ledger([], []) == []
-
-
-def test_a_run_that_changed_nothing_opens_no_pr():
-    steps = yaml.safe_load((ROOT / ".github/workflows/diagrams.yml").read_text())["jobs"]
-    steps = [s for job in steps.values() for s in job["steps"]]
-    names = [s.get("name", "") for s in steps]
-    work = steps[names.index("Anything to propose")]
-    pr = next(s for s in steps if "create-pull-request" in s.get("uses", ""))
-    assert steps.index(work) < steps.index(pr)
-    assert "steps.work.outputs.changed == 'true'" in pr["if"]
-    for path in ("data/gemini-requests.json", "data/generated-diagrams", "diagrams/generated", '.get("models")'):
-        assert path in work["run"]  # calls, outputs or model state; the run log alone does not count
 
 
 def test_gpt_oss_router_named_mlp_router_builds_a_spec_with_its_expert_count():

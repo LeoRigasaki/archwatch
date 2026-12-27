@@ -59,7 +59,7 @@ def test_minimal_python_examples_match_independent_hand_calculations():
     assert scope["rms"] == pytest.approx((12.5 + 1e-6) ** 0.5)
 
 
-def test_compare_mockup_controls_and_teaching_labs_in_chrome(server, tmp_path):  # noqa: F811
+def test_teaching_labs_in_chrome(server, tmp_path):  # noqa: F811
     api = pytest.importorskip("playwright.sync_api")
     if not chrome():
         pytest.skip("Chrome not available")
@@ -69,36 +69,6 @@ def test_compare_mockup_controls_and_teaching_labs_in_chrome(server, tmp_path): 
         page.route("https://fonts.googleapis.com/**", lambda route: route.abort())
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
-        page.goto(server + "/compare/index.html")
-        page.locator(".comparison-overview").wait_for()
-        assert page.locator(".slot-preview .cells").count() == 2
-        summary = page.locator(".comparison-overview").inner_text()
-        assert "27 KiB to 33 KiB" in summary
-        assert "RoPE" not in summary  # mockup text said removed, but both pinned records state NoPE
-        page.get_by_role("button", name="Technical", exact=True).click()
-        assert page.locator("#tool").get_attribute("data-reading") == "technical"
-        assert not page.locator(".comparison-overview").is_visible()
-        page.get_by_role("button", name="Plain", exact=True).click()
-        page.locator("#onlydiff").check()
-        assert page.locator('#fields tr[data-diff="0"]:visible').count() == 0
-        page.locator("#onlydiff").uncheck()
-        active = page.locator("#fields table").first.locator("tbody tr").filter(has_text="Active parameters per token")
-        assert "104.2B" in active.inner_text() and "104.4B" in active.inner_text()
-        page.locator("#swap").click()
-        assert "33 KiB to 27 KiB" in page.locator(".comparison-overview").inner_text()
-        page.locator("#add-third").click()
-        page.locator("#pick-c").fill("Llama-3.1-8B")
-        page.locator("#pick-c").dispatch_event("change")
-        assert page.locator(".slot-preview .cells").count() == 3
-        assert "c=meta-llama" in page.url
-        page.locator("#clear-c").click()
-        assert page.locator(".slot-preview .cells").count() == 2
-        page.locator("#pick-a").fill("does-not-exist")
-        page.locator("#pick-a").dispatch_event("change")
-        assert "Selection unchanged" in page.locator("#selection-error").inner_text()
-        assert page.locator("#cache-summarybars li").count() == 4
-        page.set_viewport_size({"width": 390, "height": 844})
-        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.goto(server + "/concepts/gqa.html")
         assert page.locator("[data-toy=bytes]").inner_text() == "16.00 GiB"  # Llama-3.1-8B at 131,072 tokens
         assert page.locator("[data-toy=type]").inner_text() == "GQA"

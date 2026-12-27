@@ -1,12 +1,7 @@
 """The compare tool: data written from published values only, shareable URL state, chart numbers = calculator."""
 
 import json
-import re
-import shutil
-import subprocess
 from pathlib import Path
-
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
@@ -19,7 +14,7 @@ def data():
 def builder():
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location("site_builder_compare", ROOT / "build_site.py")
+    spec = importlib.util.spec_from_file_location("site_builder_compare", ROOT / "reference_pages.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -66,60 +61,6 @@ def test_chart_numbers_match_the_calculator():
                 assert value == c["grow"] * n + c["window_full"] * n // c["window"] + c["fixed"]
     mistral = next(m for m in data()["models"] if m["id"] == "mistralai/Mistral-7B-v0.1")
     assert mistral["cache"]["grow"] == 0 and mistral["cache"]["window"] == 4096  # capped, never shown as 0 B
-
-
-def node(script):
-    if not shutil.which("node"):
-        pytest.skip("node is not installed")
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True, cwd=ROOT)
-    return json.loads(out.stdout)
-
-
-def test_url_state_round_trips_and_ignores_unknown_or_repeated_models():
-    js = json.dumps(str(SITE / "compare.js"))
-    result = node(
-        f"""const AW=require({js});const stems=['x','y','z','w'];
-        console.log(JSON.stringify([
-          AW.parseState('?a=x&b=y&c=z',stems,null),
-          AW.parseState('?a=x&b=x&c=nope',stems,['w','z']),
-          AW.parseState('',stems,['y','x']),
-          AW.stateQuery(['x','y']), AW.stateQuery(['x','y','z']),
-          AW.parseState(AW.stateQuery(['z','w','x']),stems,null)]))"""
-    )
-    assert result[0] == ["x", "y", "z"]
-    assert result[1] == ["w", "z"]  # one valid model is not a comparison: the page preset is used
-    assert result[2] == ["y", "x"]
-    assert result[3] == "?a=x&b=y" and result[4] == "?a=x&b=y&c=z"
-    assert result[5] == ["z", "w", "x"]
-
-
-def test_browser_cache_formula_matches_python():
-    site = builder()
-    js = json.dumps(str(SITE / "compare.js"))
-    models = data()["models"]
-    points = [512, 4096, 8192, 131072]
-    got = node(
-        f"""const AW=require({js});const d=require({json.dumps(str(SITE / "data/models.json"))});
-        console.log(JSON.stringify(d.models.map(m=>{json.dumps(points)}.map(n=>AW.cacheBytes(m.cache,n)))))"""
-    )
-    for m, values in zip(models, got):
-        assert values == [site.cache_bytes(m["cache"], n) for n in points], m["id"]
-
-
-def test_pair_pages_are_prefilled_and_the_tool_works_without_js_as_a_list():
-    d = data()
-    preds = [s for s in d["suggested"] if s["why"] == "predecessor"]
-    assert preds  # every predecessor pair is suggested first
-    for s in preds:
-        page = (SITE / "compare" / f"{s['b']}.html").read_text()
-        assert f'data-a="{s["a"]}" data-b="{s["b"]}"' in page
-    index = (SITE / "compare/index.html").read_text()
-    assert "<noscript>" in index and f'href="../compare/{preds[0]["b"]}.html"' in index
-    assert re.search(r'src="\.\./compare\.js\?v=[0-9a-f]{12}"', index)
-    js = (SITE / "compare.js").read_text()
-    assert "http" not in js.replace("http://www.w3.org/2000/svg", "")  # no external requests from the tool
-    whys = {s["why"] for s in d["suggested"]}
-    assert any(w.startswith("closest total parameters") for w in whys)
 
 
 def test_key_rows_first_merged_fields_once_and_rest_collapsed():

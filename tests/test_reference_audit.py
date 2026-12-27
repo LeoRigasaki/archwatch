@@ -240,10 +240,10 @@ def test_reference_values_never_reach_records_site_or_gold():
     assert writes == {"audit.json", "audit.md"} and "out = ref.REPORTS" in source
     code = source.split('"""', 2)[2]  # the module docstring describes the boundary; check the code itself
     assert "data/models" not in code
-    for path in list((ROOT / "src").rglob("*.py")) + [ROOT / "build_site.py", ROOT / "run.py", ROOT / "watch.py"]:
+    for path in list((ROOT / "src").rglob("*.py")) + [ROOT / "reference_pages.py", ROOT / "run.py", ROOT / "watch.py"]:
         text = path.read_text()
         assert "reference_audit" not in text and "reference-audit" not in text, path
-    assert "reference-audit" not in (ROOT / "site/index.html").read_text()
+    assert "reference-audit" not in (ROOT / "site/review/index.html").read_text()
     assert not list((ROOT / "results").glob("reference-*"))  # reports live only in the ignored cache
 
 
@@ -435,7 +435,7 @@ def test_card_active_figure_is_recorded_but_does_not_block_publication():
 
 
 def test_site_marks_active_that_differs_from_the_card_and_never_calls_it_verified():
-    site = load_tool_path(ROOT / "build_site.py", "build_site")
+    site = load_tool_path(ROOT / "reference_pages.py", "reference_pages")
     differs = dict(
         field="params_active",
         status="verified",

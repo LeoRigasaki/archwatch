@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture(scope="session", autouse=True)
 def built_site():
-    spec = importlib.util.spec_from_file_location("site_build_for_tests", ROOT / "build_site.py")
+    spec = importlib.util.spec_from_file_location("site_build_for_tests", ROOT / "reference_pages.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.main()

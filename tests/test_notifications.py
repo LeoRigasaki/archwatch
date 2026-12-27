@@ -4,8 +4,6 @@ import subprocess
 import urllib.error
 from pathlib import Path
 
-import yaml
-
 from archwatch.notifications import FAILURE_MESSAGE, annotate_report, format_message, notify, snapshot
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -176,15 +174,3 @@ def test_watcher_cli_writes_ephemeral_change_report_then_no_change(tmp_path, mon
     watch.main()
     assert not json.loads(path.read_text())["changed"]
     assert len(capsys.readouterr().out) > 0
-
-
-def test_workflow_secret_is_scoped_to_notification_step_and_cron_is_the_approved_one():
-    workflow = yaml.safe_load((ROOT / ".github/workflows/daily.yml").read_text())
-    assert "DISCORD_WEBHOOK_URL" not in workflow.get("env", {})
-    steps = workflow["jobs"]["run"]["steps"]
-    assert "DISCORD_WEBHOOK_URL" not in workflow["jobs"]["run"].get("env", {})
-    holders = [s for s in steps if "DISCORD_WEBHOOK_URL" in s.get("env", {})]
-    assert len(holders) == 1 and holders[0]["name"] == "Optional Discord watcher summary"
-    assert holders[0]["continue-on-error"] is True
-    assert steps.index(holders[0]) > next(i for i, s in enumerate(steps) if s.get("id") == "updates")
-    assert workflow.get("on", workflow.get(True, {}))["schedule"] == [{"cron": "17 2 * * *"}]

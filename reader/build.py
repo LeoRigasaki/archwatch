@@ -327,8 +327,8 @@ def write(path, content):
         tmp.replace(path)
 
 
-def build(out, variants=(), *, catalog=CATALOG, model_id=None, extra=(), qualification=False):
-    data, diagram = load_catalog(catalog, extra, qualification=qualification)
+def build(out, variants=(), *, catalog=CATALOG, model_id=None, extra=(), qualification=False, production=False):
+    data, diagram = load_catalog(catalog, extra, qualification=qualification, production=production)
     for record in variants:
         from admission import compile_record
 

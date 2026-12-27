@@ -12,7 +12,7 @@ SITE = ROOT / "site"
 
 
 def builder():
-    spec = importlib.util.spec_from_file_location("site_trust", ROOT / "build_site.py")
+    spec = importlib.util.spec_from_file_location("site_trust", ROOT / "reference_pages.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

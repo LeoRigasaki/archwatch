@@ -82,13 +82,13 @@ def test_cached_pipeline_second_run_leaves_every_artifact_untouched(tmp_path, mo
             for name in ("z_norm", "a_norm"):
                 tensors[f"model.layers.0.{name}.weight"] = {"dtype": "BF16", "shape": [8]}
         (directory / "_tensors.json").write_text(json.dumps(tensors))
-    cli, site = module("run"), module("build_site")
+    cli, site = module("run"), module("reference_pages")
     monkeypatch.setattr(cli, "OUT", output / "data/models")
     monkeypatch.setattr(site, "ROOT", output)
     cli.main(["lab/new:lab/old"])
     site.main()
     first = snapshot(output)
-    pages = {"site/index.html", "site/style.css", "site/site.js", "site/compare/index.html"}
+    pages = {"site/review/index.html", "site/style.css", "site/site.js"}
     assert pages <= set(first) and {"data/models/lab__new.json", "data/models/lab__new.yaml"} <= set(first)
     cli.main(["lab/new:lab/old"])
     site.main()

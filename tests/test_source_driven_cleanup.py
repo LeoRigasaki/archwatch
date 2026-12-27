@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def builder():
-    spec = importlib.util.spec_from_file_location("gallery", ROOT / "build_site.py")
+    spec = importlib.util.spec_from_file_location("gallery", ROOT / "reference_pages.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -33,16 +33,19 @@ def test_gallery_discovers_unseen_record_and_watcher_sources(tmp_path, monkeypat
         json.dumps({"models": {"other/FutureModel": {"status": "pending", "reason": "<unverified>"}}})
     )
     module.main()
-    page = (tmp_path / "site/index.html").read_text()
-    assert '<span class="shown">1</span> models' in page and "UnseenArchitecture" in page and "FutureModel" in page
+    page = (tmp_path / "site/review/index.html").read_text()
+    assert "FutureModel" in page
     assert "<unverified>" not in page and "&lt;unverified&gt;" not in page  # held: plain reason only
     model = (tmp_path / "site/models/arbitrary-filename.html").read_text()
     assert f"huggingface.co/new-publisher/UnseenArchitecture/tree/{rec['source_commit']}" in model
-    before = (page, (tmp_path / "site/index.html").stat().st_mtime_ns)
+    before = (page, (tmp_path / "site/review/index.html").stat().st_mtime_ns)
     module.main()
-    assert ((tmp_path / "site/index.html").read_text(), (tmp_path / "site/index.html").stat().st_mtime_ns) == before
-    assert "Kimi-K3" not in (ROOT / "build_site.py").read_text()
-    assert "LFM3-1.7B" not in (ROOT / "build_site.py").read_text()
+    assert (
+        (tmp_path / "site/review/index.html").read_text(),
+        (tmp_path / "site/review/index.html").stat().st_mtime_ns,
+    ) == before
+    assert "Kimi-K3" not in (ROOT / "reference_pages.py").read_text()
+    assert "LFM3-1.7B" not in (ROOT / "reference_pages.py").read_text()
 
 
 @pytest.mark.parametrize(

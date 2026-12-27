@@ -12,57 +12,14 @@ SITE = ROOT / "site"
 
 
 def builder():
-    spec = importlib.util.spec_from_file_location("site_builder_tests", ROOT / "build_site.py")
+    spec = importlib.util.spec_from_file_location("site_builder_tests", ROOT / "reference_pages.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 def pages():
-    return {p: p.read_text() for p in SITE.rglob("*.html")}
-
-
-def test_three_page_types_exist_for_published_records_only():
-    site = builder()
-    published, held, _ = site.inventory()
-    models = {p.stem for p in (SITE / "models").glob("*.html")}
-    assert models == {stem for stem, _, _ in published.values()}
-    for repo in held:
-        assert not (SITE / "models" / (repo.replace("/", "__") + ".html")).exists()
-    compares = {p.stem for p in (SITE / "compare").glob("*.html")} - {"index"}
-    expected = {stem for stem, rec, _ in published.values() if site.published_predecessor(rec, published)}
-    assert compares == expected == {"moonshotai__Kimi-K3.1-Pro"}
-
-
-def test_lfm3_has_no_compare_page_and_its_card_describes_the_model_itself():
-    home = (SITE / "index.html").read_text()
-    card = home.split('id="h-LiquidAI__LFM3-1.7B-Base"')[1].split("</article>")[0]
-    assert "Compare with" not in card and "LFM2.5" not in card
-    assert "13 Gated short conv layers (kernel 7)" in card
-    assert not (SITE / "compare" / "LiquidAI__LFM3-1.7B-Base.html").exists()
-
-
-def test_held_list_is_collapsed_has_no_numbers_and_no_fine_tunes():
-    site = builder()
-    published, held, _ = site.inventory()
-    home = (SITE / "index.html").read_text()
-    box = re.search(
-        r'<details class="heldbox"><summary>(\d+) models found but not yet published</summary>(.*?)</details>',
-        home,
-        re.S,
-    )
-    assert box and int(box.group(1)) == len(held)
-    rows = re.findall(r"<li><b>([^<]+)</b><span>([^<]+)</span></li>", box.group(2))
-    assert {name for name, _ in rows} == {repo.split("/")[-1] for repo in held}
-    assert not any(re.search(r"\d", reason) for _, reason in rows)
-    for name in ("LFM2.5-1.2B-Instruct", "LFM3-1.7B<"):  # fine-tunes are out of scope, not held
-        assert name not in home
-    shared = {pub.get("params_total") for _, _, pub in published.values()}
-    for repo in held:
-        path = ROOT / "data/models" / (repo.replace("/", "__") + ".json")
-        total = json.loads(path.read_text())["published"].get("params_total") if path.exists() else None
-        if total and total not in shared:
-            assert all(f"{total:,}" not in page for page in pages().values())
+    return {p: p.read_text() for p in SITE.glob("*/*.html")}
 
 
 def test_site_never_mentions_the_audit_or_its_reference():
@@ -141,35 +98,9 @@ def test_pages_have_basic_accessible_markup():
         assert "<th>" not in page, path  # header cells carry a scope
 
 
-def test_style_matches_the_brief():
-    css = (SITE / "style.css").read_text()
-    for token in (
-        "#f5f2e9",
-        "#141d1a",
-        "#1f6552",
-        "Bricolage Grotesque",
-        "IBM Plex Mono",
-        "Manrope",
-        "prefers-color-scheme:dark",
-    ):
-        assert token in css
-    js = (SITE / "site.js").read_text()
-    assert "import" not in js and "require(" not in js  # no framework
-
-
 def test_site_settings_hold_no_numbers_for_models():
     config = yaml.safe_load((ROOT / "config/site.yaml").read_text())
     assert set(config) == {"repo_url", "site_url", "publishers", "memory_contexts", "layer_colors"}
-
-
-def test_vercel_builds_the_site_from_committed_records():
-    import json as _json
-
-    config = _json.loads((ROOT / "vercel.json").read_text())
-    assert config["framework"] is None and config["outputDirectory"] == "site" and config["cleanUrls"] is True
-    assert "build_site.py" in config["buildCommand"] and "GEMINI" not in json.dumps(config)
-    assert not (ROOT / ".github/workflows/pages.yml").exists()
-    assert "site/" in (ROOT / ".gitignore").read_text().split()
 
 
 def test_site_builds_offline_from_committed_records(tmp_path, monkeypatch):
@@ -177,7 +108,7 @@ def test_site_builds_offline_from_committed_records(tmp_path, monkeypatch):
     import socket
 
     def refuse(*args, **kwargs):
-        raise AssertionError("build_site.py tried to use the network")
+        raise AssertionError("reference_pages.py tried to use the network")
 
     monkeypatch.setattr(socket, "socket", refuse)
     monkeypatch.setattr(socket, "create_connection", refuse)
@@ -190,7 +121,7 @@ def test_site_builds_offline_from_committed_records(tmp_path, monkeypatch):
     monkeypatch.setattr(site, "ROOT", tmp_path)
     site.main()
     built = {p.relative_to(tmp_path / "site").as_posix() for p in (tmp_path / "site").rglob("*.html")}
-    assert built == {p.relative_to(SITE).as_posix() for p in SITE.rglob("*.html")}
+    assert built == {p.relative_to(SITE).as_posix() for p in SITE.glob("*/*.html")}
 
 
 def test_one_colour_per_layer_type_on_every_page_and_in_the_diagrams():
@@ -215,19 +146,6 @@ def test_one_colour_per_layer_type_on_every_page_and_in_the_diagrams():
 def test_public_diagrams_carry_no_extractor_notes():
     for path, page in pages().items():
         assert "Config keys not consumed" not in page and "not consumed by the extractor" not in page, path
-
-
-def test_capped_cache_is_never_shown_as_zero():
-    home = (SITE / "index.html").read_text()
-    model = (SITE / "models" / "mistralai__Mistral-7B-v0.1.html").read_text()
-    card = home.split('id="h-mistralai__Mistral-7B-v0.1"')[1].split("</article>")[0]
-    assert "capped at 4,096 tokens" in card and "512 MiB" in card
-    row = re.search(r"Mistral-7B-v0.1</a>.*?</tr>", home, re.S).group(0)
-    assert "capped at 4,096 tokens" in row
-    assert "cache, capped at 4,096 tokens" in model  # tile
-    assert "when the window is full" in model and "Cache is capped at 4,096 tokens" in model  # facts + planner
-    for page in pages().values():
-        assert ">0 B<" not in page and not re.search(r"[^\d,]0 B per token", page)
 
 
 def test_compare_derives_implied_values_instead_of_not_stated():

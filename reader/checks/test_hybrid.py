@@ -59,3 +59,14 @@ def test_decoder(mid):
     cache["fixed"] += 1
     with pytest.raises(ValueError, match="differ from pinned"):
         compile_model(entry, allow_graph=True)
+
+
+def test_production_exception_rejects_modified_evidence():
+    from release_policy import approved
+
+    mid = next(iter(hybrid.PINS))
+    entry = hybrid.admit(hybrid.record(mid), True)
+    assert approved(entry)
+    assert not approved({**entry, "revision": "0" * 40})
+    assert not approved({**entry, "graph": {}})
+    assert not approved({**entry, "id": mid + "-copy"})

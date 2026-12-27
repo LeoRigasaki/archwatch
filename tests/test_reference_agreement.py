@@ -81,7 +81,7 @@ def test_comparison_never_feeds_records_gold_or_diagrams():
     writes = re.findall(r'\(REPORTS / "([^"]+)"\)\.write_text', source)
     assert set(writes) == {"agreement.json", "agreement.md"}
     assert 'REPORTS = ROOT / "cache" / "reference"' in source  # reports with reference values stay out of git
-    for path in list((ROOT / "src").rglob("*.py")) + [ROOT / "run.py", ROOT / "watch.py", ROOT / "build_site.py"]:
+    for path in list((ROOT / "src").rglob("*.py")) + [ROOT / "run.py", ROOT / "watch.py", ROOT / "reference_pages.py"]:
         text = path.read_text()
         assert "reference_agreement" not in text, path
     assert not list((ROOT / "evals").rglob("*gallery*")) and not list((ROOT / "data").rglob("*gallery*"))
@@ -107,4 +107,4 @@ def test_every_disagreement_is_closed_by_recomputation_or_marked_ours():
 
 
 def test_site_labels_the_growing_cache_definition():
-    assert "sliding-window and constant states excluded" in (ROOT / "build_site.py").read_text()
+    assert "sliding-window and constant states excluded" in (ROOT / "reference_pages.py").read_text()

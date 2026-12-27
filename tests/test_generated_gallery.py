@@ -53,7 +53,7 @@ def test_publish_refuses_failed_or_stale_diagrams(tmp_path):
 def site_builder():
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location("site_for_diagram_labels", ROOT / "build_site.py")
+    spec = importlib.util.spec_from_file_location("site_for_diagram_labels", ROOT / "reference_pages.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

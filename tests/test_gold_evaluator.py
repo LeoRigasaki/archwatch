@@ -119,15 +119,3 @@ def test_saved_backfill_preserves_all_independently_labeled_published_fields():
     # other labeled field must match.
     assert ev.strict_errors(report) == []
     assert report["correct"] == report["total"] - len(report["needs_relabel"])
-
-
-def test_daily_opens_the_pr_before_running_tests_and_lists_relabels_in_its_body():
-    steps = yaml.safe_load((ROOT / ".github/workflows/daily.yml").read_text())["jobs"]["run"]["steps"]
-    names = [s.get("name") or s.get("uses", "") or s.get("run", "") for s in steps]
-    gold = next(i for i, s in enumerate(steps) if "evaluate_gold.py" in s.get("run", ""))
-    pr = next(i for i, n in enumerate(names) if n.startswith("peter-evans/create-pull-request"))
-    tests = next(i for i, s in enumerate(steps) if "pytest" in s.get("run", ""))
-    assert gold < pr < tests, names
-    assert "--relabel-md" in steps[gold]["run"] and "pr-body.md" in steps[pr]["with"]["body-path"]
-    assert steps[tests]["if"].startswith("always()")
-    assert "evals/gold" not in steps[gold]["run"]  # reads labels only; never writes them

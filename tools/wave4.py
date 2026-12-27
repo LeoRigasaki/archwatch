@@ -21,6 +21,12 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "build/wave4")
     parser.add_argument("--hybrids-only", action="store_true")
     args = parser.parse_args()
+    generate(args)
+
+
+def generate(args, *, production=False):
+    if production and args.hybrids_only:
+        raise ValueError("Partial production catalog")
     site = args.out / "site"
     if not args.hybrids_only:
         for name in ("index.html", "compare.html"):
@@ -41,7 +47,13 @@ def main():
             add(json.loads(f.read_bytes()), True)
     for mid in hybrid.PINS:
         add(hybrid.record(mid), True)
-    build.build(args.out / "candidate.html", model_id=next(iter(hybrid.PINS)), extra=extra, qualification=True)
+    build.build(
+        args.out / "candidate.html",
+        model_id=next(iter(hybrid.PINS)),
+        extra=extra,
+        qualification=not production,
+        production=production,
+    )
 
     if not args.hybrids_only:
         reader, compare = render((args.out / "candidate.html").read_text())
