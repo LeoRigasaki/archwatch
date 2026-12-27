@@ -23,14 +23,20 @@ def verify(site):
     if sorted(m["id"] for m in data["models"]) != json.loads(POLICY.read_text())["models"]:
         raise ValueError("Reader membership changed")
 
+    return data["models"]
+
 
 if __name__ == "__main__":
     import reference_pages
 
+    from archwatch.registry import registry
+
     out = ROOT / "build/production"
     site = ROOT / "site"
-    wave4.generate(SimpleNamespace(out=out, hybrids_only=False), production=True)
-    verify(out / "site")
+    extra = wave4.generate(SimpleNamespace(out=out, hybrids_only=False), production=True)
+    models = verify(out / "site")
+    index = registry(ROOT / "reader/catalog/archwatch.yaml", extra, models)
+    (out / "architecture-index.json").write_text(json.dumps(index, sort_keys=True, indent=2) + "\n")
     if site.exists():
         shutil.rmtree(site)
     reference_pages.main()

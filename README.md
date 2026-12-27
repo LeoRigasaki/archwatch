@@ -2,7 +2,7 @@
 
 [Reader](https://archwatch.vercel.app/) · [Compare](https://archwatch.vercel.app/compare.html) · [Concept guides](https://archwatch.vercel.app/concepts/)
 
-ArchWatch explains model architectures through interactive diagrams, tensor dimensions, layer schedules and worked examples. The public catalog is frozen at 52 distinct models. Discovery, automatic model additions and Gemini diagram generation are paused.
+ArchWatch explains model architectures through interactive diagrams, tensor dimensions, layer schedules and worked examples. The public catalog is frozen at 52 distinct models. Daily discovery produces a review report only. The development pipeline uses no generative service. The visitor assistant remains separate.
 
 ## Build
 
@@ -25,8 +25,28 @@ The production compiler checks the 15 reviewed exceptions against exact revision
 
 ## Verification and deployment
 
-ArchWatch verification runs public checks on pull requests. Trusted main and feat/reader pushes require the HF_TOKEN Actions secret to prefetch checksum-pinned gated sources. Core tests, lint, Reader suites, release hashes and browser checks run in the consolidated workflow. Reference audit remains manual.
+ArchWatch verification runs public checks on pull requests. Trusted main pushes require the HF_TOKEN Actions secret to prefetch checksum-pinned gated sources. Core tests, lint, Reader suites, release hashes and browser checks run in the consolidated workflow. Reference audit remains manual.
 
 Vercel uses vercel.json and tools/release.py. Automatic Git deployments remain disabled. Release a clean verified commit using the linked Vercel project after CI passes. Keep generated outputs, credentials and caches out of Git.
 
 See [Reader reproducibility](docs/reader-reproducibility.md) and [graph specification](docs/reader-graph-spec.md) for the underlying evidence and qualification checks.
+
+## Architecture discovery
+
+The daily [Architecture discovery workflow](.github/workflows/discovery.yml) runs at 04:37 UTC on main and supports manual runs. It reads public Hub metadata and root configurations. The job has read-only repository permissions and receives no Hub or model-provider secret. It creates no branches, PRs, model records or deployments. Download the run artifact within 14 days.
+
+Run locally from a synced checkout with the same commit as the artifact. Local Hub clients may use locally configured credentials. Treat downloaded snapshots as untrusted data.
+
+```sh
+.venv/bin/python tools/release.py
+.venv/bin/python tools/discovery.py
+.venv/bin/python tools/discovery.py --replay build/discovery/snapshot.json --out build/replay
+cmp build/discovery/report.json build/replay/report.json
+```
+
+- `production/architecture-index.json` under build lists every reviewed diagram revision, source revision, layer schedule and mechanism variant from this build. Legacy entries expose layer types only. A diagram and its profile can reference different revisions.
+- `discovery/snapshot.json` records the inspection pool, errors, budgets and extracted facts. Replay repeats selection without contacting the Hub. Use the same checkout and registry to reproduce the result.
+- `discovery/report.json` compares a config-only v2.1 baseline with v3 on the same intake. Both omit research, canonical substitutions and weight inspection. Each method ranks analysis and research separately, up to five picks each. Check discovery_errors and excluded before interpreting empty queues.
+- V3 includes the complete Reader catalog. Exact revisions are skipped. Structural matches suggest reuse and do not establish common provenance. Unknown mechanisms, unconsumed structural fields and custom implementations need research. Neither queue grants admission. Measure yield and false positives across multiple days before changing the thresholds.
+
+Historical illustration metadata and validation rules remain available for reference pages. Visitor-side assistance is independent of the build.

@@ -71,7 +71,7 @@ def select(record: dict, root: Path = ROOT) -> tuple[str, dict] | None:
         return None
     if meta.get("spec_sha256") != spec_hash(spec, record) or meta.get("svg_sha256") != _sha(svg.encode()):
         return None
-    settings = yaml.safe_load((root / "config/providers.yaml").read_text())["diagram_gen"]
+    settings = yaml.safe_load((root / "config/archive-checks.yaml").read_text())["diagram_gen"]
     if not all(c["passed"] for c in static_checks(svg, spec, settings).values()):
         return None
     return svg, meta

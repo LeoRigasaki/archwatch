@@ -1,0 +1,14 @@
+diagram_gen:
+  browser_channel: chrome
+  callout_gap_px: 340
+  callout_level_px: 60
+  canvas_height_range:
+  - 1000
+  - 2400
+  line_clearance_px: 7.5
+  margin_px: 16
+  min_font_px: 13.5
+explainer:
+  max_words_base: 60
+  max_words_cap: 220
+  max_words_per_change: 10

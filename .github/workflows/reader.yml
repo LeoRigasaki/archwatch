@@ -2,7 +2,7 @@ name: ArchWatch verification
 on:
   pull_request:
   push:
-    branches: [main, feat/reader]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
       - name: Public Reader checks (partial, excludes gated inputs)
         run: .venv/bin/python tools/reader_ci.py --public
       - name: Fetch gated evidence only on trusted branch pushes
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/reader')
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         id: evidence
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}

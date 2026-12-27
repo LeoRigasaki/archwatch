@@ -1054,3 +1054,62 @@ def test_manual_reviews_flow_into_fact_sheet_concepts():
     assert (
         added["where_discussed"][0]["status"] == "manually confirmed" and "manually verified" in added["verification"]
     )
+
+
+def test_registry_checks_exact_replacements_layers_and_pins(tmp_path):
+    from archwatch.registry import registry
+
+    base = tmp_path / "base.yaml"
+    extra = tmp_path / "extra.yaml"
+    m = {
+        "id": "lab/example",
+        "revision": "a" * 40,
+        "architecture": {"schedule": [{"repeat": 2, "pattern": ["x", "y"]}], "num_layers": 4},
+    }
+    base.write_text(json.dumps({"models": [m]}))
+    view = dict(id=m["id"], layers=["x", "y"] * 2, diagram_commit=m["revision"], source_commit="b" * 40, diagram={})
+    result = registry(base, [], [view])
+    assert result["models"][0]["source_revision"] != result["models"][0]["revision"]
+    assert result["mechanisms"]["legacy:x"] == [m["id"]]
+    extra.write_text(base.read_text())
+    with pytest.raises(ValueError, match="duplicate"):
+        registry(base, [extra], [view])
+    extra.write_text(json.dumps({"models": [dict(m, replaces=m["revision"])]}))
+    view["diagram"] = {"graph": {"sections": {"ffn": {"mechanism": "moe", "variant": "grouped"}}}}
+    assert registry(base, [extra], [view])["mechanisms"] == {"moe:grouped": [m["id"]]}
+    for bad in [[], [view, view], [dict(view, layers=["y", "x"] * 2)], [dict(view, diagram_commit="c" * 40)]]:
+        with pytest.raises(ValueError):
+            registry(base, [extra], bad)
+
+
+def test_discovery_uses_full_catalog_and_rejects_drafts(monkeypatch):
+    import discovery
+
+    mid = "new/reviewed"
+    c = cand(mid, ["full_attention"])
+    entry = {
+        "id": mid,
+        "revision": c["info"]["sha"],
+        "architecture": {"schedule": [{"repeat": 1, "pattern": ["full_attention"]}]},
+        "mechanisms": [],
+    }
+    real = Path.read_text
+    monkeypatch.setattr(
+        Path,
+        "read_text",
+        lambda path, *a, **kw: (
+            json.dumps({"models": [mid]}) if path == ROOT / "reader/release.json" else real(path, *a, **kw)
+        ),
+    )
+    draft = cand("lab/model-DSpark", ["full_attention"])
+    pending = cand("lab/new", ["full_attention"], files=("config.json", "model.safetensors", "modeling_new.py"))
+    snapshot = dict(candidates=[c, draft, pending], captured_at=NOW, intake={}, usage={})
+    index = {"models": [entry]}
+    report = discovery.evaluate(snapshot, index, W, P)
+    assert report == discovery.evaluate(snapshot, index, W, P)
+    current = report["current"]
+    assert "already catalogued" in current["excluded"][mid]
+    assert "draft" in current["excluded"][draft["id"]]
+    assert current["assessments"][0]["readiness"]["research_needed"]
+    with pytest.raises(ValueError, match="complete release"):
+        discovery.evaluate(snapshot, {"models": []}, W, P)

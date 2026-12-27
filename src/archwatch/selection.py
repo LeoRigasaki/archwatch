@@ -453,7 +453,13 @@ def structural_key(fp: dict) -> str:
 
 
 def catalog_union(
-    root: Path, wpolicy: dict, *, configs: dict | None = None, hidden=frozenset(), before: str | None = None
+    root: Path,
+    wpolicy: dict,
+    *,
+    reader_entries=None,
+    configs: dict | None = None,
+    hidden=frozenset(),
+    before: str | None = None,
 ) -> dict:
     """Pipeline records, Reader entries and seen state, tagged displayed / verified / held / seen.
 
@@ -461,7 +467,11 @@ def catalog_union(
     repo -> {config, file, created_at} at the catalogued revision, for verified identity.
     """
     out = {}
-    reader = yaml.safe_load((root / "reader/catalog/archwatch.yaml").read_text())["models"]
+    reader = (
+        reader_entries
+        if reader_entries is not None
+        else yaml.safe_load((root / "reader/catalog/archwatch.yaml").read_text())["models"]
+    )
     displayed = {m["id"] for m in reader}
     configs = configs or {}
     for path in sorted((root / "data/models").glob("*.json")):
@@ -497,7 +507,7 @@ def catalog_union(
         if repo in hidden:
             continue
         captured = configs.get(repo) or {}
-        if repo not in out:
+        if repo not in out or (reader_entries is not None and out[repo]["revision"] != entry["revision"]):
             if captured.get("config") is not None:
                 ext = extract_config(captured["config"], captured.get("file"))
                 values, fp = ext.get("values", {}), fingerprint(ext.get("values", {}), ext.get("evidence"))
@@ -695,8 +705,7 @@ def readiness(fp: dict | None, values: dict, policy: dict, extraction_error: str
     hold = held(values) if values else None
     if hold:
         publication.append("publication hold: " + hold)
-    if values.get("model_type") != "qwen3":
-        publication.append("Reader: no reviewed model-family adapter (only qwen3 is admitted automatically)")
+    publication.append("Reader admission requires verified evidence and a reviewed specification")
     return {
         "analysis": "needs architecture research" if blockers else "ready for detailed analysis",
         "research_needed": blockers,

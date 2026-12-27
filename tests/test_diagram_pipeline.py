@@ -1,141 +1,10 @@
-"""Diagram pipeline safety: one logged retry on 5xx only, a run stops on provider errors, a run with work but no
-response fails loudly, the configured priority goes first, and an open review PR's state is carried, not erased."""
-
-import importlib.util
 import json
-import urllib.error
 from pathlib import Path
 
 import pytest
 import yaml
 
-from archwatch import gemini
-from archwatch.gemini import Gemini, ProviderError
-
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = yaml.safe_load((ROOT / "config/providers.yaml").read_text())
-
-
-def load(name):
-    spec = importlib.util.spec_from_file_location(name, ROOT / f"tools/{name}.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-carry = load("carry_pending")
-
-
-class Ok:
-    def __init__(self):
-        self.body = json.dumps(
-            {"candidates": [{"content": {"parts": [{"text": "<svg/>"}]}, "finishReason": "STOP"}]}
-        ).encode()
-
-    def read(self, n):
-        return self.body[:n]
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
-
-
-def client(tmp_path, monkeypatch, outcomes):
-    """A Gemini client whose transport answers with `outcomes` in order: an int is an HTTP error, None is 200."""
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    waits, sent = [], []
-
-    def opener(request, timeout):
-        sent.append(request)
-        code = outcomes.pop(0)
-        if code is None:
-            return Ok()
-        raise urllib.error.HTTPError(request.full_url, code, "err", {}, None)
-
-    clock = iter(range(1000, 100_000, 100))
-    c = Gemini(CONFIG, tmp_path / "ledger.json", opener=opener, clock=lambda: next(clock), wait=waits.append)
-    return c, waits, sent
-
-
-def ledger(tmp_path):
-    return json.loads((tmp_path / "ledger.json").read_text())
-
-
-def test_one_retry_after_a_server_error_logged_as_its_own_call(tmp_path, monkeypatch):
-    c, waits, sent = client(tmp_path, monkeypatch, [503, None])
-    assert c.generate("S", "P", tag={"for": "org/m"})[0] == "<svg/>"
-    entries = ledger(tmp_path)
-    assert len(sent) == 2 and len(entries) == 2 and gemini.RETRY_WAIT_SECONDS in waits
-    assert entries[0]["for"] == entries[1]["for"] == "org/m" and entries[1]["retry"] == "after HTTP 503"
-
-
-@pytest.mark.parametrize("outcomes, requests", [([500, 502], 2), ([429], 1), ([400], 1)])
-def test_no_other_retries(tmp_path, monkeypatch, outcomes, requests):
-    c, waits, sent = client(tmp_path, monkeypatch, list(outcomes))
-    with pytest.raises(ProviderError) as error:
-        c.generate("S", "P")
-    assert len(sent) == requests and len(ledger(tmp_path)) == requests and error.value.status == outcomes[-1]
-    assert waits.count(gemini.RETRY_WAIT_SECONDS) == (1 if outcomes[0] >= 500 else 0)
-
-
-READY = ["meta-llama/Llama-3.1-8B", "moonshotai/Kimi-K3", "nvidia/Nemotron-H-8B-Base-8K"]
-
-
-def test_the_configured_priority_goes_first():
-    assert CONFIG["schedule"]["diagrams"]["priority"][0] == "moonshotai/Kimi-K3"
-
-
-def test_carry_keeps_every_ledger_entry_newer_queue_state_and_missing_files(tmp_path):
-    ours, theirs = tmp_path / "ours", tmp_path / "theirs"
-    for root in (ours, theirs):
-        (root / "data/generated-diagrams/m/abc").mkdir(parents=True)
-        (root / "diagrams/generated").mkdir(parents=True)
-    a, b, c = (dict(time=t, day="2026-11-2" + str(t), model="g") for t in (1, 2, 3))
-    (ours / carry.LEDGER).write_text(json.dumps([a, c]))
-    (theirs / carry.LEDGER).write_text(json.dumps([a, b]))
-    (ours / carry.QUEUE).write_text(
-        json.dumps({"models": {"x": {"status": "error", "updated": "2026-11-18"}}, "runs": [{"date": "2026-11-26"}]})
-    )
-    (theirs / carry.QUEUE).write_text(
-        json.dumps(
-            {
-                "models": {
-                    "x": {"status": "passed", "updated": "2026-11-20"},
-                    "y": {"status": "passed", "updated": "2026-11-20"},
-                },
-                "runs": [{"date": "2026-11-20"}],
-            }
-        )
-    )
-    (theirs / "data/generated-diagrams/m/abc/v1.svg").write_text("<svg>theirs</svg>")
-    (ours / "diagrams/generated/k.svg").write_text("<svg>reviewed</svg>")
-    (theirs / "diagrams/generated/k.svg").write_text("<svg>other</svg>")
-    result = carry.carry(theirs, ours)
-    assert json.loads((ours / carry.LEDGER).read_text()) == [a, b, c] and result["ledger_entries_added"] == 1
-    state = json.loads((ours / carry.QUEUE).read_text())
-    assert state["models"]["x"]["status"] == "passed" and "y" in state["models"]
-    assert [r["date"] for r in state["runs"]] == ["2026-11-20", "2026-11-26"]
-    assert (ours / "data/generated-diagrams/m/abc/v1.svg").read_text() == "<svg>theirs</svg>"
-    assert (ours / "diagrams/generated/k.svg").read_text() == "<svg>reviewed</svg>"  # never overwritten
-    assert result["files_added"] == 1
-
-
-def test_the_lost_runs_are_in_the_ledger():
-    entries = json.loads((ROOT / "data/gemini-requests.json").read_text())
-    carried = [
-        e
-        for e in entries
-        if e.get("run_id") in (44301688691, 44733223773, 45185607805, 45623762927)
-        and e.get("note", "").startswith("carried")
-    ]
-    assert sorted({e["day"] for e in carried}) == ["2026-11-18", "2026-11-20", "2026-11-23", "2026-11-25"]
-    assert len(carried) == 22
-
-
-# ---------------------------------------------------------------- dimensions connect
-
 from archwatch import diagram_checks, diagram_spec  # noqa: E402
 
 
@@ -190,36 +59,6 @@ def test_fused_gate_up_specs_draw_an_explicit_split():
     assert diagram_checks.spec_dimension_problems(spec) == []
 
 
-# ---------------------------------------------------------------- timeouts
-
-
-def test_a_timeout_gets_the_same_single_logged_retry(tmp_path, monkeypatch):
-    import socket
-
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    answers = [urllib.error.URLError(socket.timeout("timed out")), None]
-    waits = []
-
-    def opener(request, timeout):
-        answer = answers.pop(0)
-        if answer is None:
-            return Ok()
-        raise answer
-
-    clock = iter(range(1000, 100_000, 100))
-    c = Gemini(CONFIG, tmp_path / "ledger.json", opener=opener, clock=lambda: next(clock), wait=waits.append)
-    assert c.generate("S", "P", tag={"for": "org/m"})[0] == "<svg/>"
-    entries = ledger(tmp_path)
-    assert len(entries) == 2 and entries[1]["retry"] == "after a timeout" and gemini.RETRY_WAIT_SECONDS in waits
-    answers[:] = [TimeoutError("timed out"), TimeoutError("timed out")]
-    with pytest.raises(ProviderError) as error:
-        c.generate("S", "P")
-    assert error.value.status == "timeout" and len(ledger(tmp_path)) == 4  # one retry, then the run stops
-
-
-# ---------------------------------------------------------------- spec template versions
-
-
 def test_v2_template_shows_exact_vocabulary_and_title_rounding_v1_is_unchanged():
     record = json.loads((ROOT / "data/models/deepseek-ai__DeepSeek-V2-Lite.json").read_text())
     v1, v2 = diagram_spec.build_spec(record, "v1"), diagram_spec.build_spec(record, "v2")
@@ -231,72 +70,6 @@ def test_v2_template_shows_exact_vocabulary_and_title_rounding_v1_is_unchanged()
     assert "Vocabulary: 102,400" in diagram_spec.dump(v2, record) and "100K" not in v2["model"]["vocabulary"]
 
 
-def test_daily_carry_continues_from_the_open_pr_without_losing_newer_main_records(tmp_path):
-    ours, theirs = tmp_path / "ours", tmp_path / "theirs"
-    for root in (ours, theirs):
-        (root / "data/models").mkdir(parents=True)
-        (root / "diagrams").mkdir()
-
-    def record(root, stem, analyzed, **extra):
-        (root / f"data/models/{stem}.json").write_text(json.dumps(dict(id=stem, analyzed_at=analyzed, **extra)))
-        (root / f"data/models/{stem}.yaml").write_text(f"id: {stem}\n")
-        (root / f"diagrams/{stem}.svg").write_text(f"<svg>{analyzed}</svg>")
-
-    record(theirs, "new", "2026-12-05")  # processed by the last run, not on main
-    record(ours, "same", "2026-11-01")
-    record(theirs, "same", "2026-12-05", source_commit="b")  # re-analyzed at a newer commit in the PR
-    record(ours, "main_newer", "2026-12-06", source_commit="m")  # merged to main after the PR's run
-    record(theirs, "main_newer", "2026-12-01", source_commit="p")
-    (ours / "data/seen.json").write_text(
-        json.dumps(dict(schema_version=1, models=dict(same={"status": "pending"}, main_newer={"status": "recorded"})))
-    )
-    (theirs / "data/seen.json").write_text(
-        json.dumps(
-            dict(
-                schema_version=1,
-                discovery_errors=["stale"],
-                models=dict(
-                    new={"status": "ready_for_diagram"},
-                    same={"status": "recorded"},
-                    main_newer={"status": "review"},
-                    waiting={"status": "pending", "attempts": 1},
-                ),
-            )
-        )
-    )
-    record(ours, "retried", "2026-12-06")  # merged to main from another PR; the open PR has no record of it
-    seen = json.loads((ours / "data/seen.json").read_text())
-    seen["models"]["retried"] = {"status": "ready_for_diagram"}
-    (ours / "data/seen.json").write_text(json.dumps(seen))
-    pr_seen = json.loads((theirs / "data/seen.json").read_text())
-    pr_seen["models"]["retried"] = {"status": "review"}  # stale: from before that record existed
-    (theirs / "data/seen.json").write_text(json.dumps(pr_seen))
-    result = carry.carry_daily(theirs, ours)
-    assert result == dict(
-        records_taken=2, records_kept_from_main=1, records_only_on_main=1, seen_added=2, seen_updated=1
-    )
-    assert json.loads((ours / "data/models/new.json").read_text())["analyzed_at"] == "2026-12-05"
-    assert (ours / "diagrams/new.svg").exists() and (ours / "data/models/new.yaml").exists()
-    assert json.loads((ours / "data/models/same.json").read_text())["source_commit"] == "b"
-    assert json.loads((ours / "data/models/main_newer.json").read_text())["source_commit"] == "m"
-    seen = json.loads((ours / "data/seen.json").read_text())
-    assert seen["models"] == dict(
-        new={"status": "ready_for_diagram"},
-        same={"status": "recorded"},
-        main_newer={"status": "recorded"},  # main's record is newer, so main's state stays
-        waiting={"status": "pending", "attempts": 1},
-        retried={"status": "ready_for_diagram"},
-    )
-    assert "discovery_errors" not in seen  # the run recomputes these
-
-
-def test_ledger_merge_never_collapses_identical_entries():
-    a, b = dict(time=1, model="m"), dict(time=2, model="m", note="correction")
-    assert carry.merge_ledger([a, b, b, b], [a, b]) == [a, b, b, b]  # three identical corrections stay three
-    assert carry.merge_ledger([a], [a, b, b]) == [a, b, b]
-    assert carry.merge_ledger([], []) == []
-
-
 def test_gpt_oss_router_named_mlp_router_builds_a_spec_with_its_expert_count():
     from archwatch import diagram_checks, diagram_spec
 
@@ -306,12 +79,3 @@ def test_gpt_oss_router_named_mlp_router_builds_a_spec_with_its_expert_count():
     labels = [n["label"] for n in spec["zoom_panels"]["moe"]["nodes"]]
     assert "router: 32 experts, top 4" in labels and "4 experts: 2880 -> 2880 -> 2880" in labels
     assert diagram_checks.spec_dimension_problems(spec) == []
-
-
-def test_request_timeout_leaves_room_for_the_slowest_successful_diagram_call():
-    config = yaml.safe_load((ROOT / "config/providers.yaml").read_text())
-    slowest = max(
-        json.loads(p.read_text()).get("elapsed_seconds") or 0
-        for p in (ROOT / "data/generated-diagrams").glob("*/*/v*.metadata.json")
-    )
-    assert config["request_timeout_seconds"] >= 2 * slowest  # a slow healthy answer must not be cut off

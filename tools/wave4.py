@@ -60,6 +60,7 @@ def generate(args, *, production=False):
         site.mkdir(exist_ok=True)
         (site / "index.html").write_text(reader)
         (site / "compare.html").write_text(compare)
+    return extra
 
 
 if __name__ == "__main__":

@@ -38,7 +38,7 @@ jobs:
           REFERENCE_PATH: ${{ inputs.path }}
           REFERENCE_COMMIT: ${{ inputs.commit }}
         run: uv run --frozen python tools/reference_audit.py --analyze
-      - name: Confirm no Gemini call was made and nothing tracked changed
+      - name: Confirm tracked files are unchanged
         run: git diff --quiet
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

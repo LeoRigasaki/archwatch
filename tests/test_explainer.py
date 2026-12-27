@@ -6,7 +6,7 @@ import yaml
 from archwatch.explainer import check, diff_input, format_numbers, input_hash, word_limit
 
 ROOT = Path(__file__).resolve().parents[1]
-SETTINGS = yaml.safe_load((ROOT / "config/providers.yaml").read_text())["explainer"]
+SETTINGS = yaml.safe_load((ROOT / "config/archive-checks.yaml").read_text())["explainer"]
 
 
 def record(stem):
@@ -95,7 +95,6 @@ def test_saved_examples_pass_against_the_input_they_were_written_from():
 
 
 def test_stale_examples_are_detected_when_a_record_changes():
-    # tools/explain.py regenerates a note only when its digest changed; this lists which ones would be.
     stale = []
     for path in sorted((ROOT / "results/explainer").glob("*.json")):
         note = json.loads(path.read_text())

@@ -1,4 +1,3 @@
-import copy
 import json
 import re
 import shutil
@@ -12,10 +11,9 @@ import yaml
 from archwatch import weights
 from archwatch.diagram_checks import extract_svg, review, static_checks
 from archwatch.diagram_spec import MAX_WORDS, SpecError, _words, build_spec, compress, dump
-from archwatch.gemini import Gemini, ProviderError
 
 ROOT = Path(__file__).resolve().parents[1]
-CONFIG = yaml.safe_load((ROOT / "config/providers.yaml").read_text())
+CONFIG = yaml.safe_load((ROOT / "config/archive-checks.yaml").read_text())
 SETTINGS = CONFIG["diagram_gen"]
 SUBJECTS = [
     "moonshotai__Kimi-K3.1-Pro",
@@ -448,111 +446,6 @@ def test_mislabelled_arrow_and_misplaced_parts_are_caught(lfm_spec):
     assert not review(swapped, lfm_spec, SETTINGS)["checks"]["fixed_layout_positions"]["passed"]
 
 
-# ---------------------------------------------------------------- provider adapter
-
-
-class FakeResponse:
-    def __init__(self, body):
-        self.body = json.dumps(body).encode()
-
-    def read(self, n):
-        return self.body[:n]
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return False
-
-
-def test_adapter_counts_every_call_against_the_one_daily_budget(tmp_path, monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    sent = []
-
-    def opener(request, timeout):
-        sent.append(json.loads(request.data))
-        return FakeResponse({"candidates": [{"content": {"parts": [{"text": "<svg/>"}]}, "finishReason": "STOP"}]})
-
-    config = copy.deepcopy(CONFIG)
-    config["models"]["diagram"]["rpd"] = 3
-    ledger = tmp_path / "ledger.json"
-    # A call made by another tool earlier the same day already counts.
-    ledger.write_text(
-        json.dumps([dict(time=0, day="1969-12-31", model=config["models"]["diagram"]["id"], experiment="other")])
-    )
-    clock = iter(range(100, 10_000, 100))
-    client = Gemini(config, ledger, opener=opener, clock=lambda: next(clock), wait=lambda s: None)
-    assert client.generate("SYSTEM", "hello")[0] == "<svg/>"
-    client.generate("SYSTEM", "again")
-    with pytest.raises(ProviderError, match="daily"):
-        client.generate("SYSTEM", "third")
-    assert sent[0]["systemInstruction"]["parts"][0]["text"] == "SYSTEM"
-    assert sent[0]["generationConfig"]["maxOutputTokens"] == config["diagram_gen"]["max_output_tokens"]
-    assert len(json.loads(ledger.read_text())) == 3
-    assert "test-key" not in ledger.read_text()
-
-
-def test_adapter_refuses_without_key_or_free_model(tmp_path, monkeypatch):
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    with pytest.raises(ProviderError, match="key"):
-        Gemini(CONFIG, tmp_path / "l.json")
-    monkeypatch.setenv("GEMINI_API_KEY", "k")
-    config = copy.deepcopy(CONFIG)
-    config["models"]["diagram"]["free"] = False
-    with pytest.raises(ProviderError, match="free"):
-        Gemini(config, tmp_path / "l.json")
-
-
-def test_no_model_names_in_python_sources():
-    ids = [m["id"] for m in CONFIG["models"].values()]
-    for path in list((ROOT / "src/archwatch").glob("*.py")) + list((ROOT / "tools").glob("*.py")):
-        assert not any(i in path.read_text() for i in ids), path
-
-
-# ---------------------------------------------------------------- repair loop
-
-
-def test_repair_loop_sends_failures_and_stops_on_pass(tmp_path, monkeypatch):
-    import importlib.util
-
-    module_spec = importlib.util.spec_from_file_location("diagram_gen", ROOT / "tools/diagram_gen.py")
-    gen = importlib.util.module_from_spec(module_spec)
-    module_spec.loader.exec_module(gen)
-    monkeypatch.setattr(gen, "OUT", tmp_path)
-    spec = build_spec(record("LiquidAI__LFM3-1.7B"))
-    good = good_svg(spec)
-    bad = good.replace("</svg>", '<text x="50" y="900">4096</text></svg>')
-
-    class Client:
-        prompts = []
-
-        images = []
-
-        def generate(self, system, prompt, images=(), tag=None):
-            self.prompts.append(prompt)
-            self.images.append(list(images))
-            return (bad if len(self.prompts) == 1 else "```svg\n" + good + "\n```"), {"usage": {}}
-
-    def fake_review(svg, s, st, screenshot=None):
-        Path(screenshot).write_bytes(b"PNG-of-" + str(Path(screenshot).name).encode())
-        return review(svg, s, st, browser=False)
-
-    monkeypatch.setattr(gen, "review", fake_review)
-    client = Client()
-    row = gen.run_model("LiquidAI/LFM3-1.7B", CONFIG, client)
-    assert row["passed"] and row["final_version"] == 2 and len(client.prompts) == 2
-    assert "number 4096" in client.prompts[1] and "PREVIOUS SVG" in client.prompts[1]
-    reference_png = (ROOT / "docs/diagram-kit/reference.png").read_bytes()
-    assert client.images[0] == [reference_png] and "HOUSE STYLE" in client.prompts[0]
-    assert client.images[1] == [b"PNG-of-v1.png", reference_png]  # render of the failed attempt + house style
-    folder = tmp_path / "LiquidAI__LFM3-1.7B"
-    assert {p.name for p in folder.iterdir()} >= {"spec.yaml", "v1.svg", "v1.review.json", "v2.svg", "v2.review.json"}
-    gen.run_model("LiquidAI/LFM3-1.7B", CONFIG, client)  # resume: saved SVGs are reused, no new calls
-    assert len(client.prompts) == 2
-    shutil.rmtree(folder)
-
-
-@CHROME
 def test_line_through_an_unconnected_box_is_caught():
     spec = build_spec(record("moonshotai__Kimi-K3.1-Pro"))
     svg = good_svg(spec)
@@ -576,37 +469,6 @@ def test_unbalanced_columns_are_caught(lfm_spec):
     assert not check["passed"] and "under 25%" in check["problems"][0]
 
 
-def test_repairs_stop_after_three_calls(tmp_path, monkeypatch):
-    import importlib.util
-
-    module_spec = importlib.util.spec_from_file_location("diagram_gen", ROOT / "tools/diagram_gen.py")
-    gen = importlib.util.module_from_spec(module_spec)
-    module_spec.loader.exec_module(gen)
-    monkeypatch.setattr(gen, "OUT", tmp_path)
-    bad = good_svg(build_spec(record("LiquidAI__LFM3-1.7B"))).replace(
-        "</svg>", '<text x="50" y="900">4096</text></svg>'
-    )
-
-    class Client:
-        calls = 0
-
-        def generate(self, system, prompt, images=(), tag=None):
-            self.calls += 1
-            return bad, {"usage": {}}
-
-    def fake_review(svg, s, st, screenshot=None):
-        Path(screenshot).write_bytes(b"png")
-        return review(svg, s, st, browser=False)
-
-    monkeypatch.setattr(gen, "review", fake_review)
-    client = Client()
-    row = gen.run_model("LiquidAI/LFM3-1.7B", CONFIG, client)
-    assert client.calls == 3 and not row["passed"] and row["final_version"] == 3
-
-
-# ---------------------------------------------------------------- house-style reference
-
-
 def test_reference_must_be_archwatch_output_with_matching_hashes(tmp_path):
     from archwatch import house_style
 
@@ -624,19 +486,6 @@ def test_reference_must_be_archwatch_output_with_matching_hashes(tmp_path):
     for outside in ("downloads/gallery.svg", "research-reference/x.svg", "docs/other.png"):
         with pytest.raises(house_style.ReferenceError, match="ArchWatch"):
             house_style.approve(tmp_path, outside)
-
-
-def test_adapter_sends_images_as_inline_png(tmp_path, monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "k")
-    sent = []
-
-    def opener(request, timeout):
-        sent.append(json.loads(request.data))
-        return FakeResponse({"candidates": [{"content": {"parts": [{"text": "<svg/>"}]}}]})
-
-    Gemini(CONFIG, tmp_path / "l.json", opener=opener, wait=lambda s: None).generate("S", "P", [b"\x89PNG-a", b"b"])
-    parts = sent[0]["contents"][0]["parts"]
-    assert parts[0] == {"text": "P"} and [p["inline_data"]["mime_type"] for p in parts[1:]] == ["image/png"] * 2
 
 
 def test_single_group_shows_its_count_once():

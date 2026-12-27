@@ -1,6 +1,6 @@
 """Rich diagram specs built from published record fields only (no LLM).
 
-The spec is what Gemini draws from. Every number in it comes from a published, verifier-approved
+This spec validates archived diagrams. Every number in it comes from a published, verifier-approved
 field: scalar config facts, the published per-layer-type tensor shapes (`block_shapes`) or the cache
 estimate recomputed from published values. Words describing a mechanism are fixed per layer type
 in this module; they never introduce a number.

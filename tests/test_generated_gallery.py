@@ -12,7 +12,7 @@ def record(stem):
 
 
 def copy_root(tmp_path, stem):
-    for rel in ("config/providers.yaml", f"diagrams/generated/{stem}.svg", f"diagrams/generated/{stem}.json"):
+    for rel in ("config/archive-checks.yaml", f"diagrams/generated/{stem}.svg", f"diagrams/generated/{stem}.json"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, tmp_path / rel)
     return tmp_path
