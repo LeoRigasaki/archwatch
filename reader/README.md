@@ -91,9 +91,18 @@ uv sync --locked --python 3.12
 
 Open http://127.0.0.1:8080/ or /compare.html. The complete qualification run builds
 the YAML catalog, compiles candidate.html and derives both pages from that one
-catalog. The presentation adapter in integrated/render.py depends on the Reader
-template anchors. Review changes to those anchors and the rendered pages before
-updating checksums. The hashes freeze the reviewed data as well as the UI.
+catalog. The presentation adapter in integrated/render.py still depends on Reader
+template anchors for the Reader page. Review changes to those anchors and the rendered
+pages before updating checksums. The hashes freeze the reviewed data as well as the UI.
+
+Compare has no copy of Reader code. render.py assembles it from
+[compare/page.html](compare/page.html) and [compare/compare.js](compare/compare.js),
+the shared [diagram/architecture.js](diagram/architecture.js) (layer groups, block
+facts, fact catalogue) and [diagram/drawings.js](diagram/drawings.js) (scale drawings),
+plus the Reader's own theme.css, draw.js, kind constants and icon() read at build time.
+The shared modules take a model record and read no Compare state, so the Reader
+overview can use them unchanged. See
+[the shared foundation plan](../docs/shared-diagram-foundation.md).
 
 This is a local review build with held models. Keep it outside the production
 publish directory. The approved Reader build and publication rules remain separate.
