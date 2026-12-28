@@ -3,7 +3,7 @@
 Goal: the Reader and Compare draw from one set of tested modules. Neither page carries a copy of the other's code,
 and the build composes pages from sources instead of rewriting them by text substitution.
 
-## Step 1 — Compare from sources (this change)
+## Step 1 — Compare from sources (merged in #74)
 
 Before: `reader/integrated/compare.html` was a frozen 1,040-line export of the Compare mockup. It contained a pasted
 copy of the Reader's `theme.css`, `draw.js`, layer-kind constants, `icon()` and the `graph.js` override of it, plus 46
@@ -34,7 +34,13 @@ Equivalence with the reviewed page, checked before re-pinning `compare.html`:
 `tests/test_compare_sources.py` keeps it that way: no Reader code in Compare sources, assembly reads the live Reader
 files, shared modules stay free of Compare state, and no top-level declaration goes unused.
 
-## Step 2 — the Reader stops being patched by text substitution
+## Step 2a — shared glyph sources
+
+The step 1 table describes the previous assembly. The current assembly reads `diagram/glyph-kind.js`, `glyph-palette.js`, `glyph-icon.js` and `glyph-graph-icon.js` directly. Reader uses declared whole-line slots in core, app and graph to preserve order. Compare includes the same files in its own scope. Missing, duplicate and undeclared slots fail the Reader build. Run the graph and Compare source tests after changing these files.
+
+The next task is [5A.2b](NEXT_STEPS.md). The shared code still relies on page-specific model context. Preserve the approved checksums until an intentional output change has been reviewed.
+
+## Step 2c — remove Reader text substitutions
 
 `render.py` still edits the Reader with 27 anchored `sub()` calls and 2 bare `replace()` calls. Any upstream edit to
 an anchor breaks the build. Grouped by purpose:
@@ -53,7 +59,7 @@ Order of work: move each group into Reader source with an option or shared-modul
 Reader produces the same page, then delete the patch. Check each group with the same method as step 1 (rendered state
 equality across all 52 models plus computed styles) before re-pinning `index.html`.
 
-## Step 3 — Reader overview on the shared modules
+## Step 3 (Phase 5B) — Reader overview on the shared modules
 
 With step 2 done, the Reader's first view can show the architecture overview (named blocks, residual paths, dimensions)
 using `architecture.js` and `drawings.js`, as previewed in Compare's overview mode.

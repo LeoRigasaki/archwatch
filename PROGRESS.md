@@ -1,6 +1,19 @@
 # ArchWatch progress
 
-**Current checkpoint — Phase 5A, step 1.** Compare is assembled from source. The 52-model Reader remains the homepage. Next work is [5A step 2](docs/NEXT_STEPS.md), moving the remaining build-time JavaScript substitutions into shared source. Model admission and deployment are separate decisions.
+## Resume here — Phase 5A, shared diagrams
+
+**Goal.** Make Reader and Compare explain the same architecture through the same code while preserving the reviewed 52-model UI. Finish the foundation before prototyping the annotated overview.
+
+| State | Checkpoint |
+|---|---|
+| Merged | [PR #74](https://github.com/LeoRigasaki/archwatch/pull/74) at `af189a4` replaced the frozen Compare export. [Trusted main verification](https://github.com/LeoRigasaki/archwatch/actions/runs/52270549964) passed including gated evidence, core tests, browser and qualification checks. |
+| Follow-up | `feat/shared-glyph-sources` at `cc37107` extracts four glyph sources. Local checks passed for lint, formatting, offline pre-commit tests, 67 graph and Compare checks, release and Chrome. Both HTML hashes are unchanged. No hosted CI or merge recorded for this checkpoint. |
+| Next | [5A.2b — explicit model context](docs/NEXT_STEPS.md). Compare still uses fallback functions. The 29 Reader substitutions remain. |
+| Release | No production deployment in this work. A PR preview is separate from production. |
+
+**Parked research.** The Gemini work tested whether a future research assistant could identify unsupported architecture claims. It did not unblock the current UI work. Return to it only as a separate research task. Discovery stays read-only and the catalog stays at 52. See the [pilot lessons and return criteria](docs/NEXT_STEPS.md#research-boundary-from-phase-476).
+
+## Milestone history
 
 | Milestone | Repository evidence |
 |---|---|
