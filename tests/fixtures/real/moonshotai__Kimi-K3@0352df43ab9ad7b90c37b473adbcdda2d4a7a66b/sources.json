@@ -1,0 +1,32 @@
+{
+ "README.md": {
+  "bytes": 45299,
+  "sha256": "466acd9fc8428e5a8522694bfe4969351ec547dc1ba29ee3735743d0f1cd2fc9",
+  "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/0352df43ab9ad7b90c37b473adbcdda2d4a7a66b/README.md"
+ },
+ "config.json": {
+  "bytes": 7006,
+  "sha256": "9710e121a58d03ac92c8d6da287a19541994319afbbe6d6202af001ffd379213",
+  "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/0352df43ab9ad7b90c37b473adbcdda2d4a7a66b/config.json"
+ },
+ "configuration_kimi_k3.py": {
+  "bytes": 11343,
+  "sha256": "735eb9ebe593e17d231e08e1df7f7be9b5ee0e079f511aa201f9572077b416ae",
+  "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/0352df43ab9ad7b90c37b473adbcdda2d4a7a66b/configuration_kimi_k3.py"
+ },
+ "model.safetensors.index.json": {
+  "bytes": 59764096,
+  "sha256": "a1c5210650ce71d2d3ae9ec5a101ac4afd3cf4b10091be589853437eb967febd",
+  "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/0352df43ab9ad7b90c37b473adbcdda2d4a7a66b/model.safetensors.index.json"
+ },
+ "modeling_kimi_k3.py": {
+  "bytes": 53444,
+  "sha256": "b9171c96726eda55234c92ac8dfae7e24c512fda68968ae8f2c3782b42665ea2",
+  "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/0352df43ab9ad7b90c37b473adbcdda2d4a7a66b/modeling_kimi_k3.py"
+ },
+ "modeling_kimi_linear.py": {
+  "bytes": 51506,
+  "sha256": "9e3564c70ac21854ce5a090cc946c5dc76b70d1050ef50840449181a20fff44a",
+  "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/0352df43ab9ad7b90c37b473adbcdda2d4a7a66b/modeling_kimi_linear.py"
+ }
+}

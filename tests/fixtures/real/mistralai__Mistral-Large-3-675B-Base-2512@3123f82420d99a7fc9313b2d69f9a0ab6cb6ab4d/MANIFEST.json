@@ -1,0 +1,9 @@
+{
+ "checkpoint": "mistralai/Mistral-Large-3-675B-Base-2512@3123f82420d99a7fc9313b2d69f9a0ab6cb6ab4d",
+ "files": {
+  "README.md": "770ec15b98c81cd2276d3dfa88f26342fb9482db83d052db1f1f2f9316a63eb8",
+  "params.json": "52b1c21cfa9cde9034da633b58e7e556acff9ae4957bc3b9b6f3aa83eb870a8e",
+  "repo_info.json": "78e5b3cacef8e5929aa9f7e9d9dbd7c6d75ea6f355da2e4bc97c668c7c854d20",
+  "tensors.json.gz": "cae9d2fb128df3f3b1a9815620f027c2e5865e8d8e9278ca6b8cd3188ce13568"
+ }
+}

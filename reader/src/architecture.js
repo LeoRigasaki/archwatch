@@ -63,7 +63,8 @@ function architecture(){
 function startReader(){
  const params=new URLSearchParams(location.hash.slice(1)),i=M.findIndex(x=>x.id===params.get('model'));
 /*@site*/ if(params.has('rank'))return rankPage();
-/*@classic:@end*/ if(!location.hash)openModel(D.startModel?M.findIndex(x=>x.id===D.startModel):homeIndex,'Architecture');else openModel(i<0?homeIndex:i,params.get('view')==='architecture'?'Architecture':'Overview')
+/*@classic:@end*/ if(!location.hash)openModel(D.startModel?M.findIndex(x=>x.id===D.startModel):homeIndex,'Architecture');else openModel(i<0?homeIndex:i,params.get('view')==='architecture'?'Architecture':'Overview')/*@site*/
+ if(params.get('model')&&i<0)main.insertAdjacentHTML('afterbegin','<p class="note missing" role="status">This link names '+esc(params.get('model'))+', which is not in the ArchWatch catalog. Showing '+esc(M[homeIndex].title)+' instead.</p>')/*@classic:@end*/
 }
 
 function explainSelection(question,selection){

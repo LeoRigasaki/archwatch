@@ -1,12 +1,12 @@
 # ArchWatch Reader
 
-The release serves **52 models**. From the repository root run `uv run --frozen python tools/release.py` and open `site/index.html` or `site/compare.html`. See the [phase plan](../PHASES.md) before changing the build.
+The release serves **46 models** (exact list in [release.json](release.json)). From the repository root run `uv run --frozen python tools/release.py` and open `site/index.html` or `site/compare.html`. See the [phase plan](../PHASES.md) before changing the build.
 
 ## Original 25-model local review
 
 The instructions below describe the original portable catalog. Its export and private recovery assets may be absent from a fresh checkout.
 
-Open `index.html` in Chrome. It embeds all 25 models, diagrams, fonts and examples. The first view is Muse Glimmer 1.5 30B. The optional source links need an internet connection. Leave external provider settings empty for offline use.
+Open `index.html` in Chrome. It embeds all 19 base models, diagrams, fonts and examples. The first view is Muse Glimmer 1.5 30B. The optional source links need an internet connection. Leave external provider settings empty for offline use.
 
 ## Five things to try
 
@@ -16,11 +16,11 @@ The Architecture section is one bottom-up isometric diagram (Reader V4). Everyth
 2. Use **Go to layer** and pick Layer 4. The diagram expands 13× › Repeat 1 › Layer 4: three local layers run first, then one global layer.
 3. Select **Concepts**, then **NoPE**. The diagram jumps to the first global layer and highlights it. Worked examples open next to the operation they illustrate; they use sample values and do not run a model.
 4. Select **Trace** to step a token through the structure (no inference), and **Vision · 50** to explore the 50-layer vision tower and its merge into the decoder.
-5. Zoom with **−** and **+**, use **Fit all** and **Full screen**, or switch models from the title. The same diagram serves all 25 models.
+5. Zoom with **−** and **+**, use **Fit all** and **Full screen**, or switch models from the title. The same diagram serves all 19 base models.
 
 ## One source for the Reader
 
-[archwatch.yaml](catalog/archwatch.yaml) contains all 25 models. Each entry includes the pinned diagram revision, architecture, Reader profile, evidence links and diagram annotations. Shared concepts, artwork and comparison data follow the models. [catalog.py](catalog.py) expands the schedules and [build.py](build.py) validates the result and embeds each diagram with its model in one offline HTML file. There are no model files to fetch at runtime.
+[archwatch.yaml](catalog/archwatch.yaml) contains the 19 base models. Each entry includes the pinned diagram revision, architecture, Reader profile, evidence links and diagram annotations. Shared concepts, artwork and comparison data follow the models. [catalog.py](catalog.py) expands the schedules and [build.py](build.py) validates the result and embeds each diagram with its model in one offline HTML file. There are no model files to fetch at runtime.
 
 For example, the Muse Glimmer decoder uses this fragment inside its architecture entry.
 

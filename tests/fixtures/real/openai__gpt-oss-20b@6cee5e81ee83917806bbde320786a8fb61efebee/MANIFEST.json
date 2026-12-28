@@ -1,0 +1,10 @@
+{
+ "checkpoint": "openai/gpt-oss-20b@6cee5e81ee83917806bbde320786a8fb61efebee",
+ "files": {
+  "README.md": "03c2fcf292549176757b85c911e7dcf527aef3e4241d64b6caec94af3ecf3ac2",
+  "config.json": "3a2a26ded679375b7928ddeca59764df7cea83220c1961035f6d6e232659e9ce",
+  "model.safetensors.index.json.gz": "0b7cee8a0fa9ea09d9ed93b3c9f782a397f99f9fb428ff78cd0e06b3771b736b",
+  "repo_info.json": "91b33b29723631e5ef66ce1fa42bebfd8d854e435e399b006fcaf8069d10034b",
+  "tensors.json.gz": "bef0b96616a0e9b9be7e2474908b731544331207ad0d28ad043e48f85bf932de"
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "base_model": null,
+ "base_model_relation": null,
+ "created_at": "2025-04-07T11:57:02+00:00",
+ "files": [
+  ".gitattributes",
+  "LICENSE",
+  "README.md",
+  "chat_template.jinja",
+  "config.json",
+  "generation_config.json",
+  "model-00001-of-00004.safetensors",
+  "model-00002-of-00004.safetensors",
+  "model-00003-of-00004.safetensors",
+  "model-00004-of-00004.safetensors",
+  "model.safetensors.index.json",
+  "special_tokens_map.json",
+  "tokenizer.json",
+  "tokenizer_config.json"
+ ],
+ "last_modified": "2025-04-14T15:40:17+00:00",
+ "license": "mit",
+ "license_name": null,
+ "pipeline_tag": "text-generation",
+ "sha": "645b8482494e31b6b752272bf7f7f273ef0f3caf",
+ "tags": [
+  "conversational",
+  "en",
+  "endpoints_compatible",
+  "glm4",
+  "license:mit",
+  "region:us",
+  "safetensors",
+  "text-generation",
+  "transformers",
+  "zh"
+ ]
+}

@@ -6,7 +6,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 # Compare the actual DOM, including SVG paths and labels. Keep work bounded to a single model per call.
-READER = """i=>{
+READER = """id=>{
+ const i=M.findIndex(m=>m.id===id);
  const snapshots=[];
  openModel(i,'Overview');
  snapshots.push(main.innerHTML);
@@ -19,12 +20,13 @@ READER = """i=>{
  for(const index of [0,n-1]){host.api.jump(index);capture()}
  return snapshots
 }"""
-COMPARE = """i=>{
+COMPARE = """([id,other])=>{
  const snapshots=[];
  const capture=()=>snapshots.push(document.querySelector('#app').innerHTML);
- openOverview(MS[i].id);capture();
- for(const j of [i,(i+1)%MS.length]){
-  solo=null; A=MS[i]; B=MS[j];openSec=null;selStep=null;
+ const a=MS.find(m=>m.id===id);
+ openOverview(id);capture();
+ for(const b of [a,MS.find(m=>m.id===other)]){
+  solo=null; A=a; B=b;openSec=null;selStep=null;
   for(onlyDiff of [false,true]){
    for(tab of ['overview','architecture','memory','customize']){
     bits='rel';tok=8192;facts=PRESETS['Quick look'].slice();
@@ -44,7 +46,7 @@ COMPARE = """i=>{
 }"""
 
 
-def check(browser, dirs, name, width, script):
+def check(browser, dirs, name, width, script, removed=()):
     pages = []
     errors = []
     for folder in dirs:
@@ -54,9 +56,15 @@ def check(browser, dirs, name, width, script):
         p.evaluate("document.fonts.ready")
         pages.append(p)
     ids = [p.evaluate("D.models.map(m=>m.id)") for p in pages]
-    assert ids[0] == ids[1] and len(set(ids[0])) == 52
+    assert all(len(set(x)) == len(x) for x in ids)
+    # A membership change is allowed only as the exact, named removal; every retained model is compared by ID.
+    assert set(ids[0]) - set(ids[1]) == set(removed) and set(ids[1]) <= set(ids[0]), "unexpected membership change"
+    retained = ids[1]
+    if not removed:
+        assert ids[0] == ids[1]
     count = 0
-    for i, mid in enumerate(ids[0]):
+    for i, mid in enumerate(retained):
+        arg = mid if script is READER else [mid, retained[(i + 1) % len(retained)]]
         pair = [
             p.evaluate(
                 """async i=>{
@@ -66,14 +74,14 @@ def check(browser, dirs, name, width, script):
          const encoder=new TextEncoder();
          return Promise.all(values.map(async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(v)))).join(',')))
         }""",
-                i,
+                arg,
             )
             for p in pages
         ]
         assert not errors, errors
         assert pair[0] == pair[1], (name, width, mid, [j for j, (a, b) in enumerate(zip(*pair)) if a != b][:10])
         count += len(pair[0])
-    print(name, width, len(ids[0]), "models,", count, "DOM comparisons", flush=True)
+    print(name, width, len(retained), "models,", count, "DOM comparisons", flush=True)
     for p in pages:
         p.close()
 
@@ -81,9 +89,11 @@ def check(browser, dirs, name, width, script):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sites", type=Path, nargs=2)
-    dirs = parser.parse_args().sites
+    parser.add_argument("--removed", nargs="*", default=[], help="exact IDs present only in the first site")
+    args = parser.parse_args()
+    dirs = args.sites
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome")
         for w in [1440, 390]:
-            check(browser, dirs, "index.html", w, READER)
-            check(browser, dirs, "compare.html", w, COMPARE)
+            check(browser, dirs, "index.html", w, READER, args.removed)
+            check(browser, dirs, "compare.html", w, COMPARE, args.removed)

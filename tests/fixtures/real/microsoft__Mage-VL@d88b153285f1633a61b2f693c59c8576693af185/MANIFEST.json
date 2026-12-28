@@ -1,0 +1,11 @@
+{
+ "checkpoint": "microsoft/Mage-VL@d88b153285f1633a61b2f693c59c8576693af185",
+ "files": {
+  "README.md": "e84630ce6e4d4f636dc280b28065357c22aa1a373d29e7404a8a5dcfbbd81f45",
+  "config.json": "fd4621212569e893ce2caa110431fde73f3cc1a1d92e1b8320bb4e0cfbcad34a",
+  "model.safetensors.index.json.gz": "96bf51caede49256c1ede6aea3006717ce1e57df67a723bb32c6412d18a8a148",
+  "repo_info.json": "f31939b7bf5f1c8db70c823cb947683d0580bdc158dab278278e58c869e8f55e",
+  "sources.json": "fb78949866668200ab7ca00a4fee557d83da83c7c7288c6106f32e72dfeca9d6",
+  "tensors.json.gz": "dc05e2e00c4cc39817b994bd9c92ac742bfa6f988a2cf7e607f6d7919169ca38"
+ }
+}

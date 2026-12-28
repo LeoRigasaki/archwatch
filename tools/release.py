@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import wave4
 
-from release_policy import POLICY
+from release_policy import check_membership
 
 ROOT = wave4.ROOT
 sys.path.insert(0, str(ROOT))
@@ -20,8 +20,9 @@ def verify(site):
         if hashlib.sha256((site / name).read_bytes()).hexdigest() != digest:
             raise ValueError(f"Unreviewed release output: {name}")
     data = json.loads((site / "index.html").read_text().split("const D=", 1)[1].splitlines()[0].rstrip(";"))
-    if sorted(m["id"] for m in data["models"]) != json.loads(POLICY.read_text())["models"]:
-        raise ValueError("Reader membership changed")
+    check_membership(m["id"] for m in data["models"])
+    compare = json.JSONDecoder().raw_decode((site / "compare.html").read_text().split("const D=", 1)[1])[0]
+    check_membership(m["id"] for m in compare["models"])
 
     return data["models"]
 

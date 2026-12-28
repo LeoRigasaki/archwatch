@@ -8,6 +8,7 @@
   "git": {
     "deploymentEnabled": {
       "feat/reader": false,
+      "feat/catalog-integrity-6a": false,
       "feat/shared-glyph-sources": false,
       "main": false
     }

@@ -1,0 +1,10 @@
+{
+ "checkpoint": "meta-models/Muse-Glimmer-1.5-30B@4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+ "files": {
+  "README.md": "3b95f2f4f54dddb7096d71d6218dcf711b7c1f815610d5baa50c3ec329ca42d6",
+  "config.json": "31b40c168a3f00c9ad4c4c480733b3329a11223fdd50b95d286350b3098cb30e",
+  "model.safetensors.index.json.gz": "4a785cbbbb11617579d06ebead4bc51ab87612419444d4152bfb1d30cdc7aab4",
+  "repo_info.json": "a1d925e525fffc674d6ed33b0cfc89b5a0c7accbf62dc972ddfd6114d4ac7fb7",
+  "tensors.json.gz": "f85bfb8500d0459b4328cce7b4a18dc0392acdd111a383616de732ef544a209b"
+ }
+}

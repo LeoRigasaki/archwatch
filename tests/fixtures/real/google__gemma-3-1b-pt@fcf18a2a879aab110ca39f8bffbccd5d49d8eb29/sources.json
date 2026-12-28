@@ -1,0 +1,12 @@
+{
+ "README.md": {
+  "bytes": 23496,
+  "sha256": "1a07e8c0d17528f69c487b2f84abcdd9144ab959335417cd00bf9930f2598fdd",
+  "url": "https://huggingface.co/google/gemma-3-1b-pt/resolve/fcf18a2a879aab110ca39f8bffbccd5d49d8eb29/README.md"
+ },
+ "config.json": {
+  "bytes": 880,
+  "sha256": "4dd5218cebc4fdea9004b944d34672a2d47f9ef930e3bb16a3fc4bbbe0fcee81",
+  "url": "https://huggingface.co/google/gemma-3-1b-pt/resolve/fcf18a2a879aab110ca39f8bffbccd5d49d8eb29/config.json"
+ }
+}

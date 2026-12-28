@@ -13,7 +13,7 @@ function control(x,y,on){
 // @include glyph-icon.js
 function stack(start,n,max=4){
  let m=Math.min(n,max),a='',pitch=Math.min(11,39/m);
-/*@site*/ for(let j=0;j<m;j++)a+=tile(0,15+((m-1)/2-j)*pitch,53,pitch-1,mgVision()?color(p.layer_types[start+j])[3]:palette52[rec.id]);
+/*@site*/ for(let j=0;j<m;j++)a+=tile(0,15+((m-1)/2-j)*pitch,53,pitch-1,mgVision()?color(p.layer_types[start+j])[3]:modelPalette[rec.id]);
 /*@classic: for(let j=0;j<m;j++)a+=tile(0,15+((m-1)/2-j)*pitch,53,pitch-1,color(p.layer_types[start+j])[3]);
 @end*/ return a
 }
@@ -72,7 +72,7 @@ function endPic(id){
 function collapsed(id){
  let q=groups[id],major=q&&q.end-q.start===Math.max(...groups.map(g=>g.end-g.start)),hot=q?mark(q.start,q.end-q.start):trace&&traceEnd()===id;
  let side=(q?major||id%2!==0:id==='out'||id==='embed')?1:-1;
-/*@site*/ let s=1.21,offset=109,c=q&&!mgVision()?palette52[rec.id][3]:hot||major?blue:ink;
+/*@site*/ let s=1.21,offset=109,c=q&&!mgVision()?modelPalette[rec.id][3]:hot||major?blue:ink;
 /*@classic: let s=1.21,offset=109,c=hot||major?blue:ink;
 @end*/ let title=q?q.n+'×':endpointNames[id],desc=q?range(q.start,q.end):'';
  if(mgVision()&&q?.start===48){title='2 layers';desc='L49–50'}

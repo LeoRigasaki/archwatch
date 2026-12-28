@@ -1,0 +1,8 @@
+{
+ "checkpoint": "nvidia/Nemotron-H-8B-Base-8K@94ea861e008c2dfced3e8e1302094024077aa04e",
+ "files": {
+  "repo_info.json": "bc1f8b8fc4e22b5dba9f84962348e0a403ca4108c0fa6e683f36e6f12409d402",
+  "sources.json": "7fe775afa665aeccb6ac6b1370fc39cee51d26cb0360b8181eab2ac624a9a6e1",
+  "tensors.json.gz": "c5712db86b98c3139b91681cd8158bc47155b461d8cc66d4ec86d37749197cd2"
+ }
+}

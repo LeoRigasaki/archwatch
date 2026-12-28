@@ -82,12 +82,28 @@ def get_json(repo: str, path: str, *, revision: str | None = None) -> dict | Non
     return json.loads(t) if t is not None else None
 
 
-def repo_info(repo: str, *, refresh: bool = False, api=None) -> dict:
-    """Commit sha, creation date, files and license for a model repo (cached)."""
-    f = _cache_dir(repo) / "_repo_info.json"
+def repo_info(repo: str, *, refresh: bool = False, api=None, revision: str | None = None) -> dict:
+    """Commit sha, creation date, files and license for a model repo (cached).
+
+    With `revision`, the file list and metadata are those of that exact commit (cached per revision), and the
+    result is refused unless the Hub resolves it to that same full sha: a pinned checkpoint is never substituted.
+    """
+    if revision is not None:
+        if not re.fullmatch(r"[0-9a-f]{40}", revision):
+            raise ValueError("A pinned revision must be a full 40-character commit sha")
+        directory = _cache_dir(repo) / revision
+        directory.mkdir(parents=True, exist_ok=True)
+        f = directory / "_revision_info.json"
+    else:
+        f = _cache_dir(repo) / "_repo_info.json"
     if f.exists() and not refresh:
-        return json.loads(f.read_text())
-    info = (api or HfApi()).model_info(repo, files_metadata=False)
+        cached = json.loads(f.read_text())
+        if revision is not None and cached.get("sha") != revision:
+            raise ValueError(f"{repo}: cached revision mismatch")
+        return cached
+    info = (api or HfApi()).model_info(repo, revision=revision, files_metadata=False)
+    if revision is not None and info.sha != revision:
+        raise ValueError(f"{repo}: the Hub resolved {revision} to {info.sha}")
     out = {
         "sha": info.sha,
         "created_at": info.created_at.isoformat() if info.created_at else None,

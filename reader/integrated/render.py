@@ -28,22 +28,48 @@ def javascript(source, *, site=False, hybrid=False):
     return result
 
 
-def palette(ms):
-    if len(ms) != 52 or len({m["id"] for m in ms}) != 52:
-        raise ValueError("Expected 52 unique Reader models")
-    colors = {}
-    for i, m in enumerate(sorted(ms, key=lambda m: m["id"])):
-        h = i * 0.61803398875 % 1
+PALETTE = base / "palette.json"
 
-        def col(lightness):
-            return "#%02x%02x%02x" % tuple(round(x * 255) for x in colorsys.hls_to_rgb(h, lightness, 0.67))
 
-        colors[m["id"]] = list(map(col, [0.92, 0.73, 0.55, 0.29]))
-    colors["deepseek-ai/DeepSeek-R1"] = ["#ffe8de", "#ffae92", "#f27655", "#ab3a22"]
-    colors["moonshotai/Kimi-K2-Base"] = ["#d7f9ea", "#83deba", "#31b78c", "#057153"]
-    if len({x[3] for x in colors.values()}) != 52:
+def shades(index, generator):
+    """The four shades for a registry index: hue steps by the golden ratio, fixed saturation and lightness."""
+    h = index * generator["hue_step"] % 1
+    return [
+        "#%02x%02x%02x" % tuple(round(x * 255) for x in colorsys.hls_to_rgb(h, lightness, generator["saturation"]))
+        for lightness in generator["lightness"]
+    ]
+
+
+def model_colours(ids, registry=None):
+    """Model ID -> four shades. Registered models keep their exact recorded colours whatever else is in the build.
+
+    A model without an entry is a candidate: it takes the next free registry indices in ID order, never a retired
+    or already used index, and the registry itself is not changed. Production membership requires registration.
+    """
+    registry = registry or json.loads(PALETTE.read_text())
+    ids = list(ids)
+    if len(ids) != len(set(ids)):
+        raise ValueError("Duplicate Reader model")
+    known = registry["models"]
+    used = {e["index"] for e in known.values()} | set(registry.get("retired", {}).values())
+    if len(used) != len(known) + len(registry.get("retired", {})):
+        raise ValueError("Colour registry reuses an index")
+    colours = {m: list(known[m]["palette"]) for m in ids if m in known}
+    nxt = registry["next_index"]
+    for m in sorted(set(ids) - set(known)):
+        while nxt in used:
+            nxt += 1
+        colours[m] = shades(nxt, registry["generator"])
+        used.add(nxt)
+    if len({tuple(v) for v in colours.values()}) != len(colours) or len({v[3] for v in colours.values()}) != len(
+        colours
+    ):
         raise ValueError("Duplicate model colour")
-    return "const palette52=" + json.dumps(colors) + ";"
+    return {m: colours[m] for m in ids}
+
+
+def palette(ms):
+    return "const modelPalette=" + json.dumps(model_colours(sorted(m["id"] for m in ms))) + ";"
 
 
 def compare(data):

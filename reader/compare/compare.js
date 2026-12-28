@@ -182,11 +182,15 @@ function section(title,sub,rows){const body=rows.join('');
  return '<section class="sec"><h2>'+title+'</h2>'+(sub?'<p class="sub">'+sub+'</p>':'')+(body||'<div class="row3"><div class="k"></div><div class="v nobranch" style="grid-column:2/-1">These two models do not differ here.</div></div>')+'</section>'}
 const empty='<span class="muted">—</span>',pending='<span class="muted">Add a model</span>';
 
+// IDs from a link that are not in the catalog (for example a removed model): named plainly, never substituted.
+let missing=[];
+const missingNotice=()=>missing.length?'<div class="notice" role="status">This link names '+missing.map(esc).join(' and ')+(missing.length>1?', which are':', which is')+' not in the ArchWatch catalog.</div>':'';
 function render(){save();const app=$('app');$('navm').classList.toggle('current',!!solo);$('navc').classList.toggle('current',!solo);
  if(solo){const m=solo,keepA=A,keepB=B;A=m;B=null;
-  let html=overviewHTML(m)+blueprint();A=keepA;B=keepB;
+  let html=missingNotice()+overviewHTML(m)+blueprint();A=keepA;B=keepB;
   app.innerHTML=html;return}
  let html='<h1>Compare</h1><div class="slots">'+slot('a',A)+slot('b',B)+(A&&B?'<button class="swap" onclick="swap()" aria-label="Swap models" title="Swap">⇄</button>':'')+'</div>';
+ html+=missingNotice();
  if(!A&&!B){app.innerHTML=html+emptyState();return}
  const same=A&&B&&A.id===B.id;
  if(same)html+='<div class="notice">Both sides show the same checkpoint, so nothing differs. <button onclick="choose(\'b\')">Choose another model for B</button></div>';
@@ -210,9 +214,9 @@ function similar(m){return MS.filter(x=>x.id!==m.id).sort((x,y)=>Math.abs(Math.l
 
 function save(){if(solo){history.replaceState(null,'','#model='+encodeURIComponent(solo.id)+(openSec?'&mech='+encodeURIComponent(openSec):''));return}
  const q=[A&&'a='+encodeURIComponent(A.id),B&&'b='+encodeURIComponent(B.id),(A||B)&&tab!=='overview'&&'tab='+tab,(A||B)&&tab==='customize'&&'facts='+facts.join(','),onlyDiff&&'diff=1'].filter(Boolean).join('&');history.replaceState(null,'',q?'#'+q:location.pathname)}
-function openOverview(id){solo=byId[id];openSec=null;selStep=null;render();scrollTo(0,0)}
-function setSide(s,id){if(s==='m'){solo=byId[id];openSec=null;selStep=null}else if(s==='a')A=byId[id];else B=byId[id];render()}
-function setPair(a,b){A=byId[a];B=byId[b];render()}
+function openOverview(id){missing=[];solo=byId[id];openSec=null;selStep=null;render();scrollTo(0,0)}
+function setSide(s,id){missing=[];if(s==='m'){solo=byId[id];openSec=null;selStep=null}else if(s==='a')A=byId[id];else B=byId[id];render()}
+function setPair(a,b){missing=[];A=byId[a];B=byId[b];render()}
 function clearSide(s){if(s==='a')A=null;else B=null;if(!A&&B){A=B;B=null}render()}
 function swap(){[A,B]=[B,A];render()}
 function choose(side){const d=$('dlg');
@@ -222,7 +226,7 @@ function filterModels(q,side){const ql=q.toLowerCase().trim(),hits=MS.filter(m=>
  $('matches').innerHTML=hits.length?hits.map(m=>{const tag=[A?.id===m.id&&'A',B?.id===m.id&&'B'].filter(Boolean),mine=(side==='a'?A:B)?.id===m.id;
   return '<button class="item'+(tag.length?' picked':'')+'"'+(mine?' aria-current="true"':'')+' onclick="$(\'dlg\').close();setSide(\''+side+'\',\''+m.id+'\')">'+logo(m)+'<span class="nm">'+esc(m.title)+'</span>'+(tag.length?'<small class="tag">✓ Comparing as '+tag.join(' and ')+'</small>':'<small>'+esc(m.publisher)+' · '+scale(m.params.total)+'</small>')+'</button>'}).join('')
   :'<div class="nores">No model matches “'+esc(q)+'”. Try a publisher name or a size such as 8B.</div>'}
-const h=new URLSearchParams(location.hash.slice(1));A=byId[h.get('a')]||null;B=byId[h.get('b')]||null;if(!A&&B){A=B;B=null}
+const h=new URLSearchParams(location.hash.slice(1));missing=['a','b','model'].map(k=>h.get(k)).filter(x=>x&&!byId[x]);A=byId[h.get('a')]||null;B=byId[h.get('b')]||null;if(!A&&B){A=B;B=null}
 if(h.get('tab'))tab=h.get('tab');if(h.has('facts'))facts=h.get('facts').split(',').filter(x=>FACTS.some(f=>f.id===x));if(h.get('diff')==='1')onlyDiff=true;
 if(h.get('model')&&byId[h.get('model')]){solo=byId[h.get('model')];if(h.get('mech'))openSec=h.get('mech')}
 render();

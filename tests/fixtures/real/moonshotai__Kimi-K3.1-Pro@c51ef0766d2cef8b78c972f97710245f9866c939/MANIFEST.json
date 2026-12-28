@@ -1,0 +1,8 @@
+{
+ "checkpoint": "moonshotai/Kimi-K3.1-Pro@c51ef0766d2cef8b78c972f97710245f9866c939",
+ "files": {
+  "repo_info.json": "417f20d4bd77fb8532d795757146ccf5e42a1ac82b5e69576a5778c4de2608fe",
+  "sources.json": "292fbd95dfa22c37f70cbe5a520388ede9f167db2a27ab038529c4186ac49735",
+  "tensors.json.gz": "00735a00f76cee6274d97553eb5745f492f37e17fc78206027db801f699880c2"
+ }
+}

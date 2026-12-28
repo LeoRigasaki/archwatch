@@ -1,0 +1,8 @@
+{
+ "checkpoint": "LiquidAI/LFM3-1.7B-Base@52affabf8b04f9e77dda82287582feff984472a0",
+ "files": {
+  "repo_info.json": "a6397b0f745b713b8f90dcbdad2d5318c651bb51c6c70a54fd48f28fcfedc5b8",
+  "sources.json": "7284e35a43a9341b5ffc7396ee37d3d27fa97a438cc0d5a9742a5f568074b32c",
+  "tensors.json.gz": "b67c20b09bc515a7efc65310d0037f7741710c2d2fd5e765344a90c571a23ad1"
+ }
+}

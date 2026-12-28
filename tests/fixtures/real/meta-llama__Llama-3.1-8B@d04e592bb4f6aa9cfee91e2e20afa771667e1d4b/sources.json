@@ -1,0 +1,17 @@
+{
+ "README.md": {
+  "bytes": 40883,
+  "sha256": "6615eaa410934067ed31834ab66285acb0dc2d0a36056771601dad47efce194a",
+  "url": "https://huggingface.co/meta-llama/Llama-3.1-8B/resolve/d04e592bb4f6aa9cfee91e2e20afa771667e1d4b/README.md"
+ },
+ "config.json": {
+  "bytes": 826,
+  "sha256": "54acfad3cffe057640904ca8a1e83525e6551c70c7a04c641f5a9eda0bbf64bd",
+  "url": "https://huggingface.co/meta-llama/Llama-3.1-8B/resolve/d04e592bb4f6aa9cfee91e2e20afa771667e1d4b/config.json"
+ },
+ "model.safetensors.index.json": {
+  "bytes": 23950,
+  "sha256": "146776fce3f6db1103aa6f249e65ee5544c5923ce6f971b092eee79aa6e5d37b",
+  "url": "https://huggingface.co/meta-llama/Llama-3.1-8B/resolve/d04e592bb4f6aa9cfee91e2e20afa771667e1d4b/model.safetensors.index.json"
+ }
+}
