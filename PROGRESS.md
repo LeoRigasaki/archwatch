@@ -1,5 +1,23 @@
 # ArchWatch progress
 
+**Current checkpoint — Phase 5A, step 1.** Compare is assembled from source. The 52-model Reader remains the homepage. Next work is [5A step 2](docs/NEXT_STEPS.md), moving the remaining build-time JavaScript substitutions into shared source. Model admission and deployment are separate decisions.
+
+| Milestone | Repository evidence |
+|---|---|
+| 4.5 and Waves 1–4 | Consolidated verification and the 52-model catalog. See [Reader checks](docs/reader-ci.md). |
+| 4.6 | `6589c7e` established the reviewed Reader and Compare build. The reference archive still ships separately. |
+| 4.7 | `0e20152` added sparse-indexer recognition. `f3e32c8` recovered branch evidence. `f607073` retired development Gemini calls and enabled read-only discovery. |
+| 4.7.6 research | Isolated Claude and Gemini experiments only. No automated provider or new admission was approved. |
+| 5A step 1 | [Compare sources and the remaining patch inventory](docs/shared-diagram-foundation.md). |
+
+Update this table and the next task together when a milestone lands. Check the workflow result for the exact main commit before release.
+
+---
+
+## Historical snapshot — November 2026
+
+The following notes preserve earlier work. Retired workflows, model counts and deployment instructions below are historical.
+
 As of **19 November 2026**. The dated sections under [History](#history) are kept as they were written.
 
 ## Current state

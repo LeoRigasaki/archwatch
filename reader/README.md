@@ -1,6 +1,12 @@
-# ArchWatch Reader · local review
+# ArchWatch Reader
 
-Open [index.html](index.html) in Chrome. It embeds all 25 models, diagrams, fonts and examples. The first view is Muse Glimmer 1.5 30B. The optional source links need an internet connection. Leave external provider settings empty for offline use.
+The release serves **52 models**. From the repository root run `uv run --frozen python tools/release.py` and open `site/index.html` or `site/compare.html`. See the [phase plan](../docs/NEXT_STEPS.md) before changing the build.
+
+## Original 25-model local review
+
+The instructions below describe the original portable catalog. Its export and private recovery assets may be absent from a fresh checkout.
+
+Open `index.html` in Chrome. It embeds all 25 models, diagrams, fonts and examples. The first view is Muse Glimmer 1.5 30B. The optional source links need an internet connection. Leave external provider settings empty for offline use.
 
 ## Five things to try
 

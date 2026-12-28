@@ -4,6 +4,8 @@
 
 ArchWatch explains model architectures through interactive diagrams, tensor dimensions, layer schedules and worked examples. The public catalog is frozen at 52 distinct models. Daily discovery produces a review report only. The development pipeline uses no generative service. The visitor assistant remains separate.
 
+[Current phase and next task](docs/NEXT_STEPS.md) · [Project status](PROGRESS.md)
+
 ## Build
 
 Use Python 3.12 and uv. The production build uses committed inputs and needs no Hub credentials.
