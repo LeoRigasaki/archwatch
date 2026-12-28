@@ -47,4 +47,15 @@ with sync_playwright() as pw:
         except Exception as e:
             raise AssertionError(i) from e
 
+    # Cold navigation must initialize Compare state without the test setting any globals.
+    for width in (1440, 390):
+        p.set_viewport_size(dict(width=width, height=900))
+        p.goto("about:blank")
+        p.goto(url + "compare.html#model=deepseek-ai%2FDeepSeek-R1")
+        assert "DeepSeek" in p.locator(".ov-h h1").inner_text()
+        p.locator(".bsec").first.click()
+        assert p.locator(".bsec[aria-expanded=true]").count()
+        assert "mech=" in p.url
+        p.reload()
+        assert p.locator(".bsec[aria-expanded=true]").count()
     assert not errors, errors

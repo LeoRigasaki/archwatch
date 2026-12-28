@@ -1,45 +1,42 @@
-# Implementation sequence approved on 14 November 2026
+# ArchWatch phase plan
 
-One PR per step. Update `PROGRESS.md` as each step lands. Keys belong in ignored local `.env` files and GitHub Actions secrets, never source control. Free tiers only. Do not add co-author attribution to commits or PRs. Cron stays commented out until the user explicitly approves it, including after successful manual runs.
+Start here. [Progress](../PROGRESS.md) records completed work. The [November plan](history/november-implementation-plan.md) is historical. The sequence below is proposed work, not authorization to deploy, add models or connect a research provider.
 
-## 1. Foundations merge and manual acceptance
+## Next task — Phase 5A, step 2
 
-Push `fix/prototype-foundations`, open a PR, and merge only after its new CI passes at the current head SHA. Create the `needs-review` and `auto-merge` labels before manually dispatching `daily.yml` from merged main. Confirm that the workflow completes and opens an update PR; a label does not enable auto-merge. Report the merge, CI and workflow/PR links before implementing later steps. Create the watcher branch from merged main.
+Keep the 52 models, existing UI, URLs and publication holds unchanged. Step 1 removed the frozen Compare export. Compare now uses shared sources, but Reader adoption is incomplete.
 
-The patch fixes LFM effective FFN normalization, refreshes repo metadata per analysis, and gates rendering/comparisons on published values and a verified weight-kind layer pattern. It includes uv locking, ruff, pre-commit, offline PR CI and a source-only ZIP exporter. The four source commits and parameter totals are unchanged; the original 81 core verdicts reproduce except for the corrected LFM FFN field.
+1. Start with the glyphs. In `reader/integrated/render.py`, replace the JavaScript source slicing in `reader_glyphs()` with explicit shared source boundaries. Pass model context into icons. Compare the old and new results before dropping fallback stubs.
+2. Follow the [29-patch inventory](shared-diagram-foundation.md). Move one group at a time into Reader source. Derive DeepSeek and Kimi captions from the verified facts and test a different width and expert count. Preserve the existing approved appearance.
+3. Check all 52 models, including dense, MoE, alternating and hybrid layers. Exercise direct links, a cold single-model Compare load, mechanism expansion and reload, differences, customization and memory at desktop and phone widths. Keep repeatable parity checks in the repository. Review each output difference before changing a checksum.
+4. Finish when both pages consume shared facts and drawings, and page assembly no longer searches implementation snippets. Explicit template slots are fine. Record any unresolved exceptions.
 
-## 2. Watcher PR
+## Proposed sequence after 5A
 
-Use the ten core publishers and outside discovery in [MODEL_SELECTION.md](MODEL_SELECTION.md). Before queueing, resolve each repository on the Hub and require `config.json` plus safetensors files. Skip conversions and fine-tunes whose normalized architecture matches an existing record, with an explicit reason. Unsupported or conflicting required facts go to review rather than diagram generation.
+| Phase | Work | Acceptance |
+|---|---|---|
+| 5B | Prototype an annotated Reader overview separately. Preserve deep navigation. | Review a dense, MoE and hybrid example on desktop and phone before adopting any UI changes. |
+| 5C | Inventory archive links, guides and clean routes. Map each old URL to a destination or a documented hold. | Test redirects and direct loads. Keep held content protected and preserve existing public URLs. |
+| 5D | Refresh remaining stale docs and audit obsolete integrations. | Check references and ownership before removing secrets or files. |
+| 5E | Measure mobile transfer, parse time and interaction latency. Evaluate loading model data on demand. | Demonstrate a measured improvement while preserving offline exports and integrity checks. |
+| 6 / Wave 5 | Design a reusable discovery-to-admission path. Treat sparse attention as a separate mechanism review. | Pin sources, reconcile config, implementation and tensor shapes, then verify cache math, YAML, diagram and negative cases. Unknowns stay held. |
+| 7 | Build a human-reviewed 30-model evaluation set and assess a read-only MCP interface. | Report errors and coverage against independent labels before exposing verified facts. |
 
-Track last-observed and last-successful commits, processing outcomes and retry state in `data/seen.json`. Choose predecessors from the same organization and family using the previous release, with deterministic tie/ambiguity handling and source dates. Keep all file/header reads pinned to the resolved commit. Test discovery, admission, duplicates, predecessor choice, commit updates, failures, rate limits and restart behavior. Keep cron disabled pending user approval.
+## Research boundary from Phase 4.7.6
 
-## 3. Diagram route-test PR
+Local pilots used GLM-4.7-Flash, GLM-4.7 and MiniMax M2. Preserve the lessons as test cases. Trace router selection separately from gathered weights. Distinguish configured context from publisher claims. Require checkpoint support before drawing MTP. Check normalization scope and expert width against executed operations. Schema validity alone cannot establish a claim. The samples are too small to approve automation. Keep discovery read-only and visitor assistance separate.
 
-Test both routes against all four existing published records:
+## Verification and handoff
 
-- A: Gemini writes the full SVG.
-- B: Gemini writes a small JSON layout specification (nodes, groups, labels and edges); Python draws the SVG.
+Run from the repository root after preparing [pinned inputs](reader-ci.md).
 
-Gemini only arranges published data. Automatically check every architectural label/number against the published fields, text-box overlap, canvas bounds and layer totals. Record scores, invalid outputs and request counts in `results/diagram-route-test.md`; select the route from measured results. A tie or invalid routes must not be described as a winner without evidence. Both routes and validators need tests. Count all generation/repair requests against the configured budget.
+```sh
+uv sync --locked --python 3.12
+uv run --frozen ruff check .
+uv run --frozen ruff format --check .
+uv run --frozen pytest -q tests
+uv run --frozen python tools/release.py
+uv run --frozen python tools/check_release.py
+```
 
-## 4. Gemini loop and weekly queue PR
-
-Store model names and limits in configuration, not implementation code:
-
-- Diagrams: `gemini-4-hydrogen`; free fallback `gemini-3.8-flash`, each screenshot quota 20 requests/day.
-- Reviews and explainer text: `gemini-3.5-flash-lite`, screenshot quota 500 requests/day. The diagram generator never grades its own work; automatic validators remain authoritative.
-
-Implement a weekly cap of five architectures, one generation plus at most two repairs each: 15 diagram requests total, including fallback requests. Cache by published-spec hash, evidence revisions and prompt/model version; honor RPM/TPM/RPD and existing use. Defer on exhaustion and never switch to paid models. Use standard requests rather than the separately priced provider Batch API.
-
-Save every round: `spec.yaml`, `v1.svg`, `v1.review.json`, `v2.svg`, and subsequent attempts, including route-B layout JSON when applicable. Preserve the deterministic renderer as fallback. Test budget/retry accounting, validation, caching, artifact persistence and failure/restart behavior. Do not enable cron without approval.
-
-## 5. Explainer PR
-
-For each new model with a predecessor, generate what-changed text from the computed diff JSON only, using the configured review/text model. Reject publication if any number in the text is absent from the diff. Test valid summaries, invented numbers, missing predecessor, empty diffs and quota failures. Any-pair explanations remain an on-demand feature; automatic batches use predecessor pairs.
-
-## 6. Gold-set PR
-
-As core models are processed, manually inspect their primary `config.json`, safetensors headers and model card to write independent YAML labels in `evals/gold/`. Never derive labels from pipeline output or another gallery. Target ten models in this phase, with pinned source links and explicit uncertainty. Report per-field exact match in `results/`; agreement counts are not gold-set accuracy. The longer-term independent set can expand to 30 later. Add evaluation/fixture tests and prevent pipeline output from silently becoming ground truth.
-
-The watcher is implemented and locally/live tested (see [WATCHER.md](WATCHER.md)). Route evaluation, provider adapter, weekly queue, explainer and the ten-model gold set remain unimplemented. Current provider evidence is in [PROVIDER_LIMITS.md](PROVIDER_LIMITS.md).
+PR verification runs public checks. Only trusted main runs fetch gated evidence with HF_TOKEN and run the full suite. Record the tested SHA and distinguish local, PR, main and deployed state. A green PR alone does not establish gated coverage. Deployment is manual.

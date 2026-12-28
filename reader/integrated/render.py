@@ -2,6 +2,7 @@
 
 import colorsys
 import json
+import re
 from pathlib import Path
 
 base = Path(__file__).resolve().parent
@@ -174,10 +175,55 @@ function chunking(){""",
 
     comparison = fields(data, "kinds icons")
     comparison["models"] = [projection(m) for m in ms]
-    c = (
-        (base / "compare.html")
-        .read_text()
-        .replace("__FONTS__", "\n".join(s.split("<style>@font-face", 1)[1].splitlines()[:2]))
-    )
+    c = compare_page()
     c = c.replace("__DATA__", json.dumps(comparison, ensure_ascii=True).replace("<", "\\u003c"))
     return s, c
+
+
+def reader_glyphs():
+    """The Reader's own glyph code, read from reader/diagram so Compare never carries a copy.
+
+    draw.js, the layer-kind constants from core.js, icon() from app.js and graph.js's override of it run in their own
+    scope; the stubs answer the few Reader globals that icon() consults."""
+    diagram = base.parent / "diagram"
+    app, core, graph = [(diagram / name).read_text() for name in ("app.js", "core.js", "graph.js")]
+    start = app.index("function icon(k,label=''){")
+    icon = app[start : app.index("\nfunction stack(", start)]
+    constants = "\n".join(line for line in core.splitlines() if re.match(r"const (QD|C|shade|color)=", line))
+    override = graph[graph.index("icon=(base=>function(k,label=''){") : graph.index("})(icon);") + len("})(icon);")]
+    names = "icon,tile,color,pal,ice,teal,lapis,ochre,block"
+    rule = "// " + "-" * 111
+    return "\n".join(
+        [
+            "",
+            "// ---- The Reader's glyph code, verbatim (reader/diagram: draw.js, core.js constants, icon() from app.js) "
+            + "-" * 12,
+            "const arr=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');",
+            "let p={};const paper='#fbfaf6',dash='stroke-dasharray=\"3 4\"',mgText=()=>false,mgVision=()=>false,"
+            + "unified=()=>false,globalKV=()=>false,kvCount=()=>p.num_kv_heads;",
+            "const {" + names + "}=(()=>{",
+            (diagram / "draw.js").read_text(),
+            constants,
+            icon,
+            override,
+            "return {" + names + "}})();",
+            rule,
+            "",
+        ]
+    )
+
+
+def compare_page():
+    """Compare from its sources: page shell, the Reader's theme and glyphs, the shared modules and the page script."""
+    page = (
+        (base.parent / "compare" / "page.html")
+        .read_text()
+        .replace("__THEME__", (base.parent / "src" / "theme.css").read_text(), 1)
+    )
+    parts = [
+        reader_glyphs(),
+        (base.parent / "diagram" / "architecture.js").read_text(),
+        (base.parent / "diagram" / "drawings.js").read_text(),
+        (base.parent / "compare" / "compare.js").read_text(),
+    ]
+    return page.replace("__SCRIPT__", "\n".join(parts), 1)
