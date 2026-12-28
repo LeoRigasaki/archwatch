@@ -1,6 +1,6 @@
 # ArchWatch Reader
 
-The release serves **52 models**. From the repository root run `uv run --frozen python tools/release.py` and open `site/index.html` or `site/compare.html`. See the [phase plan](../docs/NEXT_STEPS.md) before changing the build.
+The release serves **52 models**. From the repository root run `uv run --frozen python tools/release.py` and open `site/index.html` or `site/compare.html`. See the [phase plan](../PHASES.md) before changing the build.
 
 ## Original 25-model local review
 

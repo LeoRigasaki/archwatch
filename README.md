@@ -4,7 +4,7 @@
 
 ArchWatch explains model architectures through interactive diagrams, tensor dimensions, layer schedules and worked examples. The public catalog is frozen at 52 distinct models. Daily discovery produces a review report only. The development pipeline uses no generative service. The visitor assistant remains separate.
 
-[Current phase and next task](docs/NEXT_STEPS.md) · [Project status](PROGRESS.md)
+[Current phase, roadmap and verification](PHASES.md) · [Gemini pilot results and files](PHASES.md#gemini-lab)
 
 ## Build
 

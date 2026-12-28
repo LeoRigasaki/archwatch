@@ -1,6 +1,6 @@
 # Phase 5A — shared diagram foundation
 
-The 52-model Reader and Compare V4.1 use the same validated records. The goal was to preserve the reviewed layout, navigation, colours and labels. The proposed [5B overview](NEXT_STEPS.md) remains separate.
+The 52-model Reader and Compare V4.1 use the same validated records. The goal was to preserve the reviewed layout, navigation, colours and labels. The proposed [5B homepage](../PHASES.md) remains separate.
 
 ## Where to edit
 
