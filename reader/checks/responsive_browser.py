@@ -21,6 +21,7 @@ import json
 import sys
 from pathlib import Path
 
+import yaml
 from offline_browser import offline
 from playwright.sync_api import sync_playwright
 
@@ -218,7 +219,8 @@ def main(out: Path):
             page.screenshot(path=shots / f"{name}.png")
 
         order = page.evaluate("M.map(m=>m.id)")
-        assert len(order) == len(set(order)) == 29, order
+        base = yaml.safe_load((Path(__file__).resolve().parents[1] / "catalog/archwatch.yaml").read_text())
+        assert len(order) == len(set(order)) and set(order) == {m["id"] for m in base["models"]} | set(MODELS), order
         for width in WIDTHS:
             # A fresh load at each width, as a reader arrives (a live resize keeps the camera: shared, pre-existing).
             page.set_viewport_size({"width": width, "height": 1000})

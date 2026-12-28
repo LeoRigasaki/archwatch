@@ -55,6 +55,7 @@ No redesign. In the candidate the only visible differences are: the six models a
 - Reader `#model=<unknown>` opens the default model under a status line: "This link names `<id>`, which is not in the ArchWatch catalog. Showing `<default>` instead." The page never shows a removed model's identity on another model's diagram.
 - Compare names unknown IDs in a notice, keeps any valid side, and clears the notice on the next selection.
 - Both notices are in the site branch only. The portable standalone export (`reader/build.py`, classic branch) is unchanged in code. Its default output now embeds 19 base models instead of 25, because the six were base entries in `reader/catalog/archwatch.yaml`.
+- Offline verification pins the standalone build separately at `ff0ca36ea5fd710ede0c8eafe1644eb99ceed8d1bb7c553a1a0348bdbc82d826`. The core tests rebuild it before merge. The MLA/MoE and popular suites check the union of base and additional IDs (23 and 32 models respectively).
 
 ## Evidence recovery
 
