@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "checks"))
 from synthetic import synthetic_doc  # noqa: E402
 
-from build import render  # noqa: E402
+from build import diagram_source, render  # noqa: E402
 from catalog import load_catalog  # noqa: E402
 from graph import GraphError, check_flow, check_mechanism, compile_graph, load_library  # noqa: E402
 from specgen import dump, generate  # noqa: E402
@@ -518,3 +518,16 @@ def test_catalog_rechecks_publication_policy(tmp_path, primary, marked, review):
     path.write_text(yaml.safe_dump({"version": 2, "models": [entry], "concepts": {}}))
     with pytest.raises(ValueError, match="publication hold|qualification preview"):
         load_catalog(qualification=review, **({"path": path} if primary else {"extra": [path]}))
+
+
+@pytest.mark.parametrize("count", [0, 2])
+def test_glyph_slot_must_be_unique(tmp_path, count):
+    (tmp_path / "app.js").write_text("// @include glyph-icon.js\n" * count)
+    with pytest.raises(ValueError, match="exactly one"):
+        diagram_source("app", tmp_path)
+
+
+def test_glyph_slot_rejects_undeclared_files(tmp_path):
+    (tmp_path / "draw.js").write_text("// @include unexpected.js\n")
+    with pytest.raises(ValueError, match="Undeclared"):
+        diagram_source("draw", tmp_path)

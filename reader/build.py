@@ -269,6 +269,24 @@ def js(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
 
+GLYPH_SLOTS = {"core": ("kind", "palette"), "app": ("icon",), "graph": ("graph-icon",)}
+
+
+def diagram_source(name, directory=ROOT / "diagram"):
+    """Expand only declared whole-line slots, preserving the reviewed script order."""
+    lines = (directory / f"{name}.js").read_text().splitlines(keepends=True)
+    for part in GLYPH_SLOTS.get(name, ()):
+        filename = f"glyph-{part}.js"
+        slot = f"// @include {filename}\n"
+        if lines.count(slot) != 1:
+            raise ValueError(f"{name}.js needs exactly one {filename} slot")
+        lines[lines.index(slot)] = (directory / filename).read_text()
+    source = "".join(lines)
+    if "// @include " in source:
+        raise ValueError(f"Undeclared include in {name}.js")
+    return source
+
+
 def render(data, diagram):
     validate(data, diagram)
 
@@ -285,7 +303,7 @@ def render(data, diagram):
     )
     if hybrid:
         names.insert(-1, "hybrid")
-    code = "\n".join(read(f"diagram/{name}.js") for name in names)
+    code = "\n".join(diagram_source(name) for name in names)
     extra = "\n" + read("src/runtimes.js") if any("runtimes" in m.get("cache", {}) for m in data["models"]) else ""
     by_id = {d["id"]: d for d in diagram["models"]}
     library = dict(data, concepts=diagram["tags"], models=[dict(m, diagram=by_id[m["id"]]) for m in data["models"]])

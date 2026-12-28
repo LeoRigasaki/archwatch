@@ -51,6 +51,8 @@ def test_sources_carry_no_copy_of_reader_code():
 def test_assembly_reads_the_live_reader_files():
     page = render().compare_page()
     assert (DIAGRAM / "draw.js").read_text() in page
+    for part in ("kind", "palette", "icon", "graph-icon"):
+        assert (DIAGRAM / f"glyph-{part}.js").read_text().strip() in page
     assert (ROOT / "reader/src/theme.css").read_text() in page
     for name in ("compare", "architecture", "drawings"):
         assert SOURCES[name].read_text() in page

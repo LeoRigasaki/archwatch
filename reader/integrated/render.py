@@ -2,7 +2,6 @@
 
 import colorsys
 import json
-import re
 from pathlib import Path
 
 base = Path(__file__).resolve().parent
@@ -186,11 +185,13 @@ def reader_glyphs():
     draw.js, the layer-kind constants from core.js, icon() from app.js and graph.js's override of it run in their own
     scope; the stubs answer the few Reader globals that icon() consults."""
     diagram = base.parent / "diagram"
-    app, core, graph = [(diagram / name).read_text() for name in ("app.js", "core.js", "graph.js")]
-    start = app.index("function icon(k,label=''){")
-    icon = app[start : app.index("\nfunction stack(", start)]
-    constants = "\n".join(line for line in core.splitlines() if re.match(r"const (QD|C|shade|color)=", line))
-    override = graph[graph.index("icon=(base=>function(k,label=''){") : graph.index("})(icon);") + len("})(icon);")]
+
+    def glyph(part):
+        return (diagram / f"glyph-{part}.js").read_text().removesuffix("\n")
+
+    constants = glyph("kind") + "\n" + glyph("palette")
+    icon = glyph("icon")
+    override = glyph("graph-icon")
     names = "icon,tile,color,pal,ice,teal,lapis,ochre,block"
     rule = "// " + "-" * 111
     return "\n".join(
