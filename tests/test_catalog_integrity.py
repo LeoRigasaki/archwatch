@@ -1,6 +1,7 @@
 """Phase 6A catalog cleanup: exact membership, exclusions that fail closed and colours that never shift."""
 
 import csv
+import hashlib
 import importlib.util
 import json
 import re
@@ -14,7 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 READER = ROOT / "reader"
 sys.path[:0] = [str(READER), str(ROOT / "tools")]
 
+import reader_verify  # noqa: E402
+
 import release_policy  # noqa: E402
+from build import build  # noqa: E402
 from integrated.render import PALETTE, model_colours, palette, shades  # noqa: E402
 
 EXCLUDED = {
@@ -149,3 +153,9 @@ def test_checks_derive_catalog_size_from_the_release():
         assert not re.search(r"\b52\b", text), path
     render = (READER / "integrated/render.py").read_text()
     assert not re.search(r"\b52\b", render) and "palette52" not in (READER / "diagram/app.js").read_text()
+
+
+def test_standalone_reader_matches_offline_approval(tmp_path):
+    page = tmp_path / "standalone.html"
+    build(page)
+    assert hashlib.sha256(page.read_bytes()).hexdigest() == reader_verify.APPROVED_SHA

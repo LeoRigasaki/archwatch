@@ -12,7 +12,7 @@ verify (orchestrates the existing Reader code; no separate build system):
    8. the Reader test suites (pytest);
    9. browser checks (checks/mla_moe_browser.py, checks/candidate_browser.py, checks/responsive_browser.py);
   10. fact sheets, JSON and Markdown (factsheets.py);
-  11. the approved 25-model Reader rebuilt and compared byte for byte; the frozen selection manifest;
+  11. the approved standalone Reader rebuilt and compared byte for byte; the frozen selection manifest;
   12. results/verify.json and checksums.sha256.
 With --offline every outbound connection from Python is refused (an import-time socket guard also loaded into
 every child process); the browser checks already fail on any http(s) request.
@@ -38,7 +38,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 READER = ROOT / "reader"
-APPROVED_SHA = "74fca79017d12182bd94a86c45f630f6fae311a74980690df210c27015f492f3"
+APPROVED_SHA = "ff0ca36ea5fd710ede0c8eafe1644eb99ceed8d1bb7c553a1a0348bdbc82d826"
 FROZEN = ROOT / "build" / "selection" / "daily" / "selection-v2.1-c1094ef357"
 RECORDS = {
     "zai-org/GLM-4.7-Flash": "checks/fixtures/zai-org__GLM-4.7-Flash.json",
@@ -53,14 +53,13 @@ POPULAR_RECORDS = {
         "meta-llama/Meta-Llama-3-8B-Instruct", "Qwen/Qwen3-30B-A3B", "Qwen/Qwen3-235B-A22B",
         "Qwen/Qwen3-Coder-30B-A3B-Instruct", "microsoft/phi-4", "mistralai/Mistral-Small-3.1-24B-Instruct-2503")},
 }  # fmt: skip
-# Suites: the reviewed MLA/MoE candidate (29 models), and the popular-models checkpoint built on it (38 models).
+# Suites: the reviewed MLA/MoE candidate, and the popular-models checkpoint built on it.
 # Held or blocked checkpoints (Qwen/Qwen3-0.6B: conflicting output tying; meta-llama/Llama-3.2-3B-Instruct: gated,
 # no record) are not in any suite until their evidence is resolved.
 SUITES = {
-    "mla-moe": {"records": RECORDS, "models": 29, "start": "moonshotai/Kimi-K2-Base"},
+    "mla-moe": {"records": RECORDS, "start": "moonshotai/Kimi-K2-Base"},
     "popular": {
         "records": {**RECORDS, **POPULAR_RECORDS},
-        "models": 38,
         "start": "meta-llama/Meta-Llama-3-8B-Instruct",
     },
 }
@@ -266,12 +265,13 @@ def verify(args) -> int:
     steps["previews"] = previews
     from catalog import load_catalog
 
+    expected_ids = {m["id"] for m in load_catalog()[0]["models"]} | set(records)
     data, diagrams = load_catalog(extra=specs)
     ids = [m["id"] for m in data["models"]]
     graph_ids = [d["id"] for d in diagrams["models"] if "graph" in d]
     steps["validation"] = {"models": len(ids), "unique": len(set(ids)), "graph_models": graph_ids,
                            "schema": "pass", "semantic": "pass", "evidence": "pass",
-                           "status": "pass" if len(set(ids)) == len(ids) == suite["models"] and sorted(graph_ids) == sorted(records) else "fail"}  # fmt: skip
+                           "status": "pass" if len(set(ids)) == len(ids) and set(ids) == expected_ids and sorted(graph_ids) == sorted(records) else "fail"}  # fmt: skip
 
     # 6. Independent tensor oracle
     import gqa_oracle
@@ -319,13 +319,13 @@ def verify(args) -> int:
         b["phase44"] = run([sys.executable, "mla_moe_browser.py", str(out / "candidate.html"), str(out / "screenshots")], env=env,
                            cwd=READER / "checks", log=out / "results" / "browser-phase44.log")[0]  # fmt: skip
         b["candidate"] = run([sys.executable, str(READER / "checks/candidate_browser.py"), str(out / "candidate.html"),
-                              str(out / "screenshots/glm"), str(suite["models"])], env=env, log=out / "results" / "browser-candidate.log")[0]  # fmt: skip
+                              str(out / "screenshots/glm"), str(len(expected_ids))], env=env, log=out / "results" / "browser-candidate.log")[0]  # fmt: skip
         b["parts"] = run([sys.executable, str(READER / "checks/parts_browser.py"), str(out / "candidate.html")], env=env,
                          log=out / "results" / "browser-parts.log")[0]  # fmt: skip
         if results["suite"] == "mla-moe":
             b["phase441"] = run([sys.executable, str(READER / "checks/responsive_browser.py"), str(out)], env=env,
                                 log=out / "results" / "browser-phase441.log")[0]  # fmt: skip
-        else:  # the popular checkpoint: its own oracles; Phase 4.4.1's responsive suite is the reviewed 29-model one
+        else:  # the popular checkpoint: its own oracles; Phase 4.4.1's responsive suite is the reviewed MLA/MoE one
             b["phase44_popular"] = run([sys.executable, "mla_moe_browser.py", str(out / "candidate.html"), str(out / "screenshots/popular"), "--popular"],
                                        env=env, cwd=READER / "checks", log=out / "results" / "browser-phase44-popular.log")[0]  # fmt: skip
             b["gqa"] = run([sys.executable, "gqa_browser.py", str(out / "candidate.html"), str(out / "screenshots/gqa")], env=env,
@@ -680,7 +680,7 @@ def qualify(args) -> int:
 
     data, _ = load_catalog(extra=[str(f) for f in [*base_specs, *specs.values()]], qualification=True)
     ids = [m["id"] for m in data["models"]]
-    expected = popular["models"] + len(models)
+    expected = len({m["id"] for m in load_catalog()[0]["models"]} | set(popular["records"])) + len(models)
     steps["preview"] = {"sha256": digests[0], "repeatable": len(set(digests)) == 1, "previews": previews, "models": len(ids),
                         "unique": len(set(ids)), "expected": expected,
                         "status": "pass" if len(set(digests)) == 1 and len(ids) == len(set(ids)) == expected else "fail"}  # fmt: skip
