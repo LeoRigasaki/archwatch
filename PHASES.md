@@ -1,6 +1,22 @@
 # ArchWatch phases and research record
 
-**Phase 5A complete. Phase 5B (homepage) deferred.** Phase 5A merged at [27154af](https://github.com/LeoRigasaki/archwatch/commit/27154af). [Trusted verification passed](https://github.com/LeoRigasaki/archwatch/actions/runs/52286387859), including gated evidence. No deployment was made for that milestone. The reviewed catalog contains 52 models.
+**Phase 6A catalog integrity review complete.** The [46-model matrix](docs/architecture-coverage-46.csv) and [review decisions](docs/catalog-integrity-6a.md) supersede the [52-model baseline](docs/architecture-audit.md). Next proposal is 6B, starting with a candidate schema and rejection tests. No new models, provider calls, redesign or deployment are authorized.
+
+**Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
+
+| Priority | Milestone | Deliverable |
+|---|---|---|
+| 1 | 5D alongside 6A | Map build inputs, retired paths and active consumers before cleanup. |
+| 2 | 6A · reviewed | All 46 have reproducible inventory counts. Keep unverified operations on hold. |
+| 3–4 | 6B → 6C | Shared specification, candidate admission and pinned evidence collection. |
+| 5 | 7A | Independent evaluation before research automation. |
+| 6–7 | 6D → 6E | Novel mechanism review and controlled Wave 5 admission. |
+| 8–9 | 7B → 7C | Read-only API and MCP, then architecture evolution. |
+| 10–12 | 5E → 5C → 5B | Performance, route compatibility, then deferred homepage. |
+
+Phase numbering is stable. Follow priority order above. A roadmap item does not authorize implementation or publication.
+
+Phase 5A established the shared diagram foundation with 52 models at [27154af](https://github.com/LeoRigasaki/archwatch/commit/27154af). Phase 6A retains 46. Deployment is a separate decision.
 
 [Completed work](#completed-work) · [5B–5E](#phase-5b--site-homepage) · [Model admission](#phase-6--model-admission-and-wave-5) · [Evaluation](#phase-7--independent-evaluation-and-mcp) · [Gemini files and results](#gemini-lab) · [Release checklist](#verification-and-handoff)
 
@@ -54,21 +70,51 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 
 ## Phase 6 — Model admission and Wave 5
 
-- [ ] Review the [selection experiment](docs/model-selection-v2.md) and latest discovery output. Deduplicate checkpoints and record why each candidate qualifies or stays held.
-- [ ] Pin config, implementation, card, tensor index and headers. Reconcile layer order, tensor dimensions, parameter totals and cache equations independently.
-- [ ] Separate existing mechanisms from new ones. For sparse attention, trace index selection and actual attention separately. Require input/output shapes, a minimal fixture and a counterexample for each new mechanism.
-- [ ] Build a reusable adapter contract. Generate YAML deterministically from reviewed records. Reject unsupported operations, missing evidence and plausible but wrong citations.
-- [ ] Qualify the candidate offline in Reader and Compare. Check publication holds separately and request catalog approval before changing membership or pins.
+### 6A — Audit existing models
 
-**Exit** — demonstrate one supported candidate and one rejected candidate with reproducible reasons. GLM, MiniMax and other research examples have no automatic admission.
+- [x] Join both reviewed pages to release YAML, graph schedules and approval exceptions. Record source revisions, evidence paths and exact gaps in the [matrix](docs/architecture-coverage.csv).
+- [x] Replay configuration extraction and available tensor counts. Separate stored parameters from headline totals.
+- [x] Recover the three retained missing inventories, pin 14 cache-dependent inventories, and align Kimi-K3.1-Pro at c51ef07.
+- [x] Record explicit [claim holds](docs/catalog-integrity-6a.md#claim-holds) for unsupported semantics and independent validation. Carry them into 6B and 7A without granting automatic admission.
+
+**Exit** — each critical claim has evidence or an explicit hold. A successful render alone cannot qualify a new checkpoint.
+
+### 6B — Unified specification and admission
+
+- [ ] Draft Model Selection V3 using approved publishers, official checkpoints and the gallery CSV as a ranking signal. Review family aliases and low-popularity exceptions individually. Keep discovery read-only.
+- [ ] Define one candidate manifest with checkpoint, component scope, schedule, mechanisms, shapes, provenance, counting policy and review status. Import each existing route without changing published output.
+- [ ] Route supported operations through reusable adapters. Compile validated records to YAML. Keep unknown operations held.
+- [ ] Test one accepted existing record and one rejected mutation for every adapter. Separate variable candidate size from the exact approved release list.
+
+### 6C — Evidence collection
+
+- [ ] Deduplicate the [selection report](docs/model-selection-v2.md) by revision. Pin config, implementation, model card, index and header checksums. Keep gated data private.
+- [ ] Validate field-specific evidence, dimensions, active and stored totals, cache math and layer ordering. Fail closed on stale, missing or contradictory evidence. Prove offline replay from a clean checkout.
+
+### 6D — Novel mechanisms, after 7A
+
+- [ ] Require a source-backed operation graph, tensor shapes, state equations, minimal fixture and counterexample. For sparse attention separate index selection from attention computation.
+- [ ] Benchmark optional structured research against the deterministic baseline. See [Gemini lab](#gemini-lab). Require independent review before enabling an adapter.
+
+### 6E — Controlled Wave 5
+
+- [ ] Run an isolated candidate build, compare all existing records and test rejection of an unsupported model. Review provenance, release exceptions and publication holds.
+- [ ] Require explicit catalog approval before changing membership or release hashes. No automatic merge or deployment.
 
 ## Phase 7 — Independent evaluation and MCP
 
-- [ ] Freeze 30 diverse checkpoints. Have reviewers label the architecture and evidence independently of generated results. Resolve disagreements and version the labels.
-- [ ] Report field accuracy, citation precision, missed mechanisms, abstention and unsupported acceptance by family. Keep held-out cases separate from prompt tuning.
-- [ ] Prototype read-only MCP lookup, comparison and evidence retrieval over the approved catalog. Test missing IDs, held records and stale versions.
+### 7A — Independent benchmark
 
-**Exit** — publish a reproducible evaluation with failure examples. Review access boundaries before exposing any interface.
+- [ ] Reconcile the ten [development labels](evals/README.md) by exact revision. Freeze 30 diverse checkpoints with independent human review and held-out splits.
+- [ ] Publish per-family errors, field accuracy, citation precision, missed mechanisms, abstention and unsupported acceptance. Require zero unsupported admissions on the evaluation set.
+
+### 7B — Read-only API and MCP
+
+- [ ] Version lookup, comparison, memory and evidence responses. Test missing, held, inaccessible and stale records. Review access boundaries before exposure.
+
+### 7C — Architecture evolution
+
+- [ ] Compare pinned predecessor and successor specifications. Separate structural changes from training, quantization and packaging. Test identical architectures and confirmed transitions against independently reviewed examples.
 
 ## Gemini lab
 

@@ -251,6 +251,9 @@ def load_catalog(path=CATALOG, extra=(), qualification=False, *, production=Fals
         ):
             raise ValueError(f"{more}: expected a version-2 catalog with models (and new concepts)")
         docs.append(add)
+    from release_policy import refuse_excluded
+
+    refuse_excluded([e["id"] for d in docs for e in d["models"]], "Catalog")
     # A spec can be edited after admission. Recheck policy on both the primary
     # catalog and extras, even if the qualification marker has been stripped.
     for source in docs:

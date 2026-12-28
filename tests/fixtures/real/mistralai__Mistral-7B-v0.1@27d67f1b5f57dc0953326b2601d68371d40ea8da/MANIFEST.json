@@ -1,0 +1,10 @@
+{
+ "checkpoint": "mistralai/Mistral-7B-v0.1@27d67f1b5f57dc0953326b2601d68371d40ea8da",
+ "files": {
+  "README.md": "418b17bd94d6b448cd5b6f476a4077129b563f447f36bd94e31b259bd6fcba7a",
+  "config.json": "cf25cdf4719f181d1d1d371973285d9afe9afde0d0c6a6fd48de857555ce1e0d",
+  "model.safetensors.index.json.gz": "e6b9643e457570dbc2464ca19e08bbcd4ef44aede27d712294880562c33b8964",
+  "repo_info.json": "ede1f6f4c157eadfeda4bf9f6d70c098cd3a78347049ba035bf7c88f9751f4e1",
+  "tensors.json.gz": "949ea87cbd3663b0c2e90c0d4eff6999bf03e60a7a967b9c071f513b2295c5ea"
+ }
+}

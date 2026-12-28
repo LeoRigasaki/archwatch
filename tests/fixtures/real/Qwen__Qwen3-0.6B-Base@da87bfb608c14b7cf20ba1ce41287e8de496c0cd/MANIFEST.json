@@ -1,0 +1,9 @@
+{
+ "checkpoint": "Qwen/Qwen3-0.6B-Base@da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+ "files": {
+  "README.md": "910d9be25c648ab1cb5a7b1d20d67ca6d43d43559a705010198886f9af68e8f1",
+  "config.json": "504a6b58c4271583724e66584b6b7698aea18450209df6b2f7582df0e89cee59",
+  "repo_info.json": "1d549b51e73c0d6307abd9b86ddccb783ffbed7b00a075895b754d9f19417bfa",
+  "tensors.json.gz": "0c24367f33ed8d18a84e60d3698bc924293ba9a3c2a97fb2594d86a682c3e70b"
+ }
+}

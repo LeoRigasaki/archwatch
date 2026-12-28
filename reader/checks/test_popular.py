@@ -85,7 +85,8 @@ def test_the_popular_candidate_adds_three_unique_models(tmp_path, specs):
         paths.append(p)
     data, diagrams = load_catalog(extra=paths)
     ids = [m["id"] for m in data["models"]]
-    assert len(ids) == len(set(ids)) == 28 and set(WAVE1) <= set(ids)
+    base = len(load_catalog()[0]["models"])
+    assert len(ids) == len(set(ids)) == base + len(WAVE1) and set(WAVE1) <= set(ids)
     views = {m["id"]: m for m in data["models"]}
     assert views["deepseek-ai/DeepSeek-R1"]["context_detail"]["advertised"]["wording"] == "128K"
     assert views["moonshotai/Kimi-K2-Instruct"]["params"]["total"] == 1_026_408_232_448

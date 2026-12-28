@@ -23,6 +23,12 @@ def capture(w, p):
     return dict(captured_at=now.isoformat(), intake=details, usage=dict(ledger.used), candidates=candidates)
 
 
+def excluded_by_decision(mid):
+    """Exact IDs removed by review decision (reader/release.json) never return as candidates."""
+    entry = json.loads((ROOT / "reader/release.json").read_text()).get("excluded", {}).get(mid)
+    return entry and "excluded from the catalog by decision (" + entry["decided"] + ")"
+
+
 def policies():
     return watcher.load_policy(ROOT / "config/watcher.yaml"), selection.load_policy(ROOT / "config/selection.yaml")
 
@@ -41,7 +47,12 @@ def evaluate(snapshot, index, w, p):
         rows = []
         for c in snapshot["candidates"]:
             mid = c["id"]
-            why = c.get("budget_skipped") or selection.scope_exclusion(c, w) or selection.already_catalogued(c, catalog)
+            why = (
+                excluded_by_decision(mid)
+                or c.get("budget_skipped")
+                or selection.scope_exclusion(c, w)
+                or selection.already_catalogued(c, catalog)
+            )
             if not why:
                 relation = selection.derivative(c, p)
                 if relation in ("quantized", "adapter", "merge", "drafter", "auxiliary"):

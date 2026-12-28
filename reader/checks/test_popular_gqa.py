@@ -139,4 +139,5 @@ def test_the_candidate_adds_the_wave_two_models(tmp_path, specs):
         paths.append(path)
     data, _ = load_catalog(extra=paths)
     ids = [m["id"] for m in data["models"]]
-    assert len(ids) == len(set(ids)) == 31 and set(WAVE2) <= set(ids)
+    base = len(load_catalog()[0]["models"])
+    assert len(ids) == len(set(ids)) == base + len(WAVE2) and set(WAVE2) <= set(ids)

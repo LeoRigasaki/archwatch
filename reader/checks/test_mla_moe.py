@@ -123,12 +123,12 @@ def test_generated_specifications_choose_the_right_variants(docs):
     )
 
 
-def test_combined_candidate_has_29_models_with_v2_lite_migrated_in_place(tmp_path, docs):
+def test_combined_candidate_adds_four_models_with_v2_lite_migrated_in_place(tmp_path, docs):
     glm = generate(json.loads((ROOT / "checks/fixtures/zai-org__GLM-4.7-Flash.json").read_text()))
     data, diagrams = load(tmp_path, glm, *docs.values())
     ids = [m["id"] for m in data["models"]]
-    assert len(ids) == len(set(ids)) == 29
     approved = [m["id"] for m in load_catalog()[0]["models"]]
+    assert len(ids) == len(set(ids)) == len(approved) + 4  # four new models; V2-Lite replaces its entry
     assert ids[: len(approved)] == approved  # V2-Lite keeps its approved position
     v2 = next(m for m in data["models"] if m["id"] == V2)
     assert (

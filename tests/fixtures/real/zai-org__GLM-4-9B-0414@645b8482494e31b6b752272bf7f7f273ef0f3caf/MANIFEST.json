@@ -1,0 +1,10 @@
+{
+ "checkpoint": "zai-org/GLM-4-9B-0414@645b8482494e31b6b752272bf7f7f273ef0f3caf",
+ "files": {
+  "README.md": "ee4acfb2911d66b487f5d49373910e08d8f1c776c7adbfab2aebeafbb9350b7f",
+  "config.json": "98794d8150da03ca7baec63208584810d01caf43427e376071c00e770f4b4fa7",
+  "model.safetensors.index.json.gz": "bb1b4e0fc08d2e236a947ea2b651ea6bf96443b0fed5160899d69975c84bf8bd",
+  "repo_info.json": "8303b20488bb6971e44c66b771f17cfd57b0571aabbbeee5009a84c3de29aa55",
+  "tensors.json.gz": "d8378af5edd0dfd5002402c03bd5baf55b8fbb251c523e339f11f30b88c381df"
+ }
+}

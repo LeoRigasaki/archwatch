@@ -1,0 +1,8 @@
+{
+ "checkpoint": "LiquidAI/LFM2.5-24B-A2B-Base@9156f24f4a227a259b09011f4e0295aa8f57db01",
+ "files": {
+  "repo_info.json": "537c8ad60b00e8904e068db9e8847b75e752f79a34b41dc69039c7dc12c72454",
+  "sources.json": "9c7d4dcbc1fae08156e6eacb4b1df092251f1769bcb5518d8073dff853c38f44",
+  "tensors.json.gz": "31a7e8a6507f25ce59b750056c28cd1e29ac7b91c25df49b0dbc24e706704c7e"
+ }
+}

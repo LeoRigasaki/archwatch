@@ -1,0 +1,27 @@
+{
+ "README.md": {
+  "bytes": 10052,
+  "sha256": "d27a85ef8d3212388879973835cfbcb8c6a797c33691f7a8062fc6852b947e05",
+  "url": "https://huggingface.co/nvidia/Nemotron-H-8B-Base-8K/resolve/94ea861e008c2dfced3e8e1302094024077aa04e/README.md"
+ },
+ "config.json": {
+  "bytes": 1504,
+  "sha256": "81e822f85d6471312bcc0ccd34cc62789075376ecedca7fde0e451584943368b",
+  "url": "https://huggingface.co/nvidia/Nemotron-H-8B-Base-8K/resolve/94ea861e008c2dfced3e8e1302094024077aa04e/config.json"
+ },
+ "configuration_nemotron_h.py": {
+  "bytes": 12119,
+  "sha256": "07fa66e5b3da7e6a71c1a263e3dd68da11c8afa9178b47c49510ba628746fcff",
+  "url": "https://huggingface.co/nvidia/Nemotron-H-8B-Base-8K/resolve/94ea861e008c2dfced3e8e1302094024077aa04e/configuration_nemotron_h.py"
+ },
+ "model.safetensors.index.json": {
+  "bytes": 24496,
+  "sha256": "2a6b20ccb9b00a4034d79714ef24ae1817eaf4dc3541198542aa25c7cf140f51",
+  "url": "https://huggingface.co/nvidia/Nemotron-H-8B-Base-8K/resolve/94ea861e008c2dfced3e8e1302094024077aa04e/model.safetensors.index.json"
+ },
+ "modeling_nemotron_h.py": {
+  "bytes": 78257,
+  "sha256": "d2576e4ac61039ab74f480e50d5e25f54423b661f19c02a14f20c79dfc9fa35a",
+  "url": "https://huggingface.co/nvidia/Nemotron-H-8B-Base-8K/resolve/94ea861e008c2dfced3e8e1302094024077aa04e/modeling_nemotron_h.py"
+ }
+}

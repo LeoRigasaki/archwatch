@@ -34,6 +34,9 @@ DOWNLOADS = ROOT / "cache" / "test-fixtures"
 RECORDS = ROOT / "reader" / "checks" / "fixtures"
 PERMISSIVE = {"mit", "apache-2.0"}
 MAX_BYTES = 32 * 1024 * 1024  # bounded downloads: configs, cards, shard indexes and modeling code only
+# A shard index is a tensor-name map, never weight data, but Kimi-K3's runs to tens of megabytes (93 layers of
+# routed experts). Only *.index.json files get the larger bound.
+MAX_INDEX_BYTES = 128 * 1024 * 1024
 SUITE = {
     "zai-org/GLM-4.7-Flash": "7dd20894a642a0aa287e9827cb1a1f7f91386b67",
     "moonshotai/Kimi-K2-Base": "ce72df012259dcc55d945e890f815fe7ef69159c",
@@ -66,6 +69,38 @@ QUALIFICATION = {
     "google/gemma-3-270m": "9b0cfec892e2bc2afd938c98eabe4e4a7b1e0ca1",
 }
 PINNED = {**SUITE, **POPULAR, **QUALIFICATION}
+# Phase 6A evidence recovery: catalog checkpoints whose tensor inventories were only available in a local cache, or
+# not at all. Pinned at the exact diagram (and, for Kimi-K3.1-Pro, historical profile) revisions. Evidence only: not a suite.
+RECOVERY = [
+    ("LiquidAI/LFM3-1.7B-Base", "52affabf8b04f9e77dda82287582feff984472a0"),
+    ("moonshotai/Kimi-K3", "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b"),
+    ("moonshotai/Kimi-K3.1-Pro", "c51ef0766d2cef8b78c972f97710245f9866c939"),
+    ("moonshotai/Kimi-K3.1-Pro", "80aff651e9b2d2f5b9f70f92a0a7a77054418e16"),
+    # Catalog base models whose config and inventory were read only from a local cache: the same files and shard
+    # headers, pinned at the catalog revision so the evidence is portable. Licensed files stay in sources.json.
+    ("LiquidAI/LFM2.5-24B-A2B-Base", "9156f24f4a227a259b09011f4e0295aa8f57db01"),
+    ("LiquidAI/LFM3-1.7B", "1da06bec6a819da10b54c67e5c90972b46d81871"),
+    ("Qwen/Qwen3-0.6B-Base", "da87bfb608c14b7cf20ba1ce41287e8de496c0cd"),
+    ("google/gemma-3-1b-pt", "fcf18a2a879aab110ca39f8bffbccd5d49d8eb29"),
+    ("google/gemma-4-12B", "1a2c7729392586f5ecddae8807ee2ef741eabb9a"),
+    ("meta-llama/Llama-3.1-8B", "d04e592bb4f6aa9cfee91e2e20afa771667e1d4b"),
+    ("meta-models/Muse-Glimmer-1.5-30B", "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa"),
+    ("microsoft/Mage-VL", "d88b153285f1633a61b2f693c59c8576693af185"),
+    ("microsoft/phi-2", "810d367871c1d460086d9f82db8696f2e0a0fcd0"),
+    ("mistralai/Mistral-7B-v0.1", "27d67f1b5f57dc0953326b2601d68371d40ea8da"),
+    ("mistralai/Mistral-Large-3-675B-Base-2512", "3123f82420d99a7fc9313b2d69f9a0ab6cb6ab4d"),
+    ("nvidia/Nemotron-H-8B-Base-8K", "94ea861e008c2dfced3e8e1302094024077aa04e"),
+    ("openai/gpt-oss-20b", "6cee5e81ee83917806bbde320786a8fb61efebee"),
+    ("zai-org/GLM-4-9B-0414", "645b8482494e31b6b752272bf7f7f273ef0f3caf"),
+]
+
+
+def pins():
+    """Every pinned (model, revision) with a fixture folder: the suites, then evidence-only recovery pins."""
+    yield from PINNED.items()
+    yield from RECOVERY
+
+
 # Files the ArchWatch pipeline reads for each checkpoint (recorded from pipeline.analyze), plus the native config.
 FILES = {
     "zai-org/GLM-4.7-Flash": ["README.md", "config.json", "model.safetensors.index.json"],
@@ -86,6 +121,23 @@ FILES = {
     "google/gemma-4-12B-it": ["README.md", "config.json"],
     "google/gemma-3-27b-it": ["README.md", "config.json", "model.safetensors.index.json"],
     "google/gemma-3-270m": ["README.md", "config.json"],
+    "LiquidAI/LFM3-1.7B-Base": ["README.md", "config.json", "configuration_lfm3.py", "lfm3_conv.py", "modeling_lfm3.py"],
+    "moonshotai/Kimi-K3": ["README.md", "config.json", "configuration_kimi_k3.py", "model.safetensors.index.json", "modeling_kimi_k3.py", "modeling_kimi_linear.py"],
+    "moonshotai/Kimi-K3.1-Pro": ["README.md", "config.json", "configuration_kimi_k3.py", "model.safetensors.index.json"],
+    "LiquidAI/LFM2.5-24B-A2B-Base": ["README.md", "config.json", "model.safetensors.index.json"],
+    "LiquidAI/LFM3-1.7B": ["README.md", "config.json", "configuration_lfm3.py", "modeling_lfm3.py"],
+    "Qwen/Qwen3-0.6B-Base": ["README.md", "config.json"],
+    "google/gemma-3-1b-pt": ["README.md", "config.json"],
+    "google/gemma-4-12B": ["README.md", "config.json"],
+    "meta-llama/Llama-3.1-8B": ["README.md", "config.json", "model.safetensors.index.json"],
+    "meta-models/Muse-Glimmer-1.5-30B": ["README.md", "config.json", "model.safetensors.index.json"],
+    "microsoft/Mage-VL": ["README.md", "config.json", "configuration_mage_vl.py", "model.safetensors.index.json", "modeling_mage_vl.py"],
+    "microsoft/phi-2": ["README.md", "config.json", "model.safetensors.index.json"],
+    "mistralai/Mistral-7B-v0.1": ["README.md", "config.json", "model.safetensors.index.json"],
+    "mistralai/Mistral-Large-3-675B-Base-2512": ["README.md", "params.json"],
+    "nvidia/Nemotron-H-8B-Base-8K": ["README.md", "config.json", "configuration_nemotron_h.py", "model.safetensors.index.json", "modeling_nemotron_h.py"],
+    "openai/gpt-oss-20b": ["README.md", "config.json", "model.safetensors.index.json"],
+    "zai-org/GLM-4-9B-0414": ["README.md", "config.json", "model.safetensors.index.json"],
 }  # fmt: skip
 
 
@@ -177,7 +229,7 @@ def get(url, limit=MAX_BYTES):
 
 
 def fetch_source(entry, target):
-    data = get(entry["url"])
+    data = get(entry["url"], MAX_INDEX_BYTES if entry["url"].endswith(".index.json") else MAX_BYTES)
     if sha256(data) != entry["sha256"]:
         raise ValueError(f"{entry['url']}: downloaded bytes do not match the pinned sha256")
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -190,19 +242,18 @@ def refresh(accept: bool, staging: Path, only=None):
     from archwatch import hub  # noqa: PLC0415
 
     report = {}
-    for mid, rev in PINNED.items():
-        if only and mid not in only:
+    for mid, rev in pins():
+        if only and mid not in only and f"{mid}@{rev}" not in only:
             continue
-        info = hub.repo_info(mid)
-        if info["sha"] != rev:
-            raise SystemExit(f"{mid}: the Hub now serves {info['sha']}, not the pinned {rev}; refusing to refresh")
+        # The file list of the pinned commit itself; repo_info refuses any other resolved sha (no substitution).
+        info = hub.repo_info(mid, revision=rev)
         out = staging / folder(mid, rev).name
         out.mkdir(parents=True, exist_ok=True)
         permissive = (info.get("license") or "").lower() in PERMISSIVE
         sources = {}
         for name in FILES[mid]:
             url = f"https://huggingface.co/{mid}/resolve/{rev}/{name}"
-            data = get(url)
+            data = get(url, MAX_INDEX_BYTES if name.endswith(".index.json") else MAX_BYTES)
             if permissive and not name.endswith(".py"):
                 (out / stored_name(name)).write_bytes(
                     gzip.compress(data, 9, mtime=0) if name.endswith(".index.json") else data
@@ -237,7 +288,12 @@ def refresh(accept: bool, staging: Path, only=None):
             for k in set(old) | set(new)
             if old.get(k) != new.get(k)
         }
-        report[mid] = {"revision": rev, "license": info.get("license"), "differences": diff, "tensors": len(tensors)}
+        report[f"{mid}@{rev}"] = {
+            "revision": rev,
+            "license": info.get("license"),
+            "differences": diff,
+            "tensors": len(tensors),
+        }
         if accept:
             dest = folder(mid, rev)
             dest.mkdir(parents=True, exist_ok=True)
@@ -260,7 +316,7 @@ def refresh(accept: bool, staging: Path, only=None):
 
 
 def fetch_sources(*, public_only=False):
-    for mid, rev in PINNED.items():
+    for mid, rev in pins():
         if public_only and mid.startswith(("google/gemma-3-", "meta-llama/")):
             print(mid, "omitted from public CI")
             continue
@@ -281,7 +337,7 @@ def fetch_sources(*, public_only=False):
 def check_manifests():
     """Every stored fixture matches its reviewed manifest (a changed fixture checksum fails)."""
     problems = []
-    for mid, rev in PINNED.items():
+    for mid, rev in pins():
         m = json.loads((folder(mid, rev) / "MANIFEST.json").read_text())
         if m["files"] != fixture_manifest(mid, rev):
             problems.append(f"{mid}: fixture files differ from MANIFEST.json")
@@ -356,6 +412,8 @@ __all__ = [
     "POPULAR",
     "QUALIFICATION",
     "PINNED",
+    "RECOVERY",
+    "pins",
     "config",
     "headers",
     "read_file",

@@ -1,0 +1,27 @@
+{
+ "README.md": {
+  "bytes": 12255,
+  "sha256": "5ec78f25191991595f94b584df8a96b41704f683cef122950550be9bebe704f0",
+  "url": "https://huggingface.co/LiquidAI/LFM3-1.7B-Base/resolve/52affabf8b04f9e77dda82287582feff984472a0/README.md"
+ },
+ "config.json": {
+  "bytes": 1454,
+  "sha256": "8c6ae8b8f6d88c87cfb98cf4b5e34e943d0ee07e24215c4121b3159a46e1399d",
+  "url": "https://huggingface.co/LiquidAI/LFM3-1.7B-Base/resolve/52affabf8b04f9e77dda82287582feff984472a0/config.json"
+ },
+ "configuration_lfm3.py": {
+  "bytes": 6113,
+  "sha256": "176cced35657aedfea7d7002221360582d1c05fcaca882c21508bc3a73b282e5",
+  "url": "https://huggingface.co/LiquidAI/LFM3-1.7B-Base/resolve/52affabf8b04f9e77dda82287582feff984472a0/configuration_lfm3.py"
+ },
+ "lfm3_conv.py": {
+  "bytes": 8532,
+  "sha256": "80d4a985382a22774212759248a6b4c737bfbf9c2a47b3dd7f797dda748e4bb4",
+  "url": "https://huggingface.co/LiquidAI/LFM3-1.7B-Base/resolve/52affabf8b04f9e77dda82287582feff984472a0/lfm3_conv.py"
+ },
+ "modeling_lfm3.py": {
+  "bytes": 42359,
+  "sha256": "e8cd5254ea99ce6bd731b57b10908c2e8b5010ce8315341f895a38484885eeab",
+  "url": "https://huggingface.co/LiquidAI/LFM3-1.7B-Base/resolve/52affabf8b04f9e77dda82287582feff984472a0/modeling_lfm3.py"
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "configuration_mage_vl.py": {
+  "bytes": 4926,
+  "sha256": "7e3da0c90726ef33da4f0362b3c71dc28650003f1cc11e061d3e99404a8bfed8",
+  "url": "https://huggingface.co/microsoft/Mage-VL/resolve/d88b153285f1633a61b2f693c59c8576693af185/configuration_mage_vl.py"
+ },
+ "modeling_mage_vl.py": {
+  "bytes": 72783,
+  "sha256": "3fe8bb1e40fa38db4ae08da097ee1238aa4258c4d454e66fe93a44d08ab641ec",
+  "url": "https://huggingface.co/microsoft/Mage-VL/resolve/d88b153285f1633a61b2f693c59c8576693af185/modeling_mage_vl.py"
+ }
+}

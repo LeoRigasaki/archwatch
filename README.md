@@ -2,7 +2,7 @@
 
 [Reader](https://archwatch.vercel.app/) · [Compare](https://archwatch.vercel.app/compare.html) · [Concept guides](https://archwatch.vercel.app/concepts/)
 
-ArchWatch explains model architectures through interactive diagrams, tensor dimensions, layer schedules and worked examples. The public catalog is frozen at 52 distinct models. Daily discovery produces a review report only. The development pipeline uses no generative service. The visitor assistant remains separate.
+ArchWatch explains model architectures through interactive diagrams, tensor dimensions, layer schedules and worked examples. The public catalog is frozen at 46 distinct models; six were removed by decision in [Phase 6A](docs/catalog-integrity-6a.md). Daily discovery produces a review report only. The development pipeline uses no generative service. The visitor assistant remains separate.
 
 [Current phase, roadmap and verification](PHASES.md) · [Gemini pilot results and files](PHASES.md#gemini-lab)
 
@@ -21,7 +21,7 @@ The browser check needs Chrome. The build replaces the generated site directory.
 
 ## Release policy
 
-The baseline catalog has 25 entries. The first 14 graph specifications replace one entry and add 13. Seven Gemma and eight hybrid specifications replace one more entry and add 14. The Qwen3.5-0.8B-Base migration replaces the existing diagram in place.
+The baseline catalog had 25 entries; 19 remain after the Phase 6A removals. The first 14 graph specifications replace one entry and add 13. Seven Gemma and eight hybrid specifications replace one more entry and add 14. The Qwen3.5-0.8B-Base migration replaces the existing diagram in place.
 
 The production compiler checks the 15 reviewed exceptions against exact revisions and canonical specification hashes in reader/release.json. Family holds remain active for other inputs. The preview compiler alone cannot publish. The release must also match the complete ID list and both reviewed HTML hashes in reader/integrated/checksums.sha256. Investigate differences before changing any pins.
 

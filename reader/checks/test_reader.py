@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -25,7 +26,7 @@ def example():
 
 def test_repeatable():
     data, drawing = load_catalog()
-    assert len(data["models"]) == 25
+    assert len(data["models"]) == len(yaml.safe_load(CATALOG.read_text())["models"])
     assert render(data, drawing) == render(*load_catalog())
 
 
@@ -103,7 +104,7 @@ def test_catalog_and_diagram_are_one_export(tmp_path):
     build(target, catalog=CATALOG, model_id="Qwen/Qwen3-0.6B-Base")
     html = target.read_text()
     library = json.JSONDecoder().raw_decode(html.split("<script>const D=", 1)[1])[0]
-    assert len(library["models"]) == 25
+    assert len(library["models"]) == len(yaml.safe_load(CATALOG.read_text())["models"])
     assert library["startModel"] == "Qwen/Qwen3-0.6B-Base"
     for model in library["models"]:
         assert model["diagram"]["id"] == model["id"]
@@ -111,7 +112,9 @@ def test_catalog_and_diagram_are_one_export(tmp_path):
     muse = next(m for m in library["models"] if m["id"] == "meta-models/Muse-Glimmer-1.5-30B")
     assert muse["layers"] == (["sliding_attention"] * 3 + ["full_attention"]) * 13
     assert len(muse["diagram"]["vision"]["p"]["layer_types"]) == 50
-    assert sum(len(m["layers"]) for m in library["models"]) == 973
+    assert (
+        sum(len(m["layers"]) for m in library["models"]) == 788
+    )  # 973 before Phase 6A removed six models (185 layers)
     with pytest.raises(ValueError, match="Unknown model"):
         build(target, model_id="missing/checkpoint")
     assert target.read_text() == html

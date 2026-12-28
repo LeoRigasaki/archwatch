@@ -1,0 +1,440 @@
+{
+ "note": "Stable model colours keyed by model ID. Never recompute existing entries. New models take the next free index; retired indices are never reused.",
+ "generator": {
+  "hue_step": 0.61803398875,
+  "saturation": 0.67,
+  "lightness": [
+   0.92,
+   0.73,
+   0.55,
+   0.29
+  ]
+ },
+ "next_index": 52,
+ "retired": {
+  "Aleph-Alpha/Bienenelfe-Mini": 0,
+  "PaddlePaddle/PaddleOCR-VL-1.8": 4,
+  "RecursiveSI/flint-v1.1": 16,
+  "baidu/Unlimited-SVG": 17,
+  "microsoft/Aion-1.0-Instruct-2.3B": 34,
+  "openbmb/MiniCPM5-15B-A2.5B": 49
+ },
+ "models": {
+  "LiquidAI/LFM2.5-24B-A2B-Base": {
+   "index": 1,
+   "palette": [
+    "#dde5f8",
+    "#8ca7e8",
+    "#3f6cd9",
+    "#18357b"
+   ]
+  },
+  "LiquidAI/LFM3-1.7B": {
+   "index": 2,
+   "palette": [
+    "#edf8dd",
+    "#c2e88c",
+    "#99d93f",
+    "#527b18"
+   ]
+  },
+  "LiquidAI/LFM3-1.7B-Base": {
+   "index": 3,
+   "palette": [
+    "#f8ddf5",
+    "#e88cdd",
+    "#d93fc6",
+    "#7b186f"
+   ]
+  },
+  "Qwen/Qwen3-0.6B-Base": {
+   "index": 5,
+   "palette": [
+    "#f8ecdd",
+    "#e8be8c",
+    "#d9933f",
+    "#7b4e18"
+   ]
+  },
+  "Qwen/Qwen3-235B-A22B": {
+   "index": 6,
+   "palette": [
+    "#e4ddf8",
+    "#a38ce8",
+    "#663fd9",
+    "#31187b"
+   ]
+  },
+  "Qwen/Qwen3-30B-A3B": {
+   "index": 7,
+   "palette": [
+    "#def8dd",
+    "#90e88c",
+    "#46d93f",
+    "#1d7b18"
+   ]
+  },
+  "Qwen/Qwen3-Coder-30B-A3B-Instruct": {
+   "index": 8,
+   "palette": [
+    "#f8dde6",
+    "#e88cab",
+    "#d93f73",
+    "#7b183a"
+   ]
+  },
+  "Qwen/Qwen3-Next-80B-A3B-Instruct": {
+   "index": 9,
+   "palette": [
+    "#ddeef8",
+    "#8cc6e8",
+    "#3fa0d9",
+    "#18567b"
+   ]
+  },
+  "Qwen/Qwen3.5-0.8B-Base": {
+   "index": 10,
+   "palette": [
+    "#f6f8dd",
+    "#e1e88c",
+    "#cdd93f",
+    "#737b18"
+   ]
+  },
+  "Qwen/Qwen3.5-397B-A17B": {
+   "index": 11,
+   "palette": [
+    "#f3ddf8",
+    "#d58ce8",
+    "#b93fd9",
+    "#67187b"
+   ]
+  },
+  "Qwen/Qwen3.6-27B": {
+   "index": 12,
+   "palette": [
+    "#ddf8eb",
+    "#8ce8ba",
+    "#3fd98c",
+    "#187b4a"
+   ]
+  },
+  "Qwen/Qwen3.6-35B-A3B": {
+   "index": 13,
+   "palette": [
+    "#f8e3dd",
+    "#e89f8c",
+    "#d95f3f",
+    "#7b2d18"
+   ]
+  },
+  "Qwen/Qwen3.8-2.4T-A95B": {
+   "index": 14,
+   "palette": [
+    "#dddff8",
+    "#8c94e8",
+    "#3f4cd9",
+    "#18217b"
+   ]
+  },
+  "Qwen/Qwen3.8-27B": {
+   "index": 15,
+   "palette": [
+    "#e7f8dd",
+    "#afe88c",
+    "#79d93f",
+    "#3e7b18"
+   ]
+  },
+  "deepseek-ai/DeepSeek-R1": {
+   "index": 18,
+   "palette": [
+    "#ffe8de",
+    "#ffae92",
+    "#f27655",
+    "#ab3a22"
+   ],
+   "override": true
+  },
+  "deepseek-ai/DeepSeek-V2-Lite": {
+   "index": 19,
+   "palette": [
+    "#e9ddf8",
+    "#b68ce8",
+    "#853fd9",
+    "#46187b"
+   ]
+  },
+  "deepseek-ai/DeepSeek-V3": {
+   "index": 20,
+   "palette": [
+    "#ddf8e1",
+    "#8ce89b",
+    "#3fd959",
+    "#187b29"
+   ]
+  },
+  "deepseek-ai/DeepSeek-V3-Base": {
+   "index": 21,
+   "palette": [
+    "#f8dde0",
+    "#e88c98",
+    "#d93f53",
+    "#7b1825"
+   ]
+  },
+  "google/gemma-3-1b-pt": {
+   "index": 22,
+   "palette": [
+    "#dde8f8",
+    "#8cb3e8",
+    "#3f80d9",
+    "#18427b"
+   ]
+  },
+  "google/gemma-3-270m": {
+   "index": 23,
+   "palette": [
+    "#f0f8dd",
+    "#cee88c",
+    "#add93f",
+    "#5f7b18"
+   ]
+  },
+  "google/gemma-3-27b-it": {
+   "index": 24,
+   "palette": [
+    "#f8ddf8",
+    "#e88ce8",
+    "#d93fd9",
+    "#7b187b"
+   ]
+  },
+  "google/gemma-4-12B": {
+   "index": 25,
+   "palette": [
+    "#ddf8f0",
+    "#8ce8cd",
+    "#3fd9ac",
+    "#187b5e"
+   ]
+  },
+  "google/gemma-4-12B-it": {
+   "index": 26,
+   "palette": [
+    "#f8e8dd",
+    "#e8b28c",
+    "#d97f3f",
+    "#7b4118"
+   ]
+  },
+  "google/gemma-4-26B-A4B-it": {
+   "index": 27,
+   "palette": [
+    "#e0ddf8",
+    "#978ce8",
+    "#523fd9",
+    "#24187b"
+   ]
+  },
+  "google/gemma-4-31B-it": {
+   "index": 28,
+   "palette": [
+    "#e2f8dd",
+    "#9ce88c",
+    "#5ad93f",
+    "#297b18"
+   ]
+  },
+  "google/gemma-4-E2B-it": {
+   "index": 29,
+   "palette": [
+    "#f8ddea",
+    "#e88cb7",
+    "#d93f86",
+    "#7b1846"
+   ]
+  },
+  "google/gemma-4-E4B-it": {
+   "index": 30,
+   "palette": [
+    "#ddf2f8",
+    "#8cd2e8",
+    "#3fb3d9",
+    "#18637b"
+   ]
+  },
+  "meta-llama/Llama-3.1-8B": {
+   "index": 31,
+   "palette": [
+    "#f8f7dd",
+    "#e8e48c",
+    "#d9d23f",
+    "#7b7718"
+   ]
+  },
+  "meta-llama/Meta-Llama-3-8B-Instruct": {
+   "index": 32,
+   "palette": [
+    "#efddf8",
+    "#c98ce8",
+    "#a53fd9",
+    "#5a187b"
+   ]
+  },
+  "meta-models/Muse-Glimmer-1.5-30B": {
+   "index": 33,
+   "palette": [
+    "#ddf8e7",
+    "#8ce8ae",
+    "#3fd978",
+    "#187b3d"
+   ]
+  },
+  "microsoft/Mage-VL": {
+   "index": 35,
+   "palette": [
+    "#dde3f8",
+    "#8ca0e8",
+    "#3f60d9",
+    "#182d7b"
+   ]
+  },
+  "microsoft/phi-2": {
+   "index": 36,
+   "palette": [
+    "#ebf8dd",
+    "#bbe88c",
+    "#8dd93f",
+    "#4a7b18"
+   ]
+  },
+  "microsoft/phi-4": {
+   "index": 37,
+   "palette": [
+    "#f8ddf3",
+    "#e88cd6",
+    "#d93fba",
+    "#7b1867"
+   ]
+  },
+  "mistralai/Mistral-7B-v0.1": {
+   "index": 38,
+   "palette": [
+    "#ddf8f6",
+    "#8ce8e0",
+    "#3fd9cc",
+    "#187b73"
+   ]
+  },
+  "mistralai/Mistral-Large-3-675B-Base-2512": {
+   "index": 39,
+   "palette": [
+    "#f8eedd",
+    "#e8c58c",
+    "#d99f3f",
+    "#7b5618"
+   ]
+  },
+  "mistralai/Mistral-Small-3.1-24B-Instruct-2503": {
+   "index": 40,
+   "palette": [
+    "#e6ddf8",
+    "#aa8ce8",
+    "#723fd9",
+    "#39187b"
+   ]
+  },
+  "mistralai/Mistral-Small-4-119B-2603": {
+   "index": 41,
+   "palette": [
+    "#ddf8de",
+    "#8ce88f",
+    "#3fd945",
+    "#187b1c"
+   ]
+  },
+  "moonshotai/Kimi-K2-Base": {
+   "index": 42,
+   "palette": [
+    "#d7f9ea",
+    "#83deba",
+    "#31b78c",
+    "#057153"
+   ],
+   "override": true
+  },
+  "moonshotai/Kimi-K2-Instruct": {
+   "index": 43,
+   "palette": [
+    "#ddecf8",
+    "#8cbfe8",
+    "#3f94d9",
+    "#184f7b"
+   ]
+  },
+  "moonshotai/Kimi-K3": {
+   "index": 44,
+   "palette": [
+    "#f4f8dd",
+    "#d9e88c",
+    "#c0d93f",
+    "#6c7b18"
+   ]
+  },
+  "moonshotai/Kimi-K3.1-Pro": {
+   "index": 45,
+   "palette": [
+    "#f5ddf8",
+    "#dc8ce8",
+    "#c53fd9",
+    "#6f187b"
+   ]
+  },
+  "moonshotai/Kimi-Linear-48B-A3B-Base": {
+   "index": 46,
+   "palette": [
+    "#ddf8ed",
+    "#8ce8c1",
+    "#3fd998",
+    "#187b52"
+   ]
+  },
+  "nvidia/Nemotron-H-8B-Base-8K": {
+   "index": 47,
+   "palette": [
+    "#f8e5dd",
+    "#e8a68c",
+    "#d96b3f",
+    "#7b3518"
+   ]
+  },
+  "openai/gpt-oss-20b": {
+   "index": 48,
+   "palette": [
+    "#ddddf8",
+    "#8c8de8",
+    "#3f40d9",
+    "#18197b"
+   ]
+  },
+  "zai-org/GLM-4-9B-0414": {
+   "index": 50,
+   "palette": [
+    "#f8dded",
+    "#e88cc2",
+    "#d93f9a",
+    "#7b1853"
+   ]
+  },
+  "zai-org/GLM-4.7-Flash": {
+   "index": 51,
+   "palette": [
+    "#ddf5f8",
+    "#8cdde8",
+    "#3fc7d9",
+    "#18707b"
+   ]
+  }
+ }
+}

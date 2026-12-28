@@ -38,10 +38,12 @@ with sync_playwright() as pw:
         print("done", w, flush=True)
     p.goto(url + "compare.html#a=deepseek-ai%2FDeepSeek-R1&b=moonshotai%2FKimi-K2-Base")
     assert p.locator(".slot").count() == 2
-    for i in range(52):
+    # The reviewed membership sets the loop bound; both pages must list exactly the release IDs.
+    assert p.evaluate("MS.map(m=>m.id)") == [m["id"] for m in ms]
+    for i in range(len(ms)):
         try:
             p.evaluate(
-                """i=>{solo=null;A=MS[i];B=MS[(i+1)%52];for(tab of ['overview','architecture','memory','customize'])render()}""",
+                """i=>{solo=null;A=MS[i];B=MS[(i+1)%MS.length];for(tab of ['overview','architecture','memory','customize'])render()}""",
                 i,
             )
         except Exception as e:

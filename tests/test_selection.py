@@ -510,7 +510,9 @@ def test_reader_only_models_and_records_are_handled_consistently():
 
     reader = {m["id"] for m in yaml.safe_load((ROOT / "reader/catalog/archwatch.yaml").read_text())["models"]}
     records = {json.loads(p.read_text())["id"] for p in (ROOT / "data/models").glob("*.json")}
-    assert len(reader) == 25 and len(reader & records) == 22 and len(reader - records) == 3
+    excluded = json.loads((ROOT / "reader/release.json").read_text())["excluded"]
+    assert reader.isdisjoint(excluded) and excluded.keys() <= records  # removed by decision; records stay as history
+    assert reader - records == {"Qwen/Qwen3.5-0.8B-Base", "google/gemma-4-12B", "meta-models/Muse-Glimmer-1.5-30B"}
     for repo in reader & records:
         # Same config-level facts as a candidate: a record without layer_types stays "assumed" here.
         assert "displayed" in cat[repo]["status"] and any(

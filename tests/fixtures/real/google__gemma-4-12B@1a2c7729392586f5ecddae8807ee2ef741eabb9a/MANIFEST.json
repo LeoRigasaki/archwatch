@@ -1,0 +1,9 @@
+{
+ "checkpoint": "google/gemma-4-12B@1a2c7729392586f5ecddae8807ee2ef741eabb9a",
+ "files": {
+  "README.md": "131e26f7f1fa69445dc4b0ab98a2251811f8c3128426bf09fcef6ac5ee16e7e4",
+  "config.json": "14f38c5492ffc9cbcdf808647ca0c025bb5b9b4eb737526347134d500ace6098",
+  "repo_info.json": "63cf7f3113c590ea157d16a1ff8177ab7e2bb581576488e80436494a9dfd6723",
+  "tensors.json.gz": "5ef173297b5f7ae59d81b69067c4709b916118952b9b2dc7d313ba69eef14912"
+ }
+}

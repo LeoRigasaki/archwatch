@@ -530,8 +530,10 @@ def inventory():
     for path in sorted((ROOT / "data/models").glob("*.json")):
         rec = json.loads(path.read_text())
         records[rec["id"]] = (path.stem, rec)
+    # Models removed by review decision keep their historical records but are neither published nor listed as held.
+    excluded = json.loads((CODE / "reader/release.json").read_text()).get("excluded", {})
     for repo, (stem, rec) in sorted(records.items()):
-        if derivative_relation(rec.get("hub_metadata") or {}):
+        if repo in excluded or derivative_relation(rec.get("hub_metadata") or {}):
             continue
         state = seen.get(repo, {})
         try:
@@ -546,7 +548,7 @@ def inventory():
         except (PublicationError, KeyError, TypeError) as error:
             held[repo] = plain_reason(str(error), rec.get("published", {}))
     for repo, state in sorted(seen.items()):
-        if repo in records or "base_model relation" in state.get("reason", ""):
+        if repo in records or repo in excluded or "base_model relation" in state.get("reason", ""):
             continue
         held[repo] = plain_reason(f"{state.get('status', 'unprocessed')}: {state.get('reason', '')}", {})
     return published, held, seen
