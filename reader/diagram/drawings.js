@@ -1,6 +1,6 @@
 // Isometric drawings shared by Compare and the Reader overview, built from the Reader's own block() and icon().
 // Each returns its extent so two models can share one scale.
-function glyph(m,k,label,w=56,h=42){p={...m.pub,layer_types:m.layers};return '<svg viewBox="-62 -48 124 92" style="width:'+w+'px;height:'+h+'px">'+icon(k,label)+'</svg>'}
+function glyph(m,k,label,w=56,h=42){return '<svg viewBox="-62 -48 124 92" style="width:'+w+'px;height:'+h+'px">'+modelIcon(m.pub,k,label)+'</svg>'}
 
 const R=.37;
 function draw(parts){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,body='';

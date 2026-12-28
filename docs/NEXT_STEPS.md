@@ -2,14 +2,13 @@
 
 Start here. [Progress](../PROGRESS.md) records completed work. The [November plan](history/november-implementation-plan.md) is historical. The sequence below is proposed work, not authorization to deploy, add models or connect a research provider.
 
-## Next task — Phase 5A, step 2
+## Next proposal — Phase 5B, annotated Reader overview
 
-Keep the 52 models, existing UI, URLs and publication holds unchanged. Step 1 removed the frozen Compare export. Compare now uses shared sources, but Reader adoption is incomplete.
+[Phase 5A](shared-diagram-foundation.md) is complete. Keep the production UI and existing 52 models fixed while exploring the overview.
 
-1. Start with the glyphs. In `reader/integrated/render.py`, replace the JavaScript source slicing in `reader_glyphs()` with explicit shared source boundaries. Pass model context into icons. Compare the old and new results before dropping fallback stubs.
-2. Follow the [29-patch inventory](shared-diagram-foundation.md). Move one group at a time into Reader source. Derive DeepSeek and Kimi captions from the verified facts and test a different width and expert count. Preserve the existing approved appearance.
-3. Check all 52 models, including dense, MoE, alternating and hybrid layers. Exercise direct links, a cold single-model Compare load, mechanism expansion and reload, differences, customization and memory at desktop and phone widths. Keep repeatable parity checks in the repository. Review each output difference before changing a checksum.
-4. Finish when both pages consume shared facts and drawings, and page assembly no longer searches implementation snippets. Explicit template slots are fine. Record any unresolved exceptions.
+1. Build a separate prototype using the shared facts and glyphs. Show dimensions, residual additions, named operations and repeating layer counts at a glance.
+2. Let a branch open its mechanism and retain the existing deep view, model selection and back navigation.
+3. Review dense, MoE and hybrid examples at desktop and phone widths. Compare every label with the verified record. Get design approval before integrating or changing release hashes.
 
 ## Proposed sequence after 5A
 
@@ -25,6 +24,12 @@ Keep the 52 models, existing UI, URLs and publication holds unchanged. Step 1 re
 ## Research boundary from Phase 4.7.6
 
 Local pilots used GLM-4.7-Flash, GLM-4.7 and MiniMax M2. Preserve the lessons as test cases. Trace router selection separately from gathered weights. Distinguish configured context from publisher claims. Require checkpoint support before drawing MTP. Check normalization scope and expert width against executed operations. Schema validity alone cannot establish a claim. The samples are too small to approve automation. Keep discovery read-only and visitor assistance separate.
+
+### When to resume research
+
+The local lab is outside the repository. GLM-4.7-Flash reproduced an existing diagram. GLM-4.7 and MiniMax M2 reached extraction only and lack reviewed family adapters. Their individual binary tensor shapes remain unverified. MiniMax M2 also has a configured MTP block without separately identified checkpoint weights. None of these results grants admission.
+
+If research resumes, repeat the held-out tests, measure failed requests separately, and test whether evidence checks reject correct citations with incorrect interpretations. Keep provider selection open. No API key is needed for Phase 5A.
 
 ## Verification and handoff
 

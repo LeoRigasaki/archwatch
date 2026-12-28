@@ -1,6 +1,6 @@
 // One bounded native scroller. Zoom changes scale around a point in that scroller.
 const surface=$('map'),stage=$('stage'),sizer=$('sizer');
-let scene,restoring=false,zoom=1,offset=0,topPad=0,lastW=0,lastH=0;
+/*@panel*/let scene,restoring=false,zoom=1,offset=0,topPad=0,lastW=0,lastH=0;
 let overview=null;
 const center=()=>({x:surface.clientWidth/2,y:surface.clientHeight/2});
 function worldAt(p=center()){
@@ -18,11 +18,11 @@ function paint(){
  sizer.style.width=Math.round(ww*zoom)+'px';sizer.style.height=Math.round(hh*zoom)+'px';
  stage.style.width=ww+'px';stage.style.height=hh+'px';stage.style.transform='scale('+zoom+')';
  $('world').setAttribute('transform','translate('+offset+' '+topPad+')');
- for(let [key,d] of scene.examples){
+/*@site*//*@classic: for(let [key,d] of scene.examples){
   let box=$('demo-'+key);
   box.style.top=(d.y+topPad)+'px';box.style.left=(d.x+offset)+'px'
  }
- const pct=Math.round(zoom*100)+'%';
+@end*/ const pct=Math.round(zoom*100)+'%';
  $('percent').textContent=pct;
  $('percent').ariaLabel='Zoom '+pct+'. Reset to 100%';
  $('fit').ariaPressed=String(!!overview);
@@ -73,9 +73,11 @@ function routeFor(key){
 }
 function install(route){
  scene=makeScene(route);
- stage.innerHTML='<svg class="drawing" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="'+esc(rec.id)+' architecture">'+scene.defs+'<g id="world">'+scene.art+'</g></svg>'+
+/*@site*/ stage.innerHTML='<svg class="drawing" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="'+esc(rec.id)+' architecture">'+scene.defs+'<g id="world">'+scene.art+'</g></svg>';
+ study()
+/*@classic: stage.innerHTML='<svg class="drawing" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="'+esc(rec.id)+' architecture">'+scene.defs+'<g id="world">'+scene.art+'</g></svg>'+
   [...scene.examples.values()].map(exampleMarkup).join('')
-}
+@end*/}
 function renderMap(key,focus){
  const prior=scene?.points.get(key),was=scene&&worldAt();
  const returning=overview;
@@ -93,8 +95,9 @@ function renderMap(key,focus){
   return
  }
  if(prior&&was&&!returning)place({x:was.x+n.x-prior.x,y:was.y+n.y-prior.y});
- const d=scene.examples.get(n.v.entry?n.parents.at(-1):n.v.id);
- if(focus||returning){
+/*@site*/ const d=null;
+/*@classic: const d=scene.examples.get(n.v.entry?n.parents.at(-1):n.v.id);
+@end*/ if(focus||returning){
   place({x:d?d.x+d.w/2:n.v.expanded?n.cx||0:n.x,y:d?d.y+d.h/2-50:n.v.expanded?n.top+n.v.above:n.y})
  }
  if(n.v.expanded||d){

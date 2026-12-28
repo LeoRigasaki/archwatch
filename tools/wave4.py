@@ -13,7 +13,7 @@ from reader_verify import SUITES  # noqa: E402
 import build  # noqa: E402
 import hybrid  # noqa: E402
 import specgen  # noqa: E402
-from integrated.render import render  # noqa: E402
+from integrated.render import compare  # noqa: E402
 
 
 def main():
@@ -47,7 +47,7 @@ def generate(args, *, production=False):
             add(json.loads(f.read_bytes()), True)
     for mid in hybrid.PINS:
         add(hybrid.record(mid), True)
-    build.build(
+    data, diagram = build.build(
         args.out / "candidate.html",
         model_id=next(iter(hybrid.PINS)),
         extra=extra,
@@ -56,10 +56,10 @@ def generate(args, *, production=False):
     )
 
     if not args.hybrids_only:
-        reader, compare = render((args.out / "candidate.html").read_text())
+        reader = build.render(data, diagram, site=True)
         site.mkdir(exist_ok=True)
         (site / "index.html").write_text(reader)
-        (site / "compare.html").write_text(compare)
+        (site / "compare.html").write_text(compare(build.reader_library(data, diagram)))
     return extra
 
 

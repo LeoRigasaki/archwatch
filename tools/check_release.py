@@ -47,6 +47,23 @@ with sync_playwright() as pw:
         except Exception as e:
             raise AssertionError(i) from e
 
+    # Synthetic widths and head counts must come from the argument, even across alternating calls.
+    assert p.evaluate("""()=>{
+      const a={hidden_size:3072,dense_ffn_intermediate:9216,moe_active_experts:3,
+        moe_shared_experts:2,moe_num_experts:64,moe_expert_intermediate:1024,
+        num_attention_heads:8,num_kv_heads:4};
+      const b={...a,model_type:'gemma4_unified',shared_kv_projection:true,
+        num_kv_heads:1,num_global_kv_heads:2};
+      const first=modelIcon(a,'full_attention','');
+      const other=modelIcon(b,'sliding_attention','');
+      const f=blockFacts(a);
+      return first!==other && first===modelIcon(a,'full_attention','') &&
+        iconHeads(b,'full_attention',false).h===2 && iconHeads(b,'sliding_attention',false).h===1 &&
+        f.expert==='1,024' && f.routing==='3 of 64' &&
+        operationCaption(a,2,'moe',true)==='3 + 2 shared' &&
+        operationCaption(a,2,'ff',false)==='9,216' &&
+        operationCaption(a,0,'norm',false)==='3,072'
+    }""")
     # Cold navigation must initialize Compare state without the test setting any globals.
     for width in (1440, 390):
         p.set_viewport_size(dict(width=width, height=900))

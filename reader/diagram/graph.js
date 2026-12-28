@@ -37,8 +37,9 @@ measureNode=(base=>function(v,limit=1080,route=[]){
  v.rows=ys.map((y,l)=>({nodes:v.nodes.filter(c=>c.entry.lane===l).sort((a,b)=>a.entry.col-b.entry.col),y,skips:[],parts:true}));
  v.grid={dx,margin:margin+gutter,ys,captions:caps,inLane:kids.inLane||0,inLabel:kids.inLabel||'',inputs:kids.inputs||{}};
  v.rowBottom=ys.at(-1)+labelY+28;y=v.rowBottom;
- const d=v.example;d.x=-d.w/2;d.y=y+4;y+=d.h+6;
- // An expanded part (a reusable sub-mechanism, e.g. one encoder layer) opens below, as in every other region.
+/*@site*/ const d=v.example;d.x=-d.w/2;d.y=y+4;
+/*@classic: const d=v.example;d.x=-d.w/2;d.y=y+4;y+=d.h+6;
+@end*/ // An expanded part (a reusable sub-mechanism, e.g. one encoder layer) opens below, as in every other region.
  for(const c of v.nodes)if(c.expanded){c.top=y+10;c.shift=0;y=c.top+c.h}
  v.h=y+pad+3;v.above=v.rows[0].y;v.below=v.h-v.above;
  return v
@@ -154,10 +155,7 @@ activate=(base=>function(key){
  draw(key)
 })(activate);
 // Replace: one token slot of a row is swapped for a feature (image tokens replaced by image features).
-icon=(base=>function(k,label=''){
- if(k!=='replace')return base(k,label);
- return '<g data-glyph="replace">'+arr(4,j=>tile(-33+22*j,14,9,9,j===1||j===2?ice:pal))+arr(2,j=>tile(-11+22*j,-22,9,9,lapis))+arr(2,j=>path('M'+(-11+22*j)+' -10V4',blue,1.6,'marker-end="url(#arrB)"'))+'</g>'
-})(icon);
+// @include glyph-graph-icon.js
 
 // ---------------------------------------------------------------------------------------------------------
 // Reusable worked examples, referenced by id from mechanism nodes (catalog/mechanisms.yaml `examples`).

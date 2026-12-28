@@ -1,0 +1,2 @@
+
+@media(max-width:540px){header .top{display:flex;justify-content:space-between;gap:3px}header .brand{font-size:0!important;gap:0}header .brand svg{width:26px}header #nav{gap:3px}header #nav button{padding:4px;font-size:12px}header .grow{display:none}}
