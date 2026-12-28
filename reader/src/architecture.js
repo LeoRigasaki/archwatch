@@ -62,7 +62,8 @@ function architecture(){
 }
 function startReader(){
  const params=new URLSearchParams(location.hash.slice(1)),i=M.findIndex(x=>x.id===params.get('model'));
- if(!location.hash)openModel(D.startModel?M.findIndex(x=>x.id===D.startModel):homeIndex,'Architecture');else openModel(i<0?homeIndex:i,params.get('view')==='architecture'?'Architecture':'Overview')
+/*@site*/ if(params.has('rank'))return rankPage();
+/*@classic:@end*/ if(!location.hash)openModel(D.startModel?M.findIndex(x=>x.id===D.startModel):homeIndex,'Architecture');else openModel(i<0?homeIndex:i,params.get('view')==='architecture'?'Architecture':'Overview')
 }
 
 function explainSelection(question,selection){

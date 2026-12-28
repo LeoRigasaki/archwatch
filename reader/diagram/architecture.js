@@ -29,11 +29,11 @@ function secFacts(m,s){const out=[],k=s.kind,lt=s.layer_type;
   if(s._kv)out.push(['Keys, values',s._kv]);
   const rope=(s.nodes||[]).map(n=>/RoPE/.test(n.n)&&(n.s||'').match(/θ ([\d,]+)/)).find(Boolean);if(rope)out.push(['RoPE base',rope[1]]);
   return out}
- if(k==='ffn'){if(isMoeSec(s)){const E=P(m,'moe_num_experts'),K=P(m,'moe_active_experts');out.push(['Experts',K+' of '+E]);out.push(['Expert width',fmt(P(m,'moe_expert_intermediate'))]);
+ if(k==='ffn'){if(isMoeSec(s)){const f=blockFacts(m.pub);out.push(['Experts',f.routing]);out.push(['Expert width',f.expert]);
    if(P(m,'moe_shared_experts'))out.push(['Shared',String(P(m,'moe_shared_experts'))]);
    const g=(s.nodes||[]).map(n=>/^Top-/.test(n.n)&&(n.s||'').match(/(\d+) group/)).find(Boolean);if(g)out.push(['Expert groups',g[1]]);
    if(P(m,'moe_parallel_block'))out.push(['Dense MLP beside',fmt(P(m,'dense_ffn_intermediate'))]);return out}
-  const w=P(m,'moe_num_experts')?P(m,'dense_ffn_intermediate'):P(m,'ffn_intermediate');if(w)out.push(['Width',fmt(w)]);
+  const w=blockFacts(m.pub).dense;if(w)out.push(['Width',w]);
   const act=(s.nodes||[]).find(n=>/SiLU|GELU|ReLU/i.test(n.n));if(act)out.push(['Activation',act.n.replace(/\s*\(.*\)/,'')]);return out}
  if(k==='per_layer'&&P(m,'per_layer_input_size'))out.push(['Input per layer',fmt(P(m,'per_layer_input_size'))]);
  return out}
@@ -78,6 +78,5 @@ const PRESETS={'Quick look':['params','active','layers','hidden','context','atyp
  'Attention':['atype','q','kv','hd','ql','latent','vhd','gkv','ghd','win','rope','qkn'],'Experts':['E','K','ew','sh','grp','rscale','gsel','dl','dw','score']};
 function period(ls){const n=ls.length;for(let p=1;p<=n/2;p++)if(ls.every((k,i)=>k===ls[i%p]))return p;return n}
 const kname=k=>(D.kinds[k]||k).toLowerCase();
-function runs(ls){const r=[];for(const k of ls){if(r.length&&r[r.length-1][0]===k)r[r.length-1][1]++;else r.push([k,1])}return r}
 function schedOf(ls){const p=period(ls),r=runs(ls.slice(0,p));return p===ls.length&&r.length>4?'mixed:'+ls.join():r.map(([k,c])=>c+k).join('+')}
 function schedText(m){const ls=m.layers,p=period(ls),r=runs(ls.slice(0,p));return p===ls.length&&r.length>4?'no repeating block':r.map(([k,c])=>c+' '+kname(k)).join(' + ')+(p<ls.length?' per block':'')}

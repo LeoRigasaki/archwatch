@@ -1,15 +1,15 @@
 # ArchWatch progress
 
-## Resume here — Phase 5A, shared diagrams
+## Resume here — Phase 5A complete
 
-**Goal.** Make Reader and Compare explain the same architecture through the same code while preserving the reviewed 52-model UI. Finish the foundation before prototyping the annotated overview.
+Reader and Compare share the [diagram foundation](docs/shared-diagram-foundation.md). All 52 models keep their reviewed appearance. The standalone candidate is byte-identical. The site checksums changed because the inline source changed.
 
 | State | Checkpoint |
 |---|---|
-| Merged | [PR #74](https://github.com/LeoRigasaki/archwatch/pull/74) at `af189a4` replaced the frozen Compare export. [Trusted main verification](https://github.com/LeoRigasaki/archwatch/actions/runs/52270549964) passed including gated evidence, core tests, browser and qualification checks. |
-| Follow-up | `feat/shared-glyph-sources` at `cc37107` extracts four glyph sources. Local checks passed for lint, formatting, offline pre-commit tests, 67 graph and Compare checks, release and Chrome. Both HTML hashes are unchanged. No hosted CI or merge recorded for this checkpoint. |
-| Next | [5A.2b — explicit model context](docs/NEXT_STEPS.md). Compare still uses fallback functions. The 29 Reader substitutions remain. |
-| Release | No production deployment in this work. A PR preview is separate from production. |
+| Completed | [PR #74](https://github.com/LeoRigasaki/archwatch/pull/74) removed the frozen Compare export. Phase 5A then shared glyphs, model facts and layer runs and retired all 29 Reader snippet patches. |
+| Local evidence | Chrome compared 8,808 DOM snapshots across desktop and phone against the approved pages at `af189a4`. See the foundation notes for coverage and limitations. |
+| Release | Check [trusted verification on main](https://github.com/LeoRigasaki/archwatch/actions?query=branch%3Amain+event%3Apush) for the exact SHA. A merge does not authorize deployment. |
+| Next proposal | [5B — annotated overview](docs/NEXT_STEPS.md). Start with a separate prototype only when requested. No catalog changes. |
 
 **Parked research.** The Gemini work tested whether a future research assistant could identify unsupported architecture claims. It did not unblock the current UI work. Return to it only as a separate research task. Discovery stays read-only and the catalog stays at 52. See the [pilot lessons and return criteria](docs/NEXT_STEPS.md#research-boundary-from-phase-476).
 
@@ -21,7 +21,7 @@
 | 4.6 | `6589c7e` established the reviewed Reader and Compare build. The reference archive still ships separately. |
 | 4.7 | `0e20152` added sparse-indexer recognition. `f3e32c8` recovered branch evidence. `f607073` retired development Gemini calls and enabled read-only discovery. |
 | 4.7.6 research | Isolated Claude and Gemini experiments only. No automated provider or new admission was approved. |
-| 5A step 1 | [Compare sources and the remaining patch inventory](docs/shared-diagram-foundation.md). |
+| 5A | [Shared diagrams and parity checks](docs/shared-diagram-foundation.md). |
 
 Update this table and the next task together when a milestone lands. Check the workflow result for the exact main commit before release.
 

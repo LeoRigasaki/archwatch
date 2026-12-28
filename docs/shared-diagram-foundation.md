@@ -1,65 +1,31 @@
-# Shared diagram foundation
+# Phase 5A — shared diagram foundation
 
-Goal: the Reader and Compare draw from one set of tested modules. Neither page carries a copy of the other's code,
-and the build composes pages from sources instead of rewriting them by text substitution.
+The 52-model Reader and Compare V4.1 use the same validated records. The goal was to preserve the reviewed layout, navigation, colours and labels. The proposed [5B overview](NEXT_STEPS.md) remains separate.
 
-## Step 1 — Compare from sources (merged in #74)
+## Where to edit
 
-Before: `reader/integrated/compare.html` was a frozen 1,040-line export of the Compare mockup. It contained a pasted
-copy of the Reader's `theme.css`, `draw.js`, layer-kind constants, `icon()` and the `graph.js` override of it, plus 46
-top-level declarations and 177 style rules left over from earlier Compare designs that no state could reach.
-
-After: `reader/integrated/render.py` assembles Compare from
-
-| Source | Contents |
+| Concern | Source and contract |
 |---|---|
-| `reader/compare/page.html` | Page shell and Compare-specific styles |
-| `reader/compare/compare.js` | Page state, tabs, picker, layout |
-| `reader/diagram/architecture.js` | Shared model logic: layer groups, block facts, fact catalogue, formatting |
-| `reader/diagram/drawings.js` | Shared scale drawings: size pile, attention heads, feed-forward, experts |
-| Reader files, read at build time | `src/theme.css`, `diagram/draw.js`, kind constants from `core.js`, `icon()` from `app.js`, its `graph.js` override |
+| Data | `tools/wave4.py` passes compiled records to each renderer. Compare projects the fields it needs. Neither page extracts its input from another page's HTML. |
+| Glyphs | `reader/diagram/glyph-*.js` and `draw.js` supply the drawing primitives. Compare binds each model within `modelIcon`. Switching models cannot change another icon's input. |
+| Facts | `reader/diagram/block-facts.js` groups consecutive layers in order and derives head geometry, dense width, active and shared expert counts and operation captions. The existing DeepSeek and Kimi layout choices remain. Their labels follow model fields. |
+| Presentation | Reader retains expanded global, sliding and vision layouts. Compare keeps compact icons and its own interaction state. Its fact catalogue and scale drawings live in `reader/diagram/architecture.js` and `drawings.js`. |
+| Assembly | `reader/build.py` fills declared slots. All 29 implementation-snippet substitutions are retired. Reader source now owns panel behaviour, captions, hybrid drawing and navigation. Phone rules live in `reader/integrated/phone.css`. |
+| Portable export | `reader/integrated/render.py` selects explicit site or hybrid blocks with classic alternatives for the original export. Keep marker pairs intact. The standalone candidate stayed byte-identical during 5A. |
 
-The shared modules are functions of a model record and read only the page data `D` (layer-kind names). They read no
-Compare state, so the Reader overview can call them unchanged.
+## Reproduce the review
 
-Equivalence with the reviewed page, checked before re-pinning `compare.html`:
+Prepare [pinned inputs](reader-ci.md). Save a copy of the approved site outside the release output before editing. For the 5A comparison the baseline was main at `af189a4`. Use a separate checkout of that revision to reconstruct it. Run the following from the candidate checkout with Chrome installed.
 
-- Rendered markup of 7,249 states identical: all 52 models paired three ways and with themselves, every tab with and
-  without "Differences only", every opened architecture branch, every Customize preset and the open picker, every
-  memory precision and context, the Reader overview mode with each branch open, and the empty state.
-- Seven deep links (pair, tab, facts, differences, overview, overview with an open branch) load identically.
-- Computed styles of every element identical in 360 states at 1440 px and 390 px.
-- `index.html` is byte-identical; only `compare.html` was re-pinned.
+```sh
+uv run --frozen pytest -q tests reader/checks/test_graph.py
+uv run --frozen python tools/release.py
+uv run --frozen python tools/check_diagram_parity.py /path/to/approved/site build/production/site
+uv run --frozen python tools/check_release.py
+```
 
-`tests/test_compare_sources.py` keeps it that way: no Reader code in Compare sources, assembly reads the live Reader
-files, shared modules stay free of Compare state, and no top-level declaration goes unused.
+If release stops at an unreviewed checksum, inspect the generated pages under `build/production/site`. Compare against the saved baseline before changing pins. Investigate differences, review representative screenshots, then rerun release and Chrome with the reviewed hashes. The release command builds locally.
 
-## Step 2a — shared glyph sources
+At each of 1440 and 390 pixels, 520 Reader comparisons covered Overview, Architecture, layer groups, SVG and learning panels including first and last layer jumps. Compare contributed 3,884 comparisons per width across solo views, self and neighbouring pairs, tabs, differences, branch expansion, presets and memory settings. All 8,808 matched. This samples pairings across all 52 models. It does not exhaust every possible pair.
 
-The step 1 table describes the previous assembly. The current assembly reads `diagram/glyph-kind.js`, `glyph-palette.js`, `glyph-icon.js` and `glyph-graph-icon.js` directly. Reader uses declared whole-line slots in core, app and graph to preserve order. Compare includes the same files in its own scope. Missing, duplicate and undeclared slots fail the Reader build. Run the graph and Compare source tests after changing these files.
-
-The next task is [5A.2b](NEXT_STEPS.md). The shared code still relies on page-specific model context. Preserve the approved checksums until an intentional output change has been reviewed.
-
-## Step 2c — remove Reader text substitutions
-
-`render.py` still edits the Reader with 27 anchored `sub()` calls and 2 bare `replace()` calls. Any upstream edit to
-an anchor breaks the build. Grouped by purpose:
-
-| Purpose | Patches | Replacement |
-|---|---|---|
-| Learning panel beside the canvas, examples moved into it | `let scene,restoring`, the three `scene.examples` anchors, two `replace()` calls | A panel option in the Reader's own layout code |
-| Group headers, paging and opening a repeated group | `pageable`, `activate`, `clearFocus…openPath` | Native options in `canvas.js` |
-| Group captions: kind, range, width, feed-forward | `let caption`, the two `q.n+'×'` title rewrites, `if(q&&!numbered())` block | `architecture.js` block names and facts |
-| Hand-typed numbers for two models (`numbered()`: DeepSeek-R1, Kimi-K2-Base): "18,432 wide", "2,048 wide", "8 + 1 shared", "7,168" | `let controlX`, `items.push`, `if(q&&numbered())` | `secFacts()` from `architecture.js`, for every model with a graph |
-| Grouping by graph row and per-model colours | `chunking`, `layer_types.map`, `lfm3` alignment, two colour anchors | Grouping and palette in the shared module |
-| Navigation and routing | `rank` route, Compare button, `startReader` | Reader navigation config |
-| Text sizing and phone header | two font-size anchors, `</head>` style | `theme.css` |
-
-Order of work: move each group into Reader source with an option or shared-module call, keep the old patch until the
-Reader produces the same page, then delete the patch. Check each group with the same method as step 1 (rendered state
-equality across all 52 models plus computed styles) before re-pinning `index.html`.
-
-## Step 3 (Phase 5B) — Reader overview on the shared modules
-
-With step 2 done, the Reader's first view can show the architecture overview (named blocks, residual paths, dimensions)
-using `architecture.js` and `drawings.js`, as previewed in Compare's overview mode.
+Twelve settled viewport captures also matched across both widths for Reader Overview and Architecture and all four Compare tabs with DeepSeek-R1 and Kimi-K2-Base. The parity script checks DOM. Screenshot sampling was a separate local check. The release smoke test separately exercises cold loads and reloads so setting state in a parity harness cannot mask missing initializers. Trusted main verification covers gated inputs. Deployment is manual.

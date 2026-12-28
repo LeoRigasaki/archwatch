@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id),arr=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),fmt=n=>n==null?'—':n.toLocaleString('en-US'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),btn=(t,action,c='',at='')=>'<button class="'+c+'" onclick="this.getRootNode().host.api.'+action+'" '+at+'>'+t+'</button>',arrow='<div class="arrow"></div>',num=n=>n>=1e12?+(n/1e12).toFixed(2)+'T':n>=1e9?+(n/1e9).toFixed(2)+'B':Math.round(n/1e6)+'M';
 // @include glyph-kind.js
-// [[count, period], ...]: leading single layers, then the repeating period re-phased to start at `anchor`,
+/*@site*/const qwen35=()=>p.model_type==='qwen3_5';
+/*@classic:@end*/// [[count, period], ...]: leading single layers, then the repeating period re-phased to start at `anchor`,
 // then any remainder. LFM3 draws each repeat from its full-attention layer.
 function alignedGroups(L,anchor){
  const start=L.indexOf(anchor),rest=L.length-start;
@@ -14,9 +15,15 @@ const fraction=f=>({0.25:'quarter',0.5:'half'})[f]??fmt(f*100)+'%';
 // @include glyph-palette.js
 const tagName=k=>({'short-convolution':'ShortConv','sliding-window':'SWA'}[k]||D.tags[k].short);
 let rec,p,groups,focusTag='',trace=false,t=0,token=0,preset=0,timer,custom,task=0;
-function chunking(){
- const seq=p.layer_types.map((k,i)=>k+isMoE(i));
- let plans=Array(seq.length+1);plans[seq.length]={cost:0,list:[]};
+/*@site*/
+function signature(i){
+ const row=rec.graph?.layers[i];
+ return JSON.stringify([p.layer_types[i],isMoE(i),row])
+}
+/*@classic:@end*/function chunking(){
+/*@site*/ const seq=p.layer_types.map((k,i)=>signature(i));
+/*@classic: const seq=p.layer_types.map((k,i)=>k+isMoE(i));
+@end*/ let plans=Array(seq.length+1);plans[seq.length]={cost:0,list:[]};
  for(let i=seq.length-1;i>=0;i--){
   let best={cost:Infinity};
   for(let period=1;period<=Math.min(8,seq.length-i);period++){
@@ -28,8 +35,9 @@ function chunking(){
   }
   plans[i]=best
  }
- const raw=p.model_type==='lfm3'?alignedGroups(p.layer_types,'full_attention'):plans[0].list.map(g=>[g.n,g.period]);
- let i=0;return raw.map(([n,period])=>{let start=i;i+=n*period;return {start,end:i,n,period}})
+/*@site*/ const raw=plans[0].list.map(g=>[g.n,g.period]);
+/*@classic: const raw=p.model_type==='lfm3'?alignedGroups(p.layer_types,'full_attention'):plans[0].list.map(g=>[g.n,g.period]);
+@end*/ let i=0;return raw.map(([n,period])=>{let start=i;i+=n*period;return {start,end:i,n,period}})
 }
 const isMoE=i=>!!p.moe_num_experts&&i>=rec.dense;
 const hasFF=i=>!p.mamba_num_heads||p.layer_types[i]===F;

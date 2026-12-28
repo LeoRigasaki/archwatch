@@ -2,16 +2,13 @@
 
 Start here. [Progress](../PROGRESS.md) records completed work. The [November plan](history/november-implementation-plan.md) is historical. The sequence below is proposed work, not authorization to deploy, add models or connect a research provider.
 
-## Next task — Phase 5A.2b, explicit model context
+## Next proposal — Phase 5B, annotated Reader overview
 
-Keep the 52 models, existing UI, URLs and publication holds unchanged. Step 1 removed the frozen Compare export. Compare now uses shared sources, but Reader adoption is incomplete.
+[Phase 5A](shared-diagram-foundation.md) is complete. Keep the production UI and existing 52 models fixed while exploring the overview.
 
-**5A.2a completed locally.** Both pages read the same four glyph files. The Reader expands declared slots and Compare reads the files directly. See the [implementation handoff](shared-diagram-foundation.md#step-2a--shared-glyph-sources).
-
-1. **5A.2b.** Trace `glyph()` in `reader/diagram/drawings.js` through `reader_glyphs()` in `reader/integrated/render.py`. Compare currently sets a mutable model and supplies stand-ins for `mgText`, `mgVision`, `unified`, `globalKV` and `kvCount`. Pass a model-specific context explicitly. Test alternating two different models and returning to the first, including global and sliding attention. Check for state leakage and document any visual discrepancy separately before changing appearance.
-2. **5A.2c.** Follow the [29-patch inventory](shared-diagram-foundation.md). Move one group at a time into Reader source. Derive DeepSeek and Kimi captions from the verified facts and test a different width and expert count. Preserve the existing approved appearance.
-3. Check all 52 models, including dense, MoE, alternating and hybrid layers. Exercise direct links, a cold single-model Compare load, mechanism expansion and reload, differences, customization and memory at desktop and phone widths. Keep repeatable parity checks in the repository. Review each output difference before changing a checksum.
-4. Finish when both pages consume shared facts and drawings, and page assembly no longer searches implementation snippets. Explicit template slots are fine. Record any unresolved exceptions.
+1. Build a separate prototype using the shared facts and glyphs. Show dimensions, residual additions, named operations and repeating layer counts at a glance.
+2. Let a branch open its mechanism and retain the existing deep view, model selection and back navigation.
+3. Review dense, MoE and hybrid examples at desktop and phone widths. Compare every label with the verified record. Get design approval before integrating or changing release hashes.
 
 ## Proposed sequence after 5A
 

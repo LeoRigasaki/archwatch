@@ -67,7 +67,12 @@ function measureNode(v,limit=1080,route=[]){
  const slim=limit<560,pad=slim?4:16;
  v.total=nodes.length;
  const pageable=v.tier<2&&!nodes[0].entry;
- v.count=pageable?Math.max(5,Math.min(8,Math.floor(limit/127))):nodes.length;
+/*@site*/ if(pageable&&v.tier===0&&groups[v.root]?.n>1){
+ const q=groups[v.root],n=nodes.find(a=>route.includes(a.id))||nodes.find(a=>openings.has(a.id))||nodes[0];
+ v.title=range(q.start,q.end)+' · '+q.n+'× · '+(hasRepeat(q)?n.label:'Layer '+(n.i+1));
+ nodes=[n];v.total=1
+ }
+/*@classic:@end*/ v.count=pageable?Math.max(5,Math.min(8,Math.floor(limit/127))):nodes.length;
  v.paged=v.total>v.count;
  const targetIndex=nodes.findIndex(n=>route.includes(n.id));
  let start=targetIndex>=0?targetIndex:windowsById.get(v.id)||0;
@@ -112,8 +117,9 @@ function measureNode(v,limit=1080,route=[]){
  });
  v.rowBottom=y;
  if(v.example){
-  const d=v.example;d.x=-d.w/2;d.y=y+4;y+=d.h+6
- }
+/*@site*/  const d=v.example;d.x=-d.w/2;d.y=y+4;
+/*@classic:  const d=v.example;d.x=-d.w/2;d.y=y+4;y+=d.h+6
+@end*/ }
  for(let j=0;j<expanded.length;j+=pair?2:1){
   const a=expanded[j],b=pair&&expanded[j+1];
   a.top=y+10;a.shift=b?-(room+16)/2:0;
@@ -214,8 +220,8 @@ function drawRegion(v,top,parents,scene,cx=0){
  }
  if(v.example){
   const d=v.example,px=d.item.x;
-  if(d.item.y===v.rows.at(-1).y&&Math.abs(px)<d.w/2)body+=path('M'+px+' '+(d.item.y+d.item.labelY+17)+'V'+d.y,'#7051bf',1.5)+dot(px,d.y,3,'#7051bf');
-  scene.examples.set(v.id,{...d,x:cx+d.x,y:top+d.y})
+/*@site*//*@classic:  if(d.item.y===v.rows.at(-1).y&&Math.abs(px)<d.w/2)body+=path('M'+px+' '+(d.item.y+d.item.labelY+17)+'V'+d.y,'#7051bf',1.5)+dot(px,d.y,3,'#7051bf');
+@end*/  scene.examples.set(v.id,{...d,x:cx+d.x,y:top+d.y})
  }
  for(let n of v.nodes)if(n.expanded){
   const pt=scene.points.get(n.id);pt.top=top+n.top;pt.cx=cx+n.shift;
@@ -236,8 +242,9 @@ function makeScene(route=[]){
  // Fit only the closed stack to the initial viewport. Expanded text and controls
  // stay at reading size, and the camera stays unchanged when a branch opens.
  const gap=surface.clientHeight<680?3:9;
- const size=Math.min(1,width/460,Math.max(.69,((surface.clientHeight-20)/order.length-gap)/98));
- let height=0,radius=230*size,art='',lines='',prior=null;
+/*@site*/ const size=Math.min(1,width/495,Math.max(.69,((surface.clientHeight-20)/order.length-gap)/98));
+/*@classic: const size=Math.min(1,width/460,Math.max(.69,((surface.clientHeight-20)/order.length-gap)/98));
+@end*/ let height=0,radius=230*size,art='',lines='',prior=null;
  for(let id of order){
   let v=measureNode(rootNode(id),width-gutter*2,route);
   let top=height+23,y=v.expanded?top+v.above:height+49*size;

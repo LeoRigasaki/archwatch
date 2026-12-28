@@ -13,8 +13,9 @@ function control(x,y,on){
 // @include glyph-icon.js
 function stack(start,n,max=4){
  let m=Math.min(n,max),a='',pitch=Math.min(11,39/m);
- for(let j=0;j<m;j++)a+=tile(0,15+((m-1)/2-j)*pitch,53,pitch-1,color(p.layer_types[start+j])[3]);
- return a
+/*@site*/ for(let j=0;j<m;j++)a+=tile(0,15+((m-1)/2-j)*pitch,53,pitch-1,mgVision()?color(p.layer_types[start+j])[3]:palette52[rec.id]);
+/*@classic: for(let j=0;j<m;j++)a+=tile(0,15+((m-1)/2-j)*pitch,53,pitch-1,color(p.layer_types[start+j])[3]);
+@end*/ return a
 }
 const compact=s=>mg()?s:({'Gated DeltaNet':'DeltaNet','Kimi Delta Attention':'KDA','Sliding GQA':'SWA · GQA','Sliding MQA':'SWA · MQA','Global GQA':'GQA','Global MQA':'MQA','Gated DSA':'Gated DSA'}[s]||s);
 const match=i=>focusTag&&ops(i).flat().includes(focusTag);
@@ -71,32 +72,56 @@ function endPic(id){
 function collapsed(id){
  let q=groups[id],major=q&&q.end-q.start===Math.max(...groups.map(g=>g.end-g.start)),hot=q?mark(q.start,q.end-q.start):trace&&traceEnd()===id;
  let side=(q?major||id%2!==0:id==='out'||id==='embed')?1:-1;
- let s=1.21,offset=109,c=hot||major?blue:ink;
- let title=q?q.n+'×':endpointNames[id],desc=q?range(q.start,q.end):'';
+/*@site*/ let s=1.21,offset=109,c=q&&!mgVision()?palette52[rec.id][3]:hot||major?blue:ink;
+/*@classic: let s=1.21,offset=109,c=hot||major?blue:ink;
+@end*/ let title=q?q.n+'×':endpointNames[id],desc=q?range(q.start,q.end):'';
  if(mgVision()&&q?.start===48){title='2 layers';desc='L49–50'}
  let glyph=q?stack(q.start,q.end-q.start,Math.max(q.period,4)):endPic(id);
  if(trace&&current()&&!q){
   if(id==='input')desc='ID '+current().ids[token];
   if(id==='out'&&t===p.num_layers+2)desc=JSON.stringify(current().predictions[token][0].text).slice(0,12)
  }
- let caption=txt(side*(offset+13),desc?-2:5,esc(title),q&&(!mg()||title.length<7)?23:16,c,side>0?'start':'end',false,650);
- if(desc)caption+=mono(side*(offset+13),19,esc(desc),hot?blue:'#536780',side>0?'start':'end',12);
- let controlX=offset;
+/*@site*/ if(q&&!mgVision()){
+ title=q.period===1?(q.n+(isMoE(q.start)?'× MoE':q.n===1?' layer':' layers')):q.n+' × '+q.period;
+ desc=range(q.start,q.end)+(q.period===1?' · '+compact(name(p.layer_types[q.start])):' · '+q.period+' layers')
+ }else if(!q&&!trace&&!mgVision()&&p.vocab_size&&['head','embed'].includes(id))desc=(id==='head'?[p.hidden_size,p.vocab_size]:[p.vocab_size,p.hidden_size]).map(fmt).join(' → ');
+ let caption=txt(side*(offset+13),desc?-2:5,esc(title),q&&(!mg()||title.length<7)?17:16,c,side>0?'start':'end',false,650);
+/*@classic: let caption=txt(side*(offset+13),desc?-2:5,esc(title),q&&(!mg()||title.length<7)?23:16,c,side>0?'start':'end',false,650);
+@end*/ if(desc)caption+=mono(side*(offset+13),19,esc(desc),hot?blue:'#536780',side>0?'start':'end',12);
+/*@site*/ if(q&&!numbered()&&!mgVision()){
+ const tx=-side*85,align=side>0?'end':'start';
+ const seq=runs(p.layer_types.slice(q.start,q.start+q.period).map(k=>compact(name(k))));
+ let labels=q.period===1?[fmt(p.hidden_size)+' wide',feed(q.start)]:seq.map(([label,n])=>(n>1?n+'× ':'')+label);
+ if(labels.length>3)labels=[q.period+' layers',fmt(p.hidden_size)+' wide'];
+ labels.forEach((l,j)=>caption+=txt(tx,5+(j-(labels.length-1)/2)*16,esc(l),Math.min(13,190/l.length),c,align,false,550))
+ }
+ if(q&&numbered()){
+ const dense=q.start<p.dense_layers,facts=blockFacts(p);
+ const side2=side>0?'start':'end';
+ caption+=mono(side*(offset+13),35,p.num_attention_heads+' heads',blue,side2,12);
+ const tx=-side*85,align=side>0?'end':'start';
+ caption+=txt(tx,-9,dense?feed(q.start).replace(/ FFN$/,''):facts.routing,14,ink,align,false,600)
+ +mono(tx,10,dense?facts.dense+' wide':facts.shared,blue,align,12)
+ +mono(tx,27,dense?'':facts.expert+' wide',blue,align,12)
+ }
+/*@classic:@end*/ let controlX=offset;
  let drawing=path('M'+side*(q?53:52)*s+' 0H'+side*offset,c,1.2,dash)+dot(side*offset,0,2.6,c);
  let action="toggle('"+id+"')";
  let plus=control(-side*controlX,0,false);
  if(major||hot)plus=group(-side*controlX,0,dot(0,0,15,blue)+path('M-6 0H6M0 -6V6','white',2));
  return hit('slot-'+id,q?'Expand '+title+' '+desc:'Expand '+title,action,
- target(-216,-42,432,84)+drawing+caption+plus+
- (hot?pen(0,0,s*64,true):'')+'<g class="glyph">'+scaleAt(0,0,s,glyph)+'</g>')
+/*@site*/ target(-216,-42,432,84)+drawing+caption+(q&&!mgVision()?group(-side*105,0,plus):plus)+
+/*@classic: target(-216,-42,432,84)+drawing+caption+plus+
+@end*/ (hot?pen(0,0,s*64,true):'')+'<g class="glyph">'+scaleAt(0,0,s,glyph)+'</g>')
 }
 function operationList(i){
  layer=i;
  let items=[],residual=[];
  function push(label,k,a,accent){
   let j=items.length;
-  items.push({label,pic:icon(k),kind:k,hot:accent,id:'op'+i+'-'+j,detail:label})
- }
+/*@site*/  items.push({label,sub:numbered()?operationCaption(p,a,k,isMoE(i)):'',pic:icon(k),kind:k,hot:accent,id:'op'+i+'-'+j,detail:label})
+/*@classic:  items.push({label,pic:icon(k),kind:k,hot:accent,id:'op'+i+'-'+j,detail:label})
+@end*/ }
  for(let a of slots()){
   let start=items.length,norm=mgVision()?'LayerNorm':mgText()||rec.tags.rmsnorm?'RMSNorm':'Norm';
   push(norm,'norm',0,focusTag==='rmsnorm');
@@ -124,7 +149,11 @@ function ioNodes(id){
 
 function traceEnd(){return t===0?'embed':t===p.num_layers+1?'head':t===p.num_layers+2?'out':''}
 function activate(key){
- const node=scene.points.get(key);
+/*@site*/ if(scene.points.get(key)?.v.root!=null){
+ const q=groups[scene.points.get(key).v.root];
+ if(q&&q.n>1&&!openings.has(key)){if(hasRepeat(q)){openPath([key,repKey(q.start)]);draw(null,repKey(q.start))}else jump(q.start);return}
+ }
+/*@classic:@end*/ const node=scene.points.get(key);
  if(!node)return;
  const {v,parents}=node;
  if(trace&&timer){pause();panel()}
@@ -179,8 +208,9 @@ function showConcepts(){
 }
 function jump(i){
  if(i<0)return;
- clearFocus();selectedLayer=i;openPath([...ancestry(i),layerKey(i)]);
- draw(null,layerKey(i))
+/*@site*/ clearFocus();openings.clear();selectedLayer=i;openPath([...ancestry(i),layerKey(i)]);
+/*@classic: clearFocus();selectedLayer=i;openPath([...ancestry(i),layerKey(i)]);
+@end*/ draw(null,layerKey(i))
 }
 function concept(k,next=false){
  let at=selectedLayer,prior=focusTag;clearFocus();
@@ -232,5 +262,6 @@ function init(i,vision=false){
  $('concepts').innerHTML=Object.keys(rec.tags).map(k=>btn(tagName(k),"concept('"+k+"')",'','data-key="'+k+'"')).join('');
  $('key').innerHTML=Object.keys(p.layer_type_counts).map(k=>'<span><i style="background:'+color(k)[1]+';color:'+color(k)[2]+'"></i>'+name(k)+' × '+p.layer_type_counts[k]+'</span>').join('');
  $('source').innerHTML='<a target="_blank" rel="noopener" href="'+url(p.config_file)+'">Config ↗</a>　<a target="_blank" rel="noopener" href="'+url('README.md')+'">Model card ↗</a>';
- panel();resetView()
+/*@site*/ host.dataset.groups=JSON.stringify(groups);
+/*@classic:@end*/ panel();resetView()
 }

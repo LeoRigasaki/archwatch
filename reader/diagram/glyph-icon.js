@@ -35,7 +35,7 @@ function icon(k,label=''){
   let count=Math.min(9,p.short_conv_kernel||p.linear_attn_conv_kernel||p.mamba_conv_kernel||5);
   a=tile(0,27,58,8,pal)+arr(count,j=>{let x=(j-(count-1)/2)*97/(count-1),y=6+Math.sin(j*.95)*5;return path('M'+x+' '+y+'Q0 -39 0 -22',mint,1.2)+tile(x,y,7,15,j===count-1?lapis:teal)})+tile(0,-22,12,10,lapis)
  }else{
-  let ratio=mgText()||globalKV(k)?16:Math.max(1,Math.min(4,Math.round(p.num_attention_heads/p.num_kv_heads)||2)),h=mgVision()?16:unified()&&k===S?kvCount(k):Math.min(4,kvCount(k)||4),q=h*ratio;
+/*@site*/  const {ratio,h,q}=iconHeads(p,k,compactIcon);/*@classic:  let ratio=mgText()||globalKV(k)?16:Math.max(1,Math.min(4,Math.round(p.num_attention_heads/p.num_kv_heads)||2)),h=mgVision()?16:unified()&&k===S?kvCount(k):Math.min(4,kvCount(k)||4),q=h*ratio;@end*/
   a=tile(0,27,59,7,pal)+arr(q,j=>{let x=(j+.5)*106/q-53,y=(Math.floor(j/ratio)+.5)*106/h-53;
   return path('M'+x+' 10Q'+x+' -12 '+y+' -20',j<ratio?blue:faint,1.2)+tile(x,9,Math.min(10,49/q),12,j<ratio?lapis:pal)})+arr(h,j=>tile((j+.5)*106/h-53,-19,12,12,j?c:lapis))
  }

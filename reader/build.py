@@ -8,6 +8,7 @@ from collections import Counter
 from pathlib import Path
 
 from catalog import CATALOG, load_catalog
+from integrated.render import javascript, palette
 from validation import validate_linear_attention, validate_vision_adapter
 
 ROOT = Path(__file__).resolve().parent
@@ -287,7 +288,19 @@ def diagram_source(name, directory=ROOT / "diagram"):
     return source
 
 
-def render(data, diagram):
+def slot(template, name, value):
+    marker = f"/*@{name}*/"
+    if template.count(marker) != 1:
+        raise ValueError(f"Expected one {name} slot")
+    return template.replace(marker, value)
+
+
+def reader_library(data, diagram):
+    by_id = {d["id"]: d for d in diagram["models"]}
+    return dict(data, concepts=diagram["tags"], models=[dict(m, diagram=by_id[m["id"]]) for m in data["models"]])
+
+
+def render(data, diagram, *, site=False):
     validate(data, diagram)
 
     def read(path):
@@ -303,36 +316,30 @@ def render(data, diagram):
     )
     if hybrid:
         names.insert(-1, "hybrid")
-    code = "\n".join(diagram_source(name) for name in names)
+    modules = [javascript(diagram_source(name), site=site) for name in names]
+    if site:
+        modules[:0] = [
+            "const compactIcon=false;",
+            palette(data["models"]),
+            read("diagram/block-facts.js"),
+        ]
+    panel = read("integrated/layout.js") + read("integrated/panel.js") if site else ""
+    code = slot("\n".join(modules), "panel", panel)
     extra = "\n" + read("src/runtimes.js") if any("runtimes" in m.get("cache", {}) for m in data["models"]) else ""
-    by_id = {d["id"]: d for d in diagram["models"]}
-    library = dict(data, concepts=diagram["tags"], models=[dict(m, diagram=by_id[m["id"]]) for m in data["models"]])
+    library = reader_library(data, diagram)
     viewer = (
         'function createDiagram(host,readerToken,onFull,library){\nconst document=host.attachShadow({mode:"open"});\n'
         + f"document.innerHTML={js(markup)};\nconst D={{models:library.models.map(m=>m.diagram),tags:library.concepts}};\n"
         + code
         + "\n}\n"
     )
-    app = read("src/app.js")
-    if hybrid:
-        app = app.replace(
-            "function archText(x){",
-            "function archText(x){if(x.diagram?.graph?.sections?.linear_attention||x.diagram?.graph?.sections?.kda_linear)return esc(x.profile.intro);",
-        )
-        app = app.replace(
-            "x.layers.includes('linear_attention')?",
-            "(x.layers.includes('linear_attention')||x.layers.includes('kda_linear'))?",
-        )
-    # Preserve the approved standalone Reader byte for byte.
-    if graphs:
-        before_start, start, after_start = app.rpartition("startReader();")
-        if not start:
-            raise ValueError("Missing Reader startup call")
-        app = before_start + read("src/publisher-fallbacks.js") + start + after_start
+    app = javascript(read("src/app.js"), site=site, hybrid=hybrid)
+    app = slot(app, "publishers", read("src/publisher-fallbacks.js") if graphs else "")
+    navigation = javascript(read("src/architecture.js"), site=site)
     return (
-        read("src/frame.html")
+        slot(read("src/frame.html"), "phone", read("integrated/phone.css") if site else "")
         .replace("CSSHERE", read("src/theme.css"))
-        .replace("JSHERE", viewer + read("src/architecture.js") + "\n" + app + extra)
+        .replace("JSHERE", viewer + navigation + "\n" + app + extra)
         .replace("DATAHERE", js(library))
     )
 
@@ -360,6 +367,8 @@ def build(out, variants=(), *, catalog=CATALOG, model_id=None, extra=(), qualifi
     content = render(data, diagram).encode()
     write(out, content)
     print(f"{len(data['models'])} models · {hashlib.sha256(content).hexdigest()} · {out}")
+
+    return data, diagram
 
 
 if __name__ == "__main__":
