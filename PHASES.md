@@ -1,6 +1,10 @@
 # ArchWatch phases and research record
 
-**Phase 6A catalog integrity review complete.** The [46-model matrix](docs/architecture-coverage-46.csv) and [review decisions](docs/catalog-integrity-6a.md) supersede the [52-model baseline](docs/architecture-audit.md). **6C complete for the reviewed catalog.** [Evidence collection and offline replay](docs/collection-6c.md) verified all 46 checkpoints. Preserve the 25 implementation holds. **7A automated checks complete locally.** [Benchmark and review protocol](docs/benchmark-7a.md) covers 46 models and 344 checks. **7A.3 complete and consolidated with 6B, 6C and 7A in [#78](https://github.com/LeoRigasaki/archwatch/pull/78).** Codex reviewed it independently; the three admission edge cases it found (block precedence, bias dtypes, malformed tie flags) are fixed and tested. The AI blind review shows 100% agreement across the evaluated 30 checkpoints, not human validation. One [evidence conflict](reader/evidence/conflicts.yaml) recorded and held: Kimi-K3 stores `A_log` as `[128]`, its pinned code allocates `[96]`. [Counting conventions](config/counting-conventions.yaml) are now explicit and tested, and 6B admission enforces a vocabulary check (extra embedding rows hold, missing rows block; all 46 pass). Next collect independent human labels for the frozen 30 and judge source support before 6D. The separate publisher review remains open. The release path still uses the original inputs. Keep V2.1 unchanged. No new models, provider calls, redesign or deployment are authorized.
+**Next — Phase 7A.4, independent human review.** Use the [review protocol](docs/benchmark-7a.md) to collect blind labels and citation verdicts for 30 checkpoints before 6D. Keep AI results hidden from reviewers. The publisher review remains open. Preserve V2.1 and all 25 implementation holds.
+
+**Release state.** [PR #78](https://github.com/LeoRigasaki/archwatch/pull/78) merged at `7599ae8`. [Main verification](https://github.com/LeoRigasaki/archwatch/actions/runs/52574936392) passed the gated fetch and full browser and qualification checks. Core CI reported 698 passes and seven skips. Reader and Compare matched their pins. Production remains at `6589c7e`. The release path still uses the original inputs.
+
+**Housekeeping.** Removed ten merged local branches, four merged remote branches and both benchmark previews. [Vercel configuration](vercel.json) disables automatic Git deployments on every branch. Release manually only with explicit approval. No new models, provider calls or redesign authorized.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -31,6 +35,9 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 | 4.7 | Recovered branch evidence (`f3e32c8`), retired development Gemini calls (`f607073`) and added sparse-indexer recognition (`0e20152`). | Daily discovery is read-only. Keep visitor assistance independent. |
 | 4.7.6 · parked | Claude Cloud returned GLM-4.7-Flash research. The private pilot merge displayed Claude as co-author. Local Gemini tests followed. | No provider selected for automatic research, commits or publication. |
 | 5A | [#74](https://github.com/LeoRigasaki/archwatch/pull/74) replaced the frozen Compare export. [#75](https://github.com/LeoRigasaki/archwatch/pull/75) shared drawing sources, model facts and layer runs and retired 29 snippet patches. | The [foundation review](docs/shared-diagram-foundation.md) recorded 537 tests, 8,808 DOM comparisons and 12 matching settled screenshots. Keep the approved Architecture tab unchanged. |
+| 6A | [#77](https://github.com/LeoRigasaki/archwatch/pull/77) established the [46-model matrix](docs/architecture-coverage-46.csv) and [review decisions](docs/catalog-integrity-6a.md). | The [52-model baseline](docs/architecture-audit.md) is historical. |
+| 6B–6C | `7599ae8` consolidated [admission](docs/admission-6b1.md), vocabulary safeguards and [evidence collection](docs/collection-6c.md) for 46 checkpoints. | Keep the [counting rules](config/counting-conventions.yaml) and implementation holds in force. |
+| 7A.1–7A.3 | `7599ae8` includes 344 automated matches and 240/240 AI field matches across 30 checkpoints. | Human validation remains open. [Kimi-K3 evidence](reader/evidence/conflicts.yaml) shows stored A_log width 128 versus 96 in code. Kimi-K3.1-Pro routing remains held. |
 
 ## Phase 5B — Site homepage
 
@@ -131,7 +138,7 @@ Possible transport is Discord interactions through a serverless endpoint to GitH
 - [x] Independent AI blind review of all 30: 100% agreement across the evaluated checkpoints ([report](results/benchmark-7a-ai.json), [sanitized review](evals/ai-review-7a2.json)). Not human validation and not generalization.
 - [x] Record the Kimi-K3 `A_log` stored-versus-implementation conflict without changing the published total, and hold it. Document and test the version-2 counting rules; report the untested padding rule.
 - [x] Enforce the vocabulary and embedding check in both 6B builders, `validate()` and the compile paths. No checkpoint gained a hold.
-- [ ] Human review of all 30 checkpoints, with citation verdicts. Reserve a genuinely unseen cohort for future generalization testing.
+- [ ] **7A.4** Human review of all 30 checkpoints, with citation verdicts. Reserve a genuinely unseen cohort for future generalization testing.
 - [ ] Publish per-family errors, field accuracy, citation precision, missed mechanisms, abstention and unsupported acceptance. Require zero unsupported admissions on the evaluation set.
 
 ### 7B — Read-only API and MCP
