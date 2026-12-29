@@ -1,0 +1,27 @@
+# Recorded disagreements between a checkpoint's stored tensors and the implementation pinned with it.
+#
+# Stored-tensor correctness and implementation compatibility are separate claims:
+#   stored          shapes agree with the config across every layer and are counted as stored (reader/hybrid_oracle.py)
+#   implementation  the pinned modelling code, read as text and never executed, allocates the same shape
+# An entry is exact: checkpoint and revision, tensor, both shapes, the source file by sha256 and line. It is not a
+# rule. reader/implementation_conflicts.py re-derives every conflict from the pinned bytes and fails if one appears
+# that is not recorded here, or if a recorded one is no longer reproduced. Changing an entry requires review.
+version: 1
+conflicts:
+  moonshotai/Kimi-K3@0352df43ab9ad7b90c37b473adbcdda2d4a7a66b:
+    - tensor: self_attn.A_log
+      layers: 69  # every Kimi Delta Attention layer
+      stored: [128]  # equals linear_attn_config.head_dim
+      implementation: [96]  # self.num_heads = linear_attn_config["num_heads"]
+      implementation_key: linear_attn_config.num_heads
+      source: modeling_kimi_linear.py
+      sha256: 9e3564c70ac21854ce5a090cc946c5dc76b70d1050ef50840449181a20fff44a
+      lines: L486, L520–521
+      counted: stored
+      params_effect: -2208  # counting the implementation shape instead: 69 × (96 − 128)
+      published: unchanged  # params_total 2,779,931,837,184 counts the stored tensors
+      consequence: The pinned code cannot load these tensors with strict shape checking. Execution semantics of the
+        per-head decay are therefore unverified for this checkpoint.
+      hold: Implementation conflict on KDA A_log; the stored count stands, implementation compatibility is unverified.
+      recorded: 2026-12-29
+      found_by: Phase 7A blind AI review, confirmed against the pinned source

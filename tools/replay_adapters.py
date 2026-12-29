@@ -13,6 +13,7 @@ import candidate_import as common
 import catalog
 import hybrid
 import hybrid_oracle
+import implementation_conflicts
 import release_policy
 import specgen
 from archwatch import extract, weights
@@ -325,6 +326,8 @@ def snapshot(mid):
     holds = []
     if mid in HOLDS:
         holds.append(HOLDS[mid])
+    # Recorded stored-versus-implementation disagreements (reader/evidence/conflicts.yaml) always hold the record.
+    holds.extend(implementation_conflicts.holds(f"{mid}@{rev}"))
     if mid.endswith("/Kimi-K3.1-Pro"):
         holds.append("Routing, DSA and residual mixing require implementation evidence")
     if route == "hybrid" and mid.startswith("Qwen/"):
