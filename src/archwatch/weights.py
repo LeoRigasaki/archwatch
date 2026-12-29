@@ -253,6 +253,24 @@ def active_params(counts: dict, num_experts: int | None, k: int | None) -> dict 
     }
 
 
+def vocabulary_matrices(tensors: dict[str, dict], *, num_layers=None) -> tuple[list[str], list[str], list[str]]:
+    """Names of the decoder's input embeddings, output-head weights and output-head biases (counting components).
+
+    Lookup tables (per-layer and n-gram embeddings), vision and audio embedders, MTP modules and layers stored after
+    num_layers are excluded, so a copy of the embedding inside an MTP layer is never mistaken for the input one.
+    """
+    inputs, heads, biases = [], [], []
+    for name in sorted(tensors):
+        if name.endswith(SCALE_SUFFIXES) or not main_language_tensor(name, num_layers):
+            continue
+        component = _component(name)
+        if component == "embedding" and _layer_idx(name) is None:
+            inputs.append(name)
+        elif component == "lm_head":
+            (biases if name.endswith(".bias") else heads).append(name)
+    return inputs, heads, biases
+
+
 def layer_kinds(tensors: dict[str, dict], *, num_layers=None) -> list[str]:
     """Mixer kind of each decoder layer (0-based), read from which tensors the layer has.
 

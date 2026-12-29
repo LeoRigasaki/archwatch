@@ -1,0 +1,122 @@
+# Draft JSON Schema, encoded as YAML. Shadow importer only. No release authority.
+$schema: https://json-schema.org/draft/2020-12/schema
+title: ArchWatch candidate v1
+type: object
+additionalProperties: false
+required: [version, checkpoint, adapter, components, counts, evidence, review]
+properties:
+  version: {const: 1}
+  checkpoint:
+    type: object
+    additionalProperties: false
+    required: [repo, revision]
+    properties:
+      repo: {type: string, pattern: '^[A-Za-z0-9_-][A-Za-z0-9_.-]*/[A-Za-z0-9_-][A-Za-z0-9_.-]*$'}
+      revision: {$ref: '#/$defs/revision'}
+      replaces: {$ref: '#/$defs/revision'}
+  adapter: {$ref: '#/$defs/name'}
+  components:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, role, scope, layers, schedule, operations]
+      properties:
+        id: {$ref: '#/$defs/name'}
+        role: {enum: [decoder, encoder, embedding, projector, head, mtp, auxiliary]}
+        scope: {enum: [drawn, counted_only, held]}
+        layers: {type: integer, minimum: 0}
+        schedule:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [repeat, pattern]
+            properties:
+              repeat: {$ref: '#/$defs/positive'}
+              pattern:
+                type: array
+                minItems: 1
+                items: {$ref: '#/$defs/refs'}
+        operations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, mechanism, inputs, dimensions, tensors, state, evidence]
+            properties:
+              id: {$ref: '#/$defs/name'}
+              mechanism: {$ref: '#/$defs/name'}
+              inputs: {type: array, items: {$ref: '#/$defs/name'}}
+              dimensions:
+                type: object
+                additionalProperties: {$ref: '#/$defs/positive'}
+              attributes:
+                type: object
+                additionalProperties:
+                  oneOf:
+                    - {type: [string, number, boolean]}
+                    - {type: array, items: {type: [string, number, boolean]}}
+              tensors:
+                type: object
+                additionalProperties: {type: array, items: {$ref: '#/$defs/positive'}}
+              state: {type: array, uniqueItems: true, items: {$ref: '#/$defs/name'}}
+              evidence: {$ref: '#/$defs/refs'}
+      allOf:
+        - if: {properties: {scope: {const: drawn}}}
+          then: {properties: {operations: {minItems: 1}}}
+        - if: {properties: {layers: {minimum: 1}}}
+          then: {properties: {schedule: {minItems: 1}}}
+  counts:
+    type: object
+    additionalProperties: false
+    required: [policy, total, embedding, active, mtp, evidence]
+    properties:
+      policy: {const: 2}
+      total: {$ref: '#/$defs/positive'}
+      embedding: {type: integer, minimum: 0}
+      active: {type: [integer, 'null'], minimum: 1}
+      mtp: {type: integer, minimum: 0}
+      evidence: {$ref: '#/$defs/refs'}
+  evidence:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, kind, source, revision, sha256, locator, claims]
+      properties:
+        id: {$ref: '#/$defs/name'}
+        kind: {enum: [config, inventory, index, implementation, paper, card, legacy]}
+        source: {$ref: '#/$defs/name'}
+        revision: {$ref: '#/$defs/name'}
+        sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        locator: {$ref: '#/$defs/name'}
+        claims: {$ref: '#/$defs/refs'}
+  review:
+    type: object
+    additionalProperties: false
+    required: [status, holds]
+    properties:
+      status: {enum: [draft, held, ready_for_review, rejected]}
+      holds: {type: array, items: {$ref: '#/$defs/name'}, uniqueItems: true}
+    allOf:
+      - if: {properties: {status: {const: ready_for_review}}}
+        then: {properties: {holds: {maxItems: 0}}}
+      - if: {properties: {status: {const: held}}}
+        then: {properties: {holds: {minItems: 1}}}
+allOf:
+  - if:
+      properties:
+        review: {properties: {status: {const: ready_for_review}}}
+    then:
+      properties:
+        components:
+          contains: {properties: {scope: {const: drawn}}}
+          items: {properties: {scope: {enum: [drawn, counted_only]}}}
+$defs:
+  positive: {type: integer, minimum: 1}
+  revision: {type: string, pattern: '^[0-9a-f]{40}$'}
+  name: {type: string, pattern: '\S'}
+  refs: {type: array, minItems: 1, uniqueItems: true, items: {$ref: '#/$defs/name'}}

@@ -10,6 +10,8 @@ The shared GLM family card discusses larger models; its 9B dimensions come from 
 uv run --frozen python tools/evaluate_gold.py
 ```
 
-The evaluator requires the exact labeled revision and scores `published` fields only. Missing/withheld fields count as failures. Results are per field and per model in `results/gold-exact-match.{json,md}`. `results/backfill-before-fixes.*` preserves the initial 117/144 comparison; missing held models count as missing, not excluded from the denominator. The current report is 144/144 after rule development.
+The historical evaluator scores published values. Use the [7A benchmark](../docs/benchmark-7a.md) for strict revision matching against the current release. Missing/withheld fields count as failures. Results are per field and per model in `results/gold-exact-match.{json,md}`. `results/backfill-before-fixes.*` preserves the initial 117/144 comparison; missing held models count as missing, not excluded from the denominator. The historical report is 144/144 after rule development.
+
+`ai-review-7a2.json` is a separate, unsigned **AI blind review** of the 30-checkpoint 7A cohort, sanitized from the reviewer's own folder with SHA-256 provenance. It is not a label set: every record has `human_reviewed: false`, it never enters `gold/` or `heldout/`, and its score lives in `results/benchmark-7a-ai.json`, apart from human review. Keep it away from human reviewers until their labels are frozen. See the [7A benchmark](../docs/benchmark-7a.md#independent-ai-review-7a3).
 
 This is a **development set used to fix the rules**. Its score does not establish generalization, calibrated verifier confidence, diagram semantic accuracy, cache/runtime correctness or the project's 95% held-out target. A separate unseen model set and human review are still needed. Cache estimates and active-parameter conventions are outside these labels.
