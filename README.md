@@ -14,10 +14,11 @@ Use Python 3.12 and uv. The production build uses committed inputs and needs no 
 uv sync --locked --python 3.12
 uv run --frozen python tools/release.py
 uv run --frozen python tools/check_release.py
-python3 -m http.server 8000 --directory site
+uv run --frozen python tools/check_routes.py
+uv run --frozen python tools/preview.py 8000
 ```
 
-The browser check needs Chrome. The build replaces the generated site directory. Reader is the homepage and Compare V4.1 is served at /compare.html. The supporting exporter in reference_pages.py preserves the separate model reference archive, review queue, downloads, concept lessons and feed. Archive membership is independent of the Reader catalog.
+The browser check needs Chrome. The build replaces the generated site directory. Open http://127.0.0.1:8000/ for the homepage or /sitemap for the full route list. Use the preview server for clean URLs. The release packages Reader at /models/{publisher}/{model}, Compare at /compare, the searchable finder at /models, rankings, concept guides and the feed. Legacy archive tests write only to build/reference.
 
 ## Release policy
 

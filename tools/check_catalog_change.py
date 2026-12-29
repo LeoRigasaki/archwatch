@@ -43,6 +43,11 @@ def without(rows, titles):
     return [r for r in rows if not any(t in r for t in titles)]
 
 
+def reader_url(folder):
+    page = folder / "reader.html"
+    return (page if page.exists() else folder / "index.html").as_uri()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sites", type=Path, nargs=2)
@@ -53,8 +58,8 @@ def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome")
         for width in (1440, 390):
-            pb, eb = load(browser, (base / "index.html").as_uri(), width)
-            pc, ec = load(browser, (cand / "index.html").as_uri(), width)
+            pb, eb = load(browser, reader_url(base), width)
+            pc, ec = load(browser, reader_url(cand), width)
             ids_b, ids_c = (p.evaluate("M.map(m=>m.id)") for p in (pb, pc))
             assert set(ids_b) - set(ids_c) == set(args.removed) and set(ids_c) <= set(ids_b)
             titles = [pb.evaluate("i=>M.find(m=>m.id===i).title", r) for r in args.removed]
@@ -65,16 +70,16 @@ def main():
             # Cold deep links: every retained model opens identically; a removed one is named, not impersonated.
             for mid in ids_c:
                 for view in ("", "&view=architecture"):
-                    url = "index.html#model=" + quote(mid, safe="") + view
+                    url = "#model=" + quote(mid, safe="") + view
                     pages = []
                     for p, site in ((pb, base), (pc, cand)):
                         p.goto("about:blank")
-                        p.goto((site / url).as_uri() if False else site.as_uri() + "/" + url)
+                        p.goto(reader_url(site) + url)
                         pages.append(p.evaluate("[document.title, main.innerHTML]"))
                     assert pages[0] == pages[1], ("reader link", width, mid, view)
             for mid in args.removed:
                 pc.goto("about:blank")
-                pc.goto(cand.as_uri() + "/index.html#model=" + quote(mid, safe=""))
+                pc.goto(reader_url(cand) + "#model=" + quote(mid, safe=""))
                 notice = pc.locator(".missing").inner_text()
                 assert mid in notice and "not in the ArchWatch catalog" in notice
                 assert pc.evaluate("M.every(m=>m.id!==%s)" % json.dumps(mid))

@@ -243,7 +243,7 @@ def test_reference_values_never_reach_records_site_or_gold():
     for path in list((ROOT / "src").rglob("*.py")) + [ROOT / "reference_pages.py", ROOT / "run.py", ROOT / "watch.py"]:
         text = path.read_text()
         assert "reference_audit" not in text and "reference-audit" not in text, path
-    assert "reference-audit" not in (ROOT / "site/review/index.html").read_text()
+    assert "reference-audit" not in (ROOT / "build/reference/review/index.html").read_text()
     assert not list((ROOT / "results").glob("reference-*"))  # reports live only in the ignored cache
 
 

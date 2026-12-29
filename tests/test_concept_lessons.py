@@ -12,7 +12,7 @@ from test_browser_console import chrome, server  # noqa: F401
 from test_site import builder
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE = ROOT / "site"
+SITE = ROOT / "build/reference"
 
 
 def test_every_guide_has_an_original_worked_lesson_and_downloadable_figure():

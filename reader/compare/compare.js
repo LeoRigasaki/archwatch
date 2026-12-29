@@ -44,7 +44,7 @@ function visuals(){const ms=[A,B].filter(Boolean),{S,usedW,unit}=mkS();
   ffn:vrow('Feed-forward','Width each token passes through, same scale<br>'+key(['#1c50f5','expert'],['#ffcf8f','shared'],['#8bdbcd','dense']),Fd,cap.ffn),
   experts:ms.some(m=>P(m,'moe_num_experts'))?vrow('Experts','1 tile = 1 expert<br>'+key(['#1c50f5','used per token'],['#e7edf7','waiting']),Ex,cap.experts):''}}
 
-const readerHref=m=>'index.html#model='+encodeURIComponent(m.id)+'&view=architecture';
+const readerHref=m=>'/models/'+m.id.toLowerCase();
 const overviewHref=m=>'#model='+encodeURIComponent(m.id);
 function blueprint(){const ga=A?groupsOf(A):[],gb=B?groupsOf(B):[],keys=[];
  for(const g of [...ga,...gb])if(!keys.includes(g.align))keys.push(g.align);
@@ -212,8 +212,9 @@ function emptyState(){
   '<div class="sub" style="margin-top:22px">Or start from a comparison</div><div class="pairs">'+PAIRS.map(([a,b])=>'<button onclick="setPair(\''+a+'\',\''+b+'\')">'+logo(byId[a])+esc(byId[a].title)+' <span class="vs">vs</span> '+logo(byId[b])+esc(byId[b].title)+'</button>').join('')+'</div></div><div class="ghost">'+ghost+'</div></div>'}
 function similar(m){return MS.filter(x=>x.id!==m.id).sort((x,y)=>Math.abs(Math.log(x.params.total/m.params.total))-Math.abs(Math.log(y.params.total/m.params.total))).slice(0,5)}
 
-function save(){if(solo){history.replaceState(null,'','#model='+encodeURIComponent(solo.id)+(openSec?'&mech='+encodeURIComponent(openSec):''));return}
- const q=[A&&'a='+encodeURIComponent(A.id),B&&'b='+encodeURIComponent(B.id),(A||B)&&tab!=='overview'&&'tab='+tab,(A||B)&&tab==='customize'&&'facts='+facts.join(','),onlyDiff&&'diff=1'].filter(Boolean).join('&');history.replaceState(null,'',q?'#'+q:location.pathname)}
+function stateUrl(q){return location.pathname+(q?(location.protocol==='file:'?'#':'?')+q:'')}
+function save(){if(solo){history.replaceState(null,'',stateUrl('model='+encodeURIComponent(solo.id)+(openSec?'&mech='+encodeURIComponent(openSec):'')));return}
+ const q=[A&&'a='+encodeURIComponent(A.id),B&&'b='+encodeURIComponent(B.id),(A||B)&&tab!=='overview'&&'tab='+tab,(A||B)&&tab==='customize'&&'facts='+facts.join(','),onlyDiff&&'diff=1'].filter(Boolean).join('&');history.replaceState(null,'',stateUrl(q))}
 function openOverview(id){missing=[];solo=byId[id];openSec=null;selStep=null;render();scrollTo(0,0)}
 function setSide(s,id){missing=[];if(s==='m'){solo=byId[id];openSec=null;selStep=null}else if(s==='a')A=byId[id];else B=byId[id];render()}
 function setPair(a,b){missing=[];A=byId[a];B=byId[b];render()}
@@ -226,7 +227,7 @@ function filterModels(q,side){const ql=q.toLowerCase().trim(),hits=MS.filter(m=>
  $('matches').innerHTML=hits.length?hits.map(m=>{const tag=[A?.id===m.id&&'A',B?.id===m.id&&'B'].filter(Boolean),mine=(side==='a'?A:B)?.id===m.id;
   return '<button class="item'+(tag.length?' picked':'')+'"'+(mine?' aria-current="true"':'')+' onclick="$(\'dlg\').close();setSide(\''+side+'\',\''+m.id+'\')">'+logo(m)+'<span class="nm">'+esc(m.title)+'</span>'+(tag.length?'<small class="tag">✓ Comparing as '+tag.join(' and ')+'</small>':'<small>'+esc(m.publisher)+' · '+scale(m.params.total)+'</small>')+'</button>'}).join('')
   :'<div class="nores">No model matches “'+esc(q)+'”. Try a publisher name or a size such as 8B.</div>'}
-const h=new URLSearchParams(location.hash.slice(1));missing=['a','b','model'].map(k=>h.get(k)).filter(x=>x&&!byId[x]);A=byId[h.get('a')]||null;B=byId[h.get('b')]||null;if(!A&&B){A=B;B=null}
+const h=new URLSearchParams(location.hash.slice(1)||location.search);missing=['a','b','model'].map(k=>h.get(k)).filter(x=>x&&!byId[x]);A=byId[h.get('a')]||null;B=byId[h.get('b')]||null;if(!A&&B){A=B;B=null}
 if(h.get('tab'))tab=h.get('tab');if(h.has('facts'))facts=h.get('facts').split(',').filter(x=>FACTS.some(f=>f.id===x));if(h.get('diff')==='1')onlyDiff=true;
 if(h.get('model')&&byId[h.get('model')]){solo=byId[h.get('model')];if(h.get('mech'))openSec=h.get('mech')}
 render();

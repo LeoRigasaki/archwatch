@@ -8,7 +8,7 @@ from pathlib import Path
 from archwatch.card import parse_card, parse_release_date
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE = ROOT / "site"
+SITE = ROOT / "build/reference"
 
 
 def builder():

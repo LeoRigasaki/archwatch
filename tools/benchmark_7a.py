@@ -253,6 +253,8 @@ def read_models(site):
     pages = []
     for line in (ROOT / "reader/integrated/checksums.sha256").read_text().splitlines():
         pin, name = line.split()
+        if name == "index.html" and (site / "reader.html").exists():
+            name = "reader.html"
         raw = (site / name).read_bytes()
         if sha(raw) != pin:
             raise ValueError(f"Unreviewed page {name}")

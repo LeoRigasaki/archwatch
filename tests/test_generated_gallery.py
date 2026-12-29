@@ -64,7 +64,7 @@ def test_site_labels_which_diagram_is_shown():
     site = site_builder()
     published, _, _ = site.inventory()
     for stem, rec, _ in published.values():
-        page = (ROOT / "site/models" / f"{stem}.html").read_text()
+        page = (ROOT / "build/reference/models" / f"{stem}.html").read_text()
         if generated.select(rec):
             assert "Drawn by Gemini from verified fields," in page and "checks passed" in page, stem
             assert f'src="../diagrams/{stem}.svg"' in page, stem
@@ -84,5 +84,5 @@ def test_code_drawn_label_when_no_generated_diagram_passes(monkeypatch):
 
 
 def test_dense_models_show_all_active_parameters():
-    page = (ROOT / "site/models/microsoft__phi-2.html").read_text()
+    page = (ROOT / "build/reference/models/microsoft__phi-2.html").read_text()
     assert "active per token (dense)" in page and "not reported" not in page

@@ -824,7 +824,7 @@ def model_page(stem, rec, pub, published):
 <p class="byline">Listed by code from the verified diff: changes under 1% (or under 0.1B parameters) and weight-group bookkeeping are left out; numbers to 3 significant figures.</p></section>"""
     chosen = generated.select(rec)
     if chosen:
-        svg_path = ROOT / "site/diagrams" / f"{stem}.svg"
+        svg_path = archive_output() / "diagrams" / f"{stem}.svg"
         svg_path.parent.mkdir(parents=True, exist_ok=True)
         write_if_changed(svg_path, chosen[0])
         n = len(chosen[1]["checks_passed"])
@@ -1389,9 +1389,14 @@ CSS = (CODE / "reference_assets/style.css").read_text()
 JS = (CODE / "reference_assets/site.js").read_text()
 
 
+def archive_output():
+    # Keep compatibility fixtures separate from the deployable directory.
+    return ROOT / ("build/reference" if ROOT == CODE else "site")
+
+
 def main():
     published, held, seen = inventory()
-    site = ROOT / "site"
+    site = archive_output()
     write_if_changed(site / "style.css", CSS.lstrip())
     write_if_changed(site / "site.js", JS.lstrip())
     write_if_changed(site / "favicon.svg", (CODE / "reference_assets/favicon.svg").read_text())

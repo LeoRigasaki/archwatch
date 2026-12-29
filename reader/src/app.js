@@ -22,7 +22,8 @@ function illustration(model,token=0,large=false){
 }
 function shell(){
  if(page!=='read'||pending)showArchitecture(false);
-/*@site*/ $('nav').innerHTML=btn('Models','indexDialog()',page!=='rank'?'current':'')+btn('Rankings','rankPage()',page==='rank'?'current':'')+btn('Compare',"location.href='compare.html#a='+encodeURIComponent(m().id)");
+/*@site*/ if(location.protocol!=='file:')document.querySelector('.brand').onclick=()=>location.href='/';
+ $('nav').innerHTML=btn('Models',"location.href='/models'",page!=='rank'?'current':'')+btn('Rankings',"location.href='/rankings'",page==='rank'?'current':'')+btn('Compare',"location.href='/compare?a='+encodeURIComponent(m().id)");
 /*@classic: $('nav').innerHTML=btn('Models','indexDialog()',page!=='rank'?'current':'')+btn('Rankings','rankPage()',page==='rank'?'current':'');
 @end*/ $('lookup').innerHTML=ic('search')+'<span>Search</span><kbd>⌘ K</kbd>';$('settings').innerHTML=ic('settings');$('submit').innerHTML=ic(pending?'close':'send');
  $('q').placeholder=page==='rank'?'Ask about these rankings…':'Ask about '+m().title+'…';
@@ -30,7 +31,8 @@ function shell(){
  $('context').innerHTML=page==='answers'?btn(logo(m())+esc(m().title)+ic('down'),'indexDialog()','back'):''
 }
 function dialog(t,body){modal.innerHTML='<div class="row between"><h2>'+esc(t)+'</h2>'+btn(ic('close'),'modal.close()','ico')+'</div>'+body;if(!modal.open)modal.showModal()}
-function indexDialog(){dialog('Find a model','<input id="search" type="search" placeholder="Search '+M.length+' models or publishers" aria-label="Search models" oninput="listMatches(this.value)"><div class="list" id="matches"></div>');listMatches('');$('search').focus()}
+function indexDialog(){/*@site*/ if(location.protocol!=='file:'){location.href='/models';return}
+/*@classic:@end*/dialog('Find a model','<input id="search" type="search" placeholder="Search '+M.length+' models or publishers" aria-label="Search models" oninput="listMatches(this.value)"><div class="list" id="matches"></div>');listMatches('');$('search').focus()}
 function listMatches(q){$('matches').innerHTML=order.filter(i=>[M[i].title,M[i].id,M[i].publisher].join(' ').toLowerCase().includes(q.toLowerCase())).map(i=>btn(logo(M[i])+esc(M[i].title)+'<small>'+esc(M[i].publisher)+'</small>',"openModel("+i+",page==='read'?tab:'Overview')",'item' )).join('')||'<p>No matching model in this snapshot.</p>'}
 function openModel(i,t='Overview'){cancel();id=i;page='read';tab=t;modal.close();shell();main.innerHTML='<div class="hero"><div><div class="byline row">'+logo(m())+esc(m().publisher)+'<span class="sep">/</span><span class="extra">'+(m().reference?'Reference':'Open weights')+'</span></div>'+btn('<h1>'+esc(m().title)+'</h1>'+ic('down'),'indexDialog()','title')+'<p class="intro">'+esc(m().profile.intro)+'</p></div><button class="art" onclick="readTab(2)" aria-label="Explore architecture">'+illustration(m())+'</button><button class="askAbout" onclick="openQuestion()" aria-expanded="false"></button></div><div class="tabs row" id="tabs"></div><article id="article" class="article"></article>';readTab(['Overview','Benchmarks','Architecture','Limitations'].indexOf(t));if(t==='Overview')window.scrollTo(0,0)}
 function readTab(i){

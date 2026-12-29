@@ -1,10 +1,12 @@
 # ArchWatch phases and research record
 
-**Next — Phase 7A.4, independent human review.** Use the [review protocol](docs/benchmark-7a.md) to collect blind labels and citation verdicts for 30 checkpoints before 6D. Keep AI results hidden from reviewers. The publisher review remains open. Preserve V2.1 and all 25 implementation holds.
+**Current checkpoint — 5B and 5C integrated locally.** The approved homepage, model finder and clean routes are part of the release build on top of `b7c7028`. Deployment pending. Review the local build with `python tools/preview.py`. Automatic deployment stays disabled. Release manually only on request. Resume with the 6D.1 review and 6D.2 registry. Gemini experiments are parked.
+
+**Research — Phase 6D.1 audit files are local pending CSV review.** Only discovery runs automatically; the 6B importer replays the 46 exactly and cannot admit a new checkpoint. Next is 6D.2, the mechanism registry. Phase 7A.4 is out of scope. Preserve V2.1, all 25 implementation holds and the existing approval rules for new adapters and publication. The publisher review remains open.
 
 **Release state.** [PR #78](https://github.com/LeoRigasaki/archwatch/pull/78) merged at `7599ae8`. [Main verification](https://github.com/LeoRigasaki/archwatch/actions/runs/52574936392) passed the gated fetch and full browser and qualification checks. Core CI reported 698 passes and seven skips. Reader and Compare matched their pins. Production remains at `6589c7e`. The release path still uses the original inputs.
 
-**Housekeeping.** Removed ten merged local branches, four merged remote branches and both benchmark previews. [Vercel configuration](vercel.json) disables automatic Git deployments on every branch. Release manually only with explicit approval. No new models, provider calls or redesign authorized.
+**Housekeeping.** Removed ten merged local branches, four merged remote branches and both benchmark previews. [Vercel configuration](vercel.json) disables automatic Git deployments on every branch. Release manually only with explicit approval. Homepage and finder approved. No new models or provider calls in this change.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -13,10 +15,10 @@
 | 1 | 5D alongside 6A | Map build inputs, retired paths and active consumers before cleanup. |
 | 2 | 6A · reviewed | All 46 have reproducible inventory counts. Keep unverified operations on hold. |
 | 3–4 | 6B → 6C | Shared specification, candidate admission and pinned evidence collection. |
-| 5 | 7A | Independent evaluation before research automation. |
+| 5 | 7A | Automated checks and independent AI comparison complete. |
 | 6–7 | 6D → 6E | Novel mechanism review and controlled Wave 5 admission. |
 | 8–9 | 7B → 7C | Read-only API and MCP, then architecture evolution. |
-| 10–12 | 5E → 5C → 5B | Performance, route compatibility, then deferred homepage. |
+| 10 | 5E | Measure mobile performance after the 5B and 5C migration. |
 
 Phase numbering is stable. Follow priority order above. A roadmap item does not authorize implementation or publication.
 
@@ -35,29 +37,30 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 | 4.7 | Recovered branch evidence (`f3e32c8`), retired development Gemini calls (`f607073`) and added sparse-indexer recognition (`0e20152`). | Daily discovery is read-only. Keep visitor assistance independent. |
 | 4.7.6 · parked | Claude Cloud returned GLM-4.7-Flash research. The private pilot merge displayed Claude as co-author. Local Gemini tests followed. | No provider selected for automatic research, commits or publication. |
 | 5A | [#74](https://github.com/LeoRigasaki/archwatch/pull/74) replaced the frozen Compare export. [#75](https://github.com/LeoRigasaki/archwatch/pull/75) shared drawing sources, model facts and layer runs and retired 29 snippet patches. | The [foundation review](docs/shared-diagram-foundation.md) recorded 537 tests, 8,808 DOM comparisons and 12 matching settled screenshots. Keep the approved Architecture tab unchanged. |
+| 5B–5C | Local release build based on `b7c7028`. Homepage hero and finder matched the approved screenshots at 1440 and 390 px. | 85 routes, 15 legacy model redirects and all 46 Reader/Compare models checked locally. Deployment pending. |
 | 6A | [#77](https://github.com/LeoRigasaki/archwatch/pull/77) established the [46-model matrix](docs/architecture-coverage-46.csv) and [review decisions](docs/catalog-integrity-6a.md). | The [52-model baseline](docs/architecture-audit.md) is historical. |
 | 6B–6C | `7599ae8` consolidated [admission](docs/admission-6b1.md), vocabulary safeguards and [evidence collection](docs/collection-6c.md) for 46 checkpoints. | Keep the [counting rules](config/counting-conventions.yaml) and implementation holds in force. |
-| 7A.1–7A.3 | `7599ae8` includes 344 automated matches and 240/240 AI field matches across 30 checkpoints. | Human validation remains open. [Kimi-K3 evidence](reader/evidence/conflicts.yaml) shows stored A_log width 128 versus 96 in code. Kimi-K3.1-Pro routing remains held. |
+| 7A.1–7A.3 | `7599ae8` includes 344 automated matches and 240/240 AI field matches across 30 checkpoints. | No human validation claimed. [Kimi-K3 evidence](reader/evidence/conflicts.yaml) shows stored A_log width 128 versus 96 in code. Kimi-K3.1-Pro routing remains held. |
 
 ## Phase 5B — Site homepage
 
-**Deferred.** The proposed homepage would serve as the entry point for ArchWatch. Preserve the existing Reader Architecture tab, diagram interactions and Compare V4.1.
-
-- [ ] Prototype the homepage separately from the release build.
-- [ ] Make it easy to find a model, open its existing Reader page or start a comparison.
-- [ ] Review desktop and mobile navigation, keyboard access and direct links before integration.
-- [ ] Confirm the destination for existing root links with model fragments before changing routing.
-
-**Exit** — visitors can reach Reader and Compare from the approved homepage and existing bookmarks still open the intended model.
+- [x] Move the approved design to `reader/web/`. The homepage features six Reader SVG snapshots. Refresh them when their source diagrams change.
+- [x] Build the finder from Reader titles, logos, layer types, parameter counts and registered colours. Search from home, filter by publisher, architecture and size, then select two models across pages.
+- [x] Keep the standalone Reader byte-identical. The integrated pins cover the internal Reader and Compare pages before packaging. The public homepage has its own browser checks.
 
 ## Phase 5C — Links and reference archive
 
-- [ ] Inventory links from Reader, Compare, `reference_pages.py`, guides and `vercel.json`. Record old URL, intended destination, publication status and test case.
-- [ ] Define clean model and comparison URLs with shareable state.
-- [ ] Preserve existing HTML links and bookmarks. Test direct entry, refresh, back, encoded model IDs and comparison pairs. Handle hash state in the browser.
-- [ ] Map guides into Concepts or link reviewed pages. Keep held records out of public redirects, navigation and indexes.
+| Public path | Purpose and compatibility |
+|---|---|
+| `/`, `/models?q=...` | Homepage and finder. Old root model and rank fragments are translated in the browser. |
+| `/models/{publisher}/{model}` | Lowercase Reader path. The 15 legacy model HTML pages now forward to the matching model. |
+| `/compare?a=…&b=…` | Ordered IDs, tab, custom facts and differences. Old Compare fragments and single-model mechanism links still work. |
+| `/rankings`, `/concepts`, `/concepts/{slug}` | Reader rankings and 32 concept guides with their figures. |
+| `/about`, `/sitemap`, `/sitemap.xml`, `/feed.xml` | Method, navigation, 85 canonical URLs and existing RSS feed. Dynamic comparisons and review records stay out of the sitemap. |
 
-**Exit** — every old route has a working destination or documented hold. No redirect loops, orphaned public pages or lost model selections.
+- [x] Keep the reference exporter for compatibility tests in `build/reference` only. The public build reuses its lesson and feed sources. Retire the old review page and model archive from public output.
+- [x] Run `tools/check_routes.py` and `tools/check_release.py` in Chrome. Test mobile navigation, pair reloads, legacy links and all released diagrams.
+- [ ] At the next approved deployment, verify host redirects, old bookmarks and the sitemap against the deployed origin. Local checks cover static files and rewrites only.
 
 ## Phase 5D — Maintenance
 
@@ -119,15 +122,82 @@ Possible transport is Discord interactions through a serverless endpoint to GitH
 - [x] Deduplicate the [selection report](docs/model-selection-v2.md) by revision. Pin config, implementation, model card, index and header checksums. Keep gated data private.
 - [x] Validate field-specific evidence, dimensions, active and stored totals, cache math and layer ordering. Fail closed on stale, missing or contradictory evidence. Prove offline replay from a clean checkout.
 
-### 6D — Novel mechanisms, after 7A
+### 6D — Novel mechanisms and automated research
 
-- [ ] Require a source-backed operation graph, tensor shapes, state equations, minimal fixture and counterexample. For sparse attention separate index selection from attention computation.
-- [ ] Benchmark optional structured research against the deterministic baseline. See [Gemini lab](#gemini-lab). Require independent review before enabling an adapter.
+Order follows the 6D.1 audit: registry first, because every later stage needs one vocabulary; known families before new mechanisms, because three of four unseen checkpoints failed admission for reasons unrelated to architecture; DeepSeek-V3.2 sparse attention as the first new mechanism. Design: automated research. Explicit approval stays required for new executable adapters, catalog membership and publication.
 
-### 6E — Controlled Wave 5
+#### 6D.1 — Architecture and unsupported-model audit · complete, awaiting review
 
-- [ ] Run an isolated candidate build, compare all existing records and test rejection of an unsupported model. Review provenance, release exceptions and publication holds.
-- [ ] Require explicit catalog approval before changing membership or release hashes. No automatic merge or deployment.
+- [x] Trace discovery to Reader and Compare; classify what is automated, hardcoded and model-specific.
+- [x] Mechanism matrix for all 46 (CSV, tools/mechanism_audit.py); 25 candidates classified A–F with pinned sources (CSV).
+- [x] Admission tested on four unseen checkpoints; sparse attention researched from paper, shipped code and Transformers.
+- Done when independently reviewed; no release, catalog or published value changes.
+
+#### 6D.2 — Reusable mechanism registry
+
+- **Objective.** One registry entry per mechanism from which discovery tokens, extractor and verifier kinds, cache rules, holds, candidate-v1 operations, renderer primitives and tags are derived.
+- **Reuse.** `selection.fingerprint` tokens, `verify` kind map, `calc.cache_model` rules, `candidate_import.MECHANISMS`, graph library, `hybrid-blocks.yaml`, `implementations.yaml`, `conflicts.yaml`.
+- **Implement.** Registry schema and loader; entries for all mechanisms in the matrix; aliases for current names; holds keyed by unsupported operation instead of `model_type`; fixes for the discovery defects (YaRN, vision tower, `nearest`, serialization noise in `config_identity`).
+- **Depends on.** 6D.1 review.
+- **Edge cases.** Mechanisms with no tensor trace (weightless norms, windows); shared or reused layers; multiple cache representations; renamed families (`qwen4_exp` vs `qwen4_moe`).
+- **Acceptance.** The 46 replay byte-identically; the matrix regenerates with no lost rows; every derived vocabulary equals its current hand-kept form or the difference is listed and approved.
+- **Tests.** Registry schema; alias equivalence for each vocabulary; discovery regression for YaRN and vision; counterexamples for every entry.
+- **Done.** No mechanism name is defined outside the registry except as a recorded alias.
+
+#### 6D.3 — Automated architecture research
+
+- **Objective.** Turn a pinned evidence bundle into classified operations and implementation anchors without owner research, or a precise hold.
+- **Reuse.** `pipeline.analyze`, `collect_evidence.py`, `codescan`, `hybrid_oracle`, `implementation_conflicts`, the 6D.2 registry.
+- **Implement.** Evidence bundle builder for any checkpoint; classifier against the registry; deterministic implementation locator (classes, allocations, forward steps) with line anchors; hold reason codes; optional provider interface stub with recorded-response replay, disabled.
+- **Depends on.** 6D.2.
+- **Edge cases.** Gated repositories, `params.json` only, shipped code versus library code, code and tensor disagreement, prompt injection in cards and code comments.
+- **Acceptance.** For the audit cohort: classes A–C classified without holds beyond real gaps; every class D and E candidate held with the right reason; zero unsupported operations accepted.
+- **Tests.** Fixture bundles per class; injection strings in card and code fixtures; network failure and partial bundle cases.
+- **Done.** A queued candidate reaches "classified" or a coded hold unattended, offline-replayable from its bundle.
+
+#### 6D.4 — Structured specification generation
+
+- **Objective.** Compose candidate-v1 manifests from registry operations instead of `model_type` adapters.
+- **Reuse.** candidate-v1 schema, `candidate_import.validate`, `specgen`, `compile_record` family logic as the equivalence oracle.
+- **Implement.** Generic composer; operations for gated attention, QK-norm, sandwich norms, RoPE variants, MTP and vision scope; then sparse selection (`indexer`, `topk_select`, `sparse_attend`) from the sparse research; tolerant config handling (explicit noise list, optional facts).
+- **Depends on.** 6D.2, 6D.3.
+- **Edge cases.** Hybrid schedules, shared indexers, cross-layer KV reuse, packed quantization, vocabulary padding.
+- **Acceptance.** Composed manifests for the 46 equal the replay manifests or differ only by added, verified facts; Kimi-K2-Instruct-0905, Kimi-Linear-48B-A3B-Instruct and llm-jp-4.2-8b produce valid manifests; DeepSeek-V3.2 produces a valid sparse manifest.
+- **Tests.** Equivalence over the 46; class A–C composition; sparse counterexamples.
+- **Done.** No new `model_type` table entry is needed for a known mechanism.
+
+#### 6D.5 — Independent automated validation
+
+- **Objective.** Re-derive every manifest claim from evidence with code that shares nothing with the composer.
+- **Reuse.** 7A benchmark and AI comparison, `hybrid_oracle`, vocabulary check, conflicts registry, counting rules.
+- **Implement.** Per-operation oracles from registry tensor contracts; cache equations per representation (including the DSA indexer cache); hold on any disagreement.
+- **Depends on.** 6D.4.
+- **Edge cases.** Weightless parameters, shared layers, scales, MTP, multimodal scope.
+- **Acceptance.** All 46 pass; every audit counterexample is rejected; Kimi-K3.1-Pro stays held without checkpoint code.
+- **Tests.** Mutation tests per operation; cross-checks with `weights.count`.
+- **Done.** A manifest is "verified" only when the independent oracle agrees on every field it claims.
+
+#### 6D.6 — Isolated end-to-end candidate testing
+
+- **Objective.** Run stages 1–8 of the design in CI for new checkpoints, in an isolated build, without touching the release.
+- **Reuse.** `check_candidate_import.py`, `release.py` in a temporary tree, browser checks.
+- **Implement.** CI job producing a candidate report and preview per checkpoint; hold reports; diagram compatibility checks.
+- **Depends on.** 6D.5.
+- **Edge cases.** Rate limits, partial failures, duplicate and previously rejected candidates.
+- **Acceptance.** First targets reach "ready for review": Kimi-Linear-48B-A3B-Instruct, Kimi-K2-Instruct-0905, then DeepSeek-V3.2. Every other audited candidate is held with its reason. Release checksums unchanged.
+- **Tests.** End-to-end on fixtures offline; one live read-only run.
+- **Done.** A new checkpoint reaches a reviewable preview or a coded hold with no manual research.
+
+### 6E — Controlled admission of new models
+
+- **Objective.** Admit approved candidates from 6D.6 into the catalog.
+- **Reuse.** `release.json`, fingerprint exceptions, `release.py`, page checksums, Compare.
+- **Implement.** Approval record per candidate; membership and checksum update procedure.
+- **Depends on.** 6D.6 and explicit owner approval per candidate.
+- **Edge cases.** Colour assignment for additions, replacements, deep links, holds that appear after approval.
+- **Acceptance.** Isolated build compares all existing records unchanged and the unsupported-model rejection test passes.
+- **Tests.** Membership, colour stability, browser regression for every addition.
+- **Done.** Approved models published; no automatic merge, membership change or deployment.
 
 ## Phase 7 — Independent evaluation and MCP
 
@@ -138,8 +208,9 @@ Possible transport is Discord interactions through a serverless endpoint to GitH
 - [x] Independent AI blind review of all 30: 100% agreement across the evaluated checkpoints ([report](results/benchmark-7a-ai.json), [sanitized review](evals/ai-review-7a2.json)). Not human validation and not generalization.
 - [x] Record the Kimi-K3 `A_log` stored-versus-implementation conflict without changing the published total, and hold it. Document and test the version-2 counting rules; report the untested padding rule.
 - [x] Enforce the vocabulary and embedding check in both 6B builders, `validate()` and the compile paths. No checkpoint gained a hold.
-- [ ] **7A.4** Human review of all 30 checkpoints, with citation verdicts. Reserve a genuinely unseen cohort for future generalization testing.
-- [ ] Publish per-family errors, field accuracy, citation precision, missed mechanisms, abstention and unsupported acceptance. Require zero unsupported admissions on the evaluation set.
+**7A.4 — Skipped by project decision.** The [human review protocol](docs/benchmark-7a.md) is optional background. No dashboard or annotation work is planned. Report automated checks and AI agreement only. Human accuracy and citation precision remain unmeasured. Generalization requires a genuinely unseen cohort.
+
+Keep the automated rejection tests in force. Require zero unsupported admissions on the evaluation set.
 
 ### 7B — Read-only API and MCP
 
@@ -150,6 +221,18 @@ Possible transport is Discord interactions through a serverless endpoint to GitH
 - [ ] Compare pinned predecessor and successor specifications. Separate structural changes from training, quantization and packaging. Test identical architectures and confirmed transitions against independently reviewed examples.
 
 ## Gemini lab
+
+### DeepSeek-V3.2 — paused
+
+Gemini 3.6 Flash with high thinking, a report PDF and pinned code found the Lightning Indexer without a name hint. Its structured draft matched 17 configuration integers and described 38 nodes and 51 edges. Missing query scaling, residual connections and decode behaviour prevent admission. Repair attempts timed out or returned 503. Local evidence is under ignored `build/gemini6d2/` (draft.yaml and REVIEW.md). No automatic calls.
+
+When resumed, test repeatability before integrating a provider.
+
+1. Version a closed JSON schema for nodes, edges, dimensions, execution stages, evidence spans and explicit unknowns. Derive stable IDs and canonical YAML locally.
+2. Validate source locations, shapes, dependencies, prefill/decode and residual paths against pinned code and headers. Schema compliance alone cannot prove these claims.
+3. Run the same blind task at least three times. Compare normalized graphs and evidence, recording missing edges, contradictions, latency and quota failures.
+4. Retry only the failed fields with a bounded patch. Recheck the entire graph. Preserve unresolved drafts separately from approved models. Keep approval for new components and publishing.
+
 
 **Question** — can structured extraction improve research without admitting unsupported facts? The recorded runs used local scripts against Google's hosted API. Billing tier was unverified. Each completed condition was sampled once. These are historical observations, not a provider ranking.
 
@@ -222,6 +305,7 @@ uv run --frozen ruff format --check .
 uv run --frozen pytest -q tests reader/checks/test_graph.py
 uv run --frozen python tools/release.py
 uv run --frozen python tools/check_release.py
+uv run --frozen python tools/check_routes.py
 ```
 
 PR verification runs public checks. Only trusted main runs fetch gated evidence with HF_TOKEN and run the full suite. Record the tested SHA and distinguish local, PR, main and deployed state. A green PR alone does not establish gated coverage. Deployment is manual.

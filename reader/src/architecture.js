@@ -62,7 +62,16 @@ function architecture(){
 }
 function startReader(){
  const params=new URLSearchParams(location.hash.slice(1)),i=M.findIndex(x=>x.id===params.get('model'));
-/*@site*/ if(params.has('rank'))return rankPage();
+/*@site*/ if(params.has('rank')||location.pathname==='/rankings')return rankPage();
+ if(location.pathname.startsWith('/models/')){
+  const key=location.pathname.slice(8).toLowerCase(), n=M.findIndex(x=>x.id.toLowerCase()===key);
+  if(n<0){main.textContent='Model unavailable';return}
+  document.title=M[n].title+' · ArchWatch';
+  return openModel(n,params.get('view')==='overview'?'Overview':'Architecture')
+ }
+ if(i>=0&&location.protocol!=='file:'){
+  history.replaceState(null,'','/models/'+M[i].id.toLowerCase()+(params.get('view')==='architecture'?'':'#view=overview'))
+ }
 /*@classic:@end*/ if(!location.hash)openModel(D.startModel?M.findIndex(x=>x.id===D.startModel):homeIndex,'Architecture');else openModel(i<0?homeIndex:i,params.get('view')==='architecture'?'Architecture':'Overview')/*@site*/
  if(params.get('model')&&i<0)main.insertAdjacentHTML('afterbegin','<p class="note missing" role="status">This link names '+esc(params.get('model'))+', which is not in the ArchWatch catalog. Showing '+esc(M[homeIndex].title)+' instead.</p>')/*@classic:@end*/
 }

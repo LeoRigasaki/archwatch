@@ -1,4 +1,4 @@
-"""site/ is a build output (Vercel builds it; it is not committed). Build it once so tests read fresh pages."""
+"""Build legacy reference fixtures outside the release directory."""
 
 import importlib.util
 from pathlib import Path

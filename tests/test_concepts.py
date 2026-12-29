@@ -315,7 +315,7 @@ def test_unreviewed_guides_are_marked_draft():
 
     guides = yaml.safe_load((ROOT / "config/concepts.yaml").read_text())
     assert all(isinstance(item["reviewed"], bool) for item in guides.values())
-    site_dir = ROOT / "site/concepts"
+    site_dir = ROOT / "build/reference/concepts"
     index = (site_dir / "index.html").read_text()
     for key, item in guides.items():
         page = (site_dir / f"{key}.html").read_text()

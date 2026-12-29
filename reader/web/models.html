@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Find a model · ArchWatch</title
+  ><link rel="icon" href="favicon.svg" /><link rel="stylesheet" href="/type.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        16px DM,
+        sans-serif;
+      background: #fbfaf6;
+      color: #20211f;
+      --rule: #dfdfd7;
+      --blue: #1545fd;
+      --muted: #62645e;
+    }
+    a,
+    button,
+    input,
+    select {
+      color: inherit;
+      text-decoration: none;
+      font: inherit;
+    }
+    button,
+    select {
+      cursor: pointer;
+      background: none;
+      border: 0;
+      padding: 0;
+    }
+    button:hover,
+    a:hover {
+      color: var(--blue);
+    }
+    button:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+    header {
+      border-bottom: 1px solid var(--rule);
+    }
+    nav,
+    .brand,
+    .line,
+    .right,
+    .search,
+    .grid,
+    .filterbar,
+    .pub,
+    .checklist,
+    .footer,
+    .pair,
+    .selected {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    nav,
+    main,
+    .pair {
+      width: min(1170px, 92vw);
+      margin: auto;
+    }
+    nav {
+      height: 76px;
+      gap: 28px;
+      font-size: 14px;
+    }
+    nav .brand {
+      font-size: 24px;
+      letter-spacing: -1.2px;
+      font-weight: 760;
+      gap: 8px;
+      margin-right: 26px;
+    }
+    .brand svg {
+      color: var(--blue);
+    }
+    .outline,
+    select,
+    .blue {
+      background: white;
+      border: 1px solid var(--rule);
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-size: 14px;
+    }
+    .blue {
+      background: var(--blue);
+      color: white !important;
+      border-color: var(--blue);
+      font-weight: 600;
+    }
+    main {
+      padding: 38px 0 120px;
+    }
+    .line,
+    .footer {
+      justify-content: space-between;
+    }
+    h1 {
+      font:
+        500 clamp(38px, 4vw, 56px) / 1 News,
+        serif;
+      letter-spacing: -2px;
+      margin: 0;
+    }
+    .search {
+      width: 52%;
+      background: white;
+      box-shadow: 0 2px 4px #10254208;
+      border: 1px solid #cfcec7;
+      padding: 15px 18px;
+      border-radius: 12px;
+    }
+    .search:focus-within {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px #1545fd14;
+    }
+    input[type="search"] {
+      background: none;
+      border: none;
+      outline: none;
+      flex: 1;
+      min-width: 0;
+    }
+    kbd,
+    small,
+    .badge,
+    .metrics {
+      font:
+        13px Plex,
+        monospace;
+    }
+    kbd {
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      color: #606463;
+      padding: 2px 7px;
+      font-size: 12px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 210px 1fr;
+      gap: 40px;
+      margin-top: 34px;
+    }
+    .sidebar {
+      border-right: 1px solid var(--rule);
+      padding-right: 22px;
+    }
+    .section {
+      font-size: 15px;
+      font-weight: 650;
+      margin: 9px 0 16px;
+    }
+    .pub {
+      width: 100%;
+      font-size: 14px;
+      font-weight: 520;
+      gap: 10px;
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin: 1px 0;
+    }
+    .pub img,
+    .badge img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+    }
+    .pub span {
+      margin-left: auto;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .pub:hover,
+    .pub[aria-pressed="true"],
+    .grid button[aria-pressed="true"] {
+      color: #1241ed;
+      background: #e8edff;
+    }
+    .filterbar {
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 19px;
+      flex-wrap: wrap;
+    }
+    .grid {
+      gap: 3px;
+    }
+    .grid button {
+      border-radius: 7px;
+      padding: 9px 12px;
+      font-size: 14px;
+      font-weight: 570;
+    }
+    .right {
+      gap: 8px;
+    }
+    .right select {
+      padding: 8px 6px;
+      font-size: 13px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 15px;
+    }
+    .model {
+      position: relative;
+      background: #fff;
+      border: 1px solid var(--rule);
+      border-radius: 14px;
+      min-height: 162px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: 0.15s;
+    }
+    .model:hover,
+    .model.on {
+      border-color: #7193fa;
+      box-shadow: 0 4px 12px #203b8810;
+    }
+    .model a {
+      display: block;
+      padding: 21px 118px 20px 21px;
+      flex: 1;
+      position: relative;
+    }
+    .badge {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--muted);
+      font: 500 14px DM;
+    }
+    .model strong {
+      display: block;
+      line-height: 1.12;
+      margin: 15px 0 12px;
+      letter-spacing: -0.65px;
+      font-size: 21px;
+      overflow-wrap: anywhere;
+    }
+    .metrics {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .metrics b {
+      color: #14335c;
+      font-weight: 500;
+    }
+    .stack {
+      position: absolute;
+      right: 15px;
+      top: 39px;
+      width: 93px;
+    }
+    .check {
+      position: absolute;
+      right: 13px;
+      top: 12px;
+      display: grid;
+      place-items: center;
+      border-radius: 6px;
+      border: 1px solid #cccdc7;
+      color: #505854;
+      width: 24px;
+      height: 24px;
+      font: 18px DM;
+      z-index: 1;
+    }
+    .on .check,
+    .check:hover {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+    .footer {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 20px;
+    }
+    .footer button {
+      padding: 6px 10px;
+    }
+    .tray {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid #dbdfed;
+      box-shadow: 0 -5px 24px #423b3808;
+      z-index: 3;
+    }
+    .pair {
+      padding: 14px 0;
+    }
+    .pair b {
+      font-weight: 590;
+    }
+    .pair .blue {
+      margin-left: auto;
+    }
+    .selected {
+      background: #f1f4fc;
+      border-radius: 7px;
+      padding: 8px;
+      font-size: 14px;
+      max-width: 35%;
+      word-break: break-word;
+    }
+    .selected img {
+      height: 18px;
+    }
+    .selected span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #mobile {
+      display: none;
+    }
+    .helper {
+      margin-left: auto;
+      font-size: 13px;
+      color: #5a635f;
+    }
+    .empty {
+      grid-column: 1/-1;
+      padding: 60px 0;
+      text-align: center;
+    }
+    .empty button {
+      color: var(--blue);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 1100px) {
+      .layout {
+        grid-template-columns: 180px 1fr;
+        gap: 20px;
+      }
+      .sidebar {
+        padding-right: 10px;
+      }
+      .model a {
+        padding: 16px 90px 15px 16px;
+      }
+      .stack {
+        width: 74px;
+        right: 9px;
+        top: 46px;
+      }
+      .model strong {
+        font-size: 18px;
+      }
+      .helper {
+        display: none;
+      }
+    }
+    @media (max-width: 880px) {
+      .layout {
+        display: block;
+        margin-top: 16px;
+      }
+      .sidebar {
+        display: none;
+      }
+      #mobile {
+        display: block;
+      }
+      .line {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .search {
+        width: 100%;
+        padding: 12px;
+      }
+      .right {
+        flex-wrap: wrap;
+      }
+      .pair b {
+        display: none;
+      }
+      nav {
+        gap: 15px;
+        height: 62px;
+      }
+      nav .brand {
+        font-size: 19px;
+        gap: 4px;
+        margin-right: auto;
+      }
+      .brand svg {
+        width: 25px;
+      }
+      .pageNum {
+        display: none;
+      }
+      main {
+        padding-top: 24px;
+      }
+    }
+    @media (max-width: 680px) {
+      .cards {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .model {
+        min-height: 132px;
+      }
+      .stack {
+        width: 82px;
+        top: 34px;
+      }
+      .model a {
+        padding-right: 95px;
+      }
+      .grid button {
+        padding: 7px 10px;
+      }
+      .filterbar {
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .right {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+      }
+      .right select {
+        width: 100%;
+      }
+      .pair {
+        gap: 7px;
+      }
+      .pair .blue {
+        padding: 10px;
+        font-size: 13px;
+      }
+      .selected {
+        gap: 4px;
+        flex: 1;
+        min-width: 0;
+      }
+      .model strong {
+        margin: 11px 0 9px;
+      }
+      nav {
+        font-size: 13px;
+        gap: 12px;
+      }
+      nav .outline {
+        font-size: 13px;
+        padding: 7px;
+      }
+      .footer {
+        font-size: 12px;
+      }
+      .search kbd {
+        display: none;
+      }
+    }
+
+    @media (min-width: 881px) and (max-height: 850px) {
+      main {
+        padding-top: 24px;
+      }
+      .layout {
+        margin-top: 20px;
+      }
+      .model {
+        min-height: 139px;
+      }
+      .model a {
+        padding-top: 16px;
+        padding-bottom: 13px;
+      }
+      .model strong {
+        margin: 10px 0;
+      }
+      .stack {
+        top: 33px;
+      }
+      .pub {
+        padding: 7px;
+      }
+      .footer {
+        margin-top: 10px;
+      }
+    }
+    @media (max-width: 369px) {
+      nav {
+        gap: 8px;
+        font-size: 12px;
+      }
+      nav .brand {
+        font-size: 17px;
+      }
+      nav .brand svg {
+        display: none;
+      }
+      nav .outline {
+        padding: 5px;
+        font-size: 12px;
+      }
+    }
+  </style>
+  <header>
+    <nav>
+      <a class="brand" href="/"
+        ><svg width="34" height="32" viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="2.6">
+          <path d="M2 29 13 4h10l11 25M8 29 18 6l10 23M14 29l4-10 4 10" /></svg
+        >ArchWatch</a
+      ><b>Models</b><a href="/rankings">Rankings</a><a class="outline" href="/compare">Compare</a
+      ><span class="helper">Select <kbd>+</kbd> on two models to compare</span>
+    </nav>
+  </header>
+  <main>
+    <div class="line">
+      <h1>Find a model</h1>
+      <label class="search"
+        ><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7">
+          <circle cx="8" cy="8" r="6.4" />
+          <path d="m13 13 6 6" /></svg
+        ><input
+          id="q"
+          type="search"
+          aria-label="Find a model"
+          placeholder="Search by model, publisher or type"
+        /><kbd>⌘ K</kbd></label
+      >
+    </div>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="section">Publishers</div>
+        <div id="publishers"></div>
+      </aside>
+      <section>
+        <div class="filterbar">
+          <div id="mode" class="grid"></div>
+          <div class="right">
+            <select id="mobile" aria-label="Publisher"></select>
+            <select id="size" aria-label="Parameter size">
+              <option value="">All sizes</option>
+              <option value="0">Under 10B</option>
+              <option value="1">10B – 99B</option>
+              <option value="2">100B+</option>
+            </select>
+            <select id="sort" aria-label="Sort models">
+              <option value="">Featured</option>
+              <option value="a">Name A–Z</option>
+              <option value="s">Smallest</option>
+              <option value="l">Largest</option>
+            </select>
+          </div>
+        </div>
+        <div class="cards" id="cards"></div>
+        <div class="footer">
+          <span id="count" aria-live="polite"></span>
+          <div id="pages"></div>
+          <button id="reset">Reset filters</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div class="tray" hidden id="tray"><div class="pair" id="pair"></div></div>
+  <script src="/catalog.js"></script>
+  <script src="/finder.js"></script>
+</html>

@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
+    ArchWatch • Model architectures
+  </title>
+  <link rel="stylesheet" href="/type.css" /><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      background: #fbfaf6;
+      color: #222321;
+      font:
+        16px DM,
+        sans-serif;
+      --blue: #124bed;
+      --rule: #dedfd9;
+    }
+    main,
+    nav {
+      width: min(1230px, 90%);
+      margin: auto;
+    }
+    header {
+      border-bottom: 1px solid var(--rule);
+    }
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+    nav,
+    .brand,
+    .search,
+    form,
+    .line,
+    .name,
+    footer,
+    section,
+    .links {
+      display: flex;
+      align-items: center;
+    }
+    nav {
+      height: 76px;
+      gap: 28px;
+      font-size: 14px;
+      font-weight: 550;
+    }
+    .brand {
+      font-size: 24px;
+      letter-spacing: -1px;
+      font-weight: 750;
+      gap: 8px;
+      margin-right: 20px;
+    }
+    svg {
+      color: var(--blue);
+    }
+    .search {
+      margin-left: auto;
+      gap: 10px;
+    }
+    kbd,
+    .border,
+    button {
+      border: 1px solid var(--rule);
+      border-radius: 9px;
+      padding: 9px 14px;
+      background: white;
+    }
+    kbd {
+      font: 12px Plex;
+      padding: 3px 6px;
+      background: transparent;
+    }
+    a:hover,
+    button:hover {
+      color: var(--blue);
+    }
+    section {
+      justify-content: space-between;
+      padding: 38px 0 42px;
+      gap: 4%;
+    }
+    article {
+      width: 49%;
+    }
+    small {
+      font:
+        500 12px Plex,
+        monospace;
+      color: #526582;
+      letter-spacing: 0.04em;
+    }
+    h1,
+    h2 {
+      font:
+        500 clamp(52px, 5.3vw, 79px) / 1 News,
+        Georgia;
+      letter-spacing: -0.052em;
+      margin: 24px 0;
+    }
+    h1 span {
+      color: var(--blue);
+    }
+    p {
+      color: #555a5e;
+      line-height: 1.6;
+      max-width: 440px;
+      font-size: 18px;
+      margin-bottom: 32px;
+    }
+    form {
+      background: white;
+      border: 1px solid #cdd1db;
+      box-shadow: 0 3px 8px #173a6810;
+      border-radius: 13px;
+      padding: 6px 6px 6px 17px;
+      gap: 12px;
+      max-width: 510px;
+    }
+    input {
+      min-width: 0;
+      flex: 1;
+      border: none;
+      font: 16px DM;
+      outline: none;
+    }
+    form:focus-within {
+      border-color: var(--blue);
+    }
+    button {
+      cursor: pointer;
+      font: 500 15px DM;
+    }
+    form button {
+      background: var(--blue);
+      color: white;
+      padding: 13px 19px;
+      border: 0;
+    }
+    form button:hover {
+      background: #153fa9;
+      color: white;
+    }
+    .links {
+      margin-top: 21px;
+      gap: 18px;
+      font-size: 14px;
+      color: #505460;
+      flex-wrap: wrap;
+    }
+    .links a,
+    .name {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+    }
+    figure {
+      width: 47%;
+      margin: 0;
+      border: 1px solid var(--rule);
+      border-radius: 16px;
+      overflow: hidden;
+      background: radial-gradient(#d9dfe7 0.8px, transparent 1px) center/17px 17px;
+    }
+    #art {
+      display: block;
+      padding: 22px 4%;
+      color: #162944;
+    }
+    #art svg {
+      display: block;
+      width: 100%;
+      height: clamp(335px, 31vw, 435px);
+    }
+    figcaption {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      padding: 14px 18px;
+      background: #fffefa;
+      border-top: 1px solid var(--rule);
+    }
+    #title {
+      margin-right: auto;
+      font-weight: 600;
+      font-size: 15px;
+      overflow-wrap: anywhere;
+    }
+    figcaption button {
+      padding: 6px 10px;
+    }
+    .line {
+      border-top: 1px solid var(--rule);
+      justify-content: space-between;
+    }
+    h2 {
+      font-size: 36px;
+      margin: 27px 0;
+    }
+    .line a {
+      color: var(--blue);
+      font-size: 15px;
+    }
+    #pairs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 17px;
+    }
+    .pair {
+      padding: 22px;
+      border: 1px solid var(--rule);
+      border-radius: 13px;
+      background: #fffefa;
+    }
+    .pair:hover {
+      border-color: #9fb7ff;
+    }
+    .name {
+      font-weight: 600;
+      gap: 12px;
+    }
+    .name img {
+      width: 27px;
+      height: 27px;
+    }
+    .name small {
+      margin-left: auto;
+    }
+    .vs {
+      margin: 7px 0;
+      color: #878c98;
+      font: 12px Plex;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding-left: 6px;
+    }
+    .vs:after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: #ebebe6;
+    }
+    footer {
+      margin: 39px 0;
+      border-top: 1px solid var(--rule);
+      padding-top: 21px;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+    @media (max-width: 950px) {
+      #pairs {
+        grid-template-columns: 1fr 1fr;
+      }
+      .links {
+        gap: 10px;
+      }
+      nav {
+        gap: 17px;
+      }
+      #title {
+        font-size: 13px;
+      }
+    }
+    @media (max-width: 760px) {
+      nav {
+        height: 64px;
+        gap: 14px;
+        font-size: 13px;
+      }
+      .brand {
+        margin: 0;
+        font-size: 20px;
+      }
+      .brand svg {
+        width: 25px;
+      }
+      .search {
+        display: none;
+      }
+      nav .border {
+        padding: 7px;
+      }
+      section {
+        display: block;
+        padding: 32px 0;
+      }
+      article,
+      figure {
+        width: 100%;
+      }
+      figure {
+        margin-top: 32px;
+      }
+      h1 {
+        font-size: clamp(38px, 9.8vw, 62px);
+        margin: 17px 0;
+      }
+      p {
+        font-size: 16px;
+        margin-bottom: 23px;
+      }
+      #pairs {
+        grid-template-columns: 1fr;
+      }
+      h2 {
+        font-size: 28px;
+      }
+      .line a {
+        font-size: 13px;
+      }
+      form button {
+        padding: 12px;
+      }
+      .links {
+        font-size: 13px;
+      }
+      .links img {
+        width: 18px;
+      }
+      #art svg {
+        height: 315px;
+      }
+      figcaption {
+        padding: 11px;
+      }
+      nav a:nth-child(3) {
+        display: none;
+      }
+      footer {
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+    }
+  </style>
+  <header>
+    <nav>
+      <a class="brand" href="/"
+        ><svg width="34" height="32" viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="2.6">
+          <path d="M2 29 13 4h10l11 25M8 29 18 6l10 23M14 29l4-10 4 10" /></svg
+        >ArchWatch</a
+      ><a href="/models">Models</a><a href="/rankings">Rankings</a><a class="border" id="compare">Compare</a
+      ><a class="search" href="/models">Search <kbd>⌘ K</kbd></a>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <article>
+        <small>{{count}} MODELS　/　INTERACTIVE DIAGRAMS</small>
+        <h1>Explore language<br />models <span>layer by layer.</span></h1>
+        <p>Trace a token through a model, open an attention block or compare two architectures side by side.</p>
+        <form action="/models">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#485363" stroke-width="1.6">
+            <circle cx="10" cy="10" r="7" />
+            <path d="M15 15l7 7" /></svg
+          ><input aria-label="Search models" placeholder="Search {{count}} models…" name="q" /><button>
+            Find a model →
+          </button>
+        </form>
+        <div class="links" id="links"></div>
+      </article>
+      <figure>
+        <a id="art" aria-label="Explore this architecture"></a>
+        <figcaption>
+          <a class="name" id="title"></a><button aria-label="Previous model" id="prev">←</button
+          ><button aria-label="Next model" id="next">→</button>
+        </figcaption>
+      </figure>
+    </section>
+    <div class="line">
+      <h2>Compare models</h2>
+      <a href="/models">Browse all {{count}} ↗</a>
+    </div>
+    <div id="pairs"></div>
+    <footer>
+      <a href="/concepts">Concepts</a><a href="/about">About</a><a href="/sitemap">Site map</a
+      ><a href="/rankings">Rankings ↗</a><a href="/models">Find a model ↗</a
+      ><a href="/compare">Custom comparison ↗</a>
+    </footer>
+  </main>
+  <script src="/features.js"></script>
+  <script>
+    const old = new URLSearchParams(location.hash.slice(1));
+    if (old.has("rank")) location.replace("/rankings");
+    else if (old.has("model")) location.replace("/reader.html" + location.hash);
+    const el = (id) => document.getElementById(id),
+      reader = (m) => "/models/" + m.id.toLowerCase(),
+      pair = (x, y) => "/compare?a=" + encodeURIComponent(x.id) + "&b=" + encodeURIComponent(y.id);
+    let pos = 0;
+    function show(delta) {
+      pos = (pos + delta + picks.length) % picks.length;
+      let m = picks[pos];
+      el("title").innerHTML = m.logo + m.title;
+      el("art").innerHTML = m.svg;
+      el("art").href = el("title").href = reader(m);
+    }
+    el("prev").onclick = () => show(-1);
+    el("next").onclick = () => show(1);
+    show(0);
+    el("links").innerHTML = [1, 2, 0, 3]
+      .map(
+        (i, j) =>
+          '<a href="' +
+          reader(picks[i]) +
+          '">' +
+          picks[i].logo +
+          ["DeepSeek", "Llama", "Qwen", "GPT-OSS"][j] +
+          "</a>",
+      )
+      .join("");
+    el("compare").href = pair(picks[1], picks[0]);
+    function label(i) {
+      let x = picks[i];
+      return (
+        "<div class=name>" +
+        x.logo +
+        ["Qwen3-Next", "DeepSeek-R1", "Llama 3 8B", "gpt-oss-20b", "GLM-4.7-Flash", "Phi 2"][i] +
+        "<small>" +
+        x.size +
+        "</small></div>"
+      );
+    }
+    el("pairs").innerHTML = [
+      [1, 0],
+      [2, 5],
+      [4, 3],
+    ]
+      .map(
+        ([a, b]) =>
+          '<a class=pair href="' +
+          pair(picks[a], picks[b]) +
+          '">' +
+          label(a) +
+          "<div class=vs>vs</div>" +
+          label(b) +
+          "</a>",
+      )
+      .join("");
+    onkeydown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+        e.preventDefault();
+        document.querySelector("input").focus();
+      }
+    };
+  </script>
+</html>

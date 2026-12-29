@@ -28,7 +28,7 @@ def verify(site):
 
 
 if __name__ == "__main__":
-    import reference_pages
+    import web_release
 
     from archwatch.registry import registry
 
@@ -40,7 +40,4 @@ if __name__ == "__main__":
     (out / "architecture-index.json").write_text(json.dumps(index, sort_keys=True, indent=2) + "\n")
     if site.exists():
         shutil.rmtree(site)
-    reference_pages.main()
-    for name in ("index.html", "compare.html"):
-        shutil.copyfile(out / "site" / name, site / name)
-    verify(site)
+    web_release.publish(out / "site", site)

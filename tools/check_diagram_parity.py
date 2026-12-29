@@ -52,7 +52,10 @@ def check(browser, dirs, name, width, script, removed=()):
     for folder in dirs:
         p = browser.new_page(viewport={"width": width, "height": 900})
         p.on("pageerror", lambda e: errors.append(str(e)))
-        p.goto((folder / name).resolve().as_uri())
+        page = folder / name
+        if name == "index.html" and (folder / "reader.html").exists():
+            page = folder / "reader.html"
+        p.goto(page.resolve().as_uri())
         p.evaluate("document.fonts.ready")
         pages.append(p)
     ids = [p.evaluate("D.models.map(m=>m.id)") for p in pages]

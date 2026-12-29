@@ -3,7 +3,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-ms = json.loads(Path("site/index.html").read_text().split("const D=", 1)[1].splitlines()[0].rstrip(";"))["models"]
+ms = json.loads(Path("site/reader.html").read_text().split("const D=", 1)[1].splitlines()[0].rstrip(";"))["models"]
 url = Path("site").resolve().as_uri() + "/"
 errors = []
 with sync_playwright() as pw:
@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     p = b.new_page()
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.set_default_timeout(1800)
-    p.goto(url + "index.html")
+    p.goto(url + "reader.html")
     for w in [1440, 390, 320]:
         p.set_viewport_size(dict(width=w, height=900))
         for i, m in enumerate(ms):

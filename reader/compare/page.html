@@ -171,7 +171,7 @@ dialog{width:min(640px,94vw)}
 </style>
 </head>
 <body>
-<header><div class="top row"><span class="brand row"><svg width="34" height="32" viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 29 13 4h10l11 25M8 29 18 6l10 23M14 29l4-10 4 10"/></svg>ArchWatch</span><nav class="row"><button id="navm" onclick="location.href=readerHref(solo||A||MS[0])">Models</button><button onclick="location.href='index.html#rank'">Rankings</button><button id="navc" class="current" onclick="if(solo){A=solo;solo=null;render()}">Compare</button></nav></div></header>
+<header><div class="top row"><a href="/" style="color:inherit;text-decoration:none" class="brand row"><svg width="34" height="32" viewBox="0 0 36 32" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 29 13 4h10l11 25M8 29 18 6l10 23M14 29l4-10 4 10"/></svg>ArchWatch</a><nav class="row"><button id="navm" onclick="location.href='/models'">Models</button><button onclick="location.href='/rankings'">Rankings</button><button id="navc" class="current" onclick="if(solo){A=solo;solo=null;render()}">Compare</button></nav></div></header>
 <main class="cmp" id="app"></main>
 <dialog id="dlg"></dialog>
 <script>

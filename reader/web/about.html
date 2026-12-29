@@ -1,0 +1,9 @@
+<main class="wrap info"><h1>About ArchWatch</h1>
+<p>Follow a token through a language model or compare two designs side by side.</p>
+<h2>Where the numbers come from</h2>
+<p>Each model starts with a specific revision of the publisher’s files. Configuration describes the intended architecture. Tensor headers show the shapes actually stored. Where available, implementation code helps explain how those tensors are used.</p>
+<h2>What counts as a parameter?</h2>
+<p>Shared embeddings count once. A mixture of experts stores more parameters than it uses for one token. Active counts follow the selected experts and shared layers. Quantization scales are storage metadata. Memory estimates depend on context length and precision.</p>
+<h2>What can we verify?</h2>
+<p>Shapes alone cannot prove routing or attention behaviour. A model can appear here while parts of its implementation remain unresolved. Rankings reflect individual benchmark results.</p>
+<p><a href="https://github.com/LeoRigasaki/archwatch">Explore the source and counting rules ↗</a></p></main>

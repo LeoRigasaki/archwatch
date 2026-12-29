@@ -10,24 +10,52 @@
   },
   "redirects": [
     {
-      "source": "/compare",
-      "destination": "/compare.html",
+      "source": "/compare/:path+",
+      "destination": "/compare",
       "permanent": false
     },
     {
-      "source": "/compare/:path*",
-      "destination": "/compare.html",
+      "source": "/review/:path*",
+      "destination": "/about",
       "permanent": false
     }
   ],
   "rewrites": [
     {
+      "source": "/models",
+      "destination": "/models.html"
+    },
+    {
+      "source": "/models/:publisher/:model",
+      "destination": "/reader.html"
+    },
+    {
       "source": "/models/:slug",
       "destination": "/models/:slug.html"
     },
     {
+      "source": "/rankings",
+      "destination": "/reader.html"
+    },
+    {
+      "source": "/compare",
+      "destination": "/compare.html"
+    },
+    {
+      "source": "/concepts",
+      "destination": "/concepts/index.html"
+    },
+    {
       "source": "/concepts/:slug",
       "destination": "/concepts/:slug.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/about.html"
+    },
+    {
+      "source": "/sitemap",
+      "destination": "/sitemap.html"
     }
   ]
 }
