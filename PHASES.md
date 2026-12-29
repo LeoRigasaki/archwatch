@@ -1,6 +1,6 @@
 # ArchWatch phases and research record
 
-**Phase 6A catalog integrity review complete.** The [46-model matrix](docs/architecture-coverage-46.csv) and [review decisions](docs/catalog-integrity-6a.md) supersede the [52-model baseline](docs/architecture-audit.md). **6C complete for the reviewed catalog.** [Evidence collection and offline replay](docs/collection-6c.md) verified all 46 checkpoints. Preserve the 25 implementation holds. **7A automated checks complete locally.** [Benchmark and review protocol](docs/benchmark-7a.md) covers 46 models and 344 checks. Next collect independent human labels for the frozen 30 and judge source support before 6D. The separate publisher review remains open. The release path still uses the original inputs. Keep V2.1 unchanged. No new models, provider calls, redesign or deployment are authorized.
+**Phase 6A catalog integrity review complete.** The [46-model matrix](docs/architecture-coverage-46.csv) and [review decisions](docs/catalog-integrity-6a.md) supersede the [52-model baseline](docs/architecture-audit.md). **6C complete for the reviewed catalog.** [Evidence collection and offline replay](docs/collection-6c.md) verified all 46 checkpoints. Preserve the 25 implementation holds. **7A automated checks complete locally.** [Benchmark and review protocol](docs/benchmark-7a.md) covers 46 models and 344 checks. **7A.3 AI blind review complete, awaiting Codex review (uncommitted).** 100% agreement across the evaluated 30 checkpoints, not human validation. One [evidence conflict](reader/evidence/conflicts.yaml) recorded and held: Kimi-K3 stores `A_log` as `[128]`, its pinned code allocates `[96]`. [Counting conventions](config/counting-conventions.yaml) are now explicit and tested, and 6B admission enforces a vocabulary check (extra embedding rows hold, missing rows block; all 46 pass). Next collect independent human labels for the frozen 30 and judge source support before 6D. The separate publisher review remains open. The release path still uses the original inputs. Keep V2.1 unchanged. No new models, provider calls, redesign or deployment are authorized.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -128,7 +128,10 @@ Possible transport is Discord interactions through a serverless endpoint to GitH
 
 - [x] Audit 18 historical labels by exact revision. Nine match, two moved and seven are outside the release.
 - [x] Run [automated evaluation](results/benchmark-7a.json) and importer controls on 46 checkpoints. Zero unsupported probes accepted. Freeze the [20/10 review split](evals/review-7a.json).
-- [ ] Independently review all 30 checkpoints. Reserve a genuinely unseen cohort for future generalization testing.
+- [x] Independent AI blind review of all 30: 100% agreement across the evaluated checkpoints ([report](results/benchmark-7a-ai.json), [sanitized review](evals/ai-review-7a2.json)). Not human validation and not generalization.
+- [x] Record the Kimi-K3 `A_log` stored-versus-implementation conflict without changing the published total, and hold it. Document and test the version-2 counting rules; report the untested padding rule.
+- [x] Enforce the vocabulary and embedding check in both 6B builders, `validate()` and the compile paths. No checkpoint gained a hold.
+- [ ] Human review of all 30 checkpoints, with citation verdicts. Reserve a genuinely unseen cohort for future generalization testing.
 - [ ] Publish per-family errors, field accuracy, citation precision, missed mechanisms, abstention and unsupported acceptance. Require zero unsupported admissions on the evaluation set.
 
 ### 7B — Read-only API and MCP
