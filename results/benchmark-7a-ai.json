@@ -1,0 +1,181 @@
+{
+ "kind": "ai_blind_review",
+ "human_review": null,
+ "scope": "Agreement between one unsigned AI blind review and the published release on the evaluated checkpoints. It is not human validation, not independent proof of architecture accuracy, and not evidence of generalization: every checkpoint appeared in development and both sides read the same pinned sources.",
+ "statistics": "Lower bounds are one-sided exact binomial (Clopper-Pearson) at 95%. They assume independent, identically distributed trials. This cohort is curated rather than sampled, fields within a model are correlated, and a shared upstream error would count as agreement, so the bounds are indicative only.",
+ "aliases": {
+  "full_attention": "full_attention",
+  "sliding_window_attention": "sliding_attention",
+  "gated_delta_net": "linear_attention",
+  "kimi_delta_attention": "kda_linear",
+  "short_convolution": "short_conv",
+  "mla": "full_attention_mla"
+ },
+ "provenance": {
+  "cohort": "evals/review-7a.json",
+  "reviewer": "Claude (AI), separate session started in the blind folder",
+  "human_reviewed": false,
+  "inputs": {
+   "PROMPT.md": "b3dfa734d24d90d1b75e34358777ebe8155556ecf4e78923f001648e3e5720ad",
+   "blind-forms.json": "6103f485318deb5e3a810b1d7b36d50f5637cea7f0adc828014c514b3bdfcabe"
+  },
+  "outputs": {
+   "review-ai.json": "f72f7373ccda9cdd3904f2debc86d1bd7f19959ccb449b29cc28d591d7fd97fe",
+   "review-summary.md": "c0b02a9cdaf16023d19315d4b0bcc6e33996b566628b78ad7a4144628a8c7d86",
+   "header-manifest.json": "a112a495e9c2642c84bfbcb7ffa072039c42b2add3358e24dd7c94a8a6af54f5"
+  },
+  "scripts": {
+   "build_review.py": "1905f5f63f9c41e024fd17d0a5efaf153d49d039e536a1419102a5069c8453e4",
+   "fetch_evidence.py": "7f72998353c7085740cb9f9cb3ee5d6899230028705c91e270ec437277e64234",
+   "fetch_impl.py": "5b1313d0a4413641417c878d07a4d6974e33a0ef771d95e4a0b05618f2794b56",
+   "summarize_tensors.py": "2ae38a896c16f611fc238c13d4bd741d74151ef762aa833c66f031b036b24308",
+   "validate_review.py": "fe8f09f39b36966740e241a71434b0a0fc7e2e1db5b9940632e83510efdea87c",
+   "write_summary.py": "aaf51e404a1b4ded3649716dc39765ac98fbd6311a33af4cd973ecd20d3eedb1"
+  },
+  "excluded": "raw downloaded evidence, the reviewer's scripts, its session transcript and the Hugging Face token"
+ },
+ "results": {
+  "all": {
+   "models": 30,
+   "fields_matched": 240,
+   "fields_scored": 240,
+   "status": {
+    "match": 240
+   },
+   "per_field": {
+    "hidden_size": {
+     "match": 30
+    },
+    "vocab_size": {
+     "match": 30
+    },
+    "num_layers": {
+     "match": 30
+    },
+    "num_attention_heads": {
+     "match": 30
+    },
+    "num_kv_heads": {
+     "match": 30
+    },
+    "head_dim": {
+     "match": 30
+    },
+    "params_total": {
+     "match": 30
+    },
+    "layer_type_counts": {
+     "match": 30
+    }
+   },
+   "models_all_fields_matched": 30,
+   "schedules": {
+    "match": 30
+   },
+   "layer_positions_matched": 1570,
+   "layer_positions": 1570,
+   "strict_layer_names": 4,
+   "mechanisms_missed": 0,
+   "mechanisms_extra": 0,
+   "lower_bound_95": {
+    "models": 0.905,
+    "fields": 0.9876
+   }
+  },
+  "calibration": {
+   "models": 20,
+   "fields_matched": 160,
+   "fields_scored": 160,
+   "status": {
+    "match": 160
+   },
+   "per_field": {
+    "hidden_size": {
+     "match": 20
+    },
+    "vocab_size": {
+     "match": 20
+    },
+    "num_layers": {
+     "match": 20
+    },
+    "num_attention_heads": {
+     "match": 20
+    },
+    "num_kv_heads": {
+     "match": 20
+    },
+    "head_dim": {
+     "match": 20
+    },
+    "params_total": {
+     "match": 20
+    },
+    "layer_type_counts": {
+     "match": 20
+    }
+   },
+   "models_all_fields_matched": 20,
+   "schedules": {
+    "match": 20
+   },
+   "layer_positions_matched": 1144,
+   "layer_positions": 1144,
+   "strict_layer_names": 4,
+   "mechanisms_missed": 0,
+   "mechanisms_extra": 0,
+   "lower_bound_95": {
+    "models": 0.8609,
+    "fields": 0.9815
+   }
+  },
+  "reserved": {
+   "models": 10,
+   "fields_matched": 80,
+   "fields_scored": 80,
+   "status": {
+    "match": 80
+   },
+   "per_field": {
+    "hidden_size": {
+     "match": 10
+    },
+    "vocab_size": {
+     "match": 10
+    },
+    "num_layers": {
+     "match": 10
+    },
+    "num_attention_heads": {
+     "match": 10
+    },
+    "num_kv_heads": {
+     "match": 10
+    },
+    "head_dim": {
+     "match": 10
+    },
+    "params_total": {
+     "match": 10
+    },
+    "layer_type_counts": {
+     "match": 10
+    }
+   },
+   "models_all_fields_matched": 10,
+   "schedules": {
+    "match": 10
+   },
+   "layer_positions_matched": 426,
+   "layer_positions": 426,
+   "strict_layer_names": 0,
+   "mechanisms_missed": 0,
+   "mechanisms_extra": 0,
+   "lower_bound_95": {
+    "models": 0.7411,
+    "fields": 0.9632
+   }
+  }
+ },
+ "disagreements": []
+}
