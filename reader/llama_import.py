@@ -7,7 +7,8 @@ import math
 
 import yaml
 
-from candidate_import import ROOT, EvidenceMismatch, canonical
+from archwatch import weights
+from candidate_import import ROOT, EvidenceMismatch, canonical, vocabulary_hold
 
 ADAPTER = "llama-dense-gqa-v1"
 MID = "meta-llama/Meta-Llama-3-8B-Instruct"
@@ -108,6 +109,8 @@ def import_candidate():
         shapes.update({f"model.layers.{layer}.{name}": shape for name, shape in (attn | ffn).items()})
     if inventory != {name: dict(dtype="BF16", shape=shape) for name, shape in shapes.items()}:
         raise ValueError("Tensor inventory differs from decoder layout")
+    inputs, heads, biases = weights.vocabulary_matrices(inventory, num_layers=n)
+    vocab = vocabulary_hold(v, h, inventory, inputs, heads, cfg["tie_word_embeddings"], biases)
     total = sum(math.prod(s) for s in shapes.values())
     token = operation("tokens", "embedding", [], dict(vocab=v, hidden=h), embed)
     attention = operation(
@@ -185,7 +188,7 @@ def import_candidate():
                 claims=["/components"],
             ),
         ],
-        review=dict(status="ready_for_review", holds=[]),
+        review=dict(status="held", holds=[vocab]) if vocab else dict(status="ready_for_review", holds=[]),
     )
 
 

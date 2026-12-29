@@ -336,8 +336,10 @@ def _extract(config: dict) -> dict[str, Fact]:
     if ctx:
         f["context_length"] = ctx
     tie = config.get("tie_word_embeddings") if "tie_word_embeddings" in config else text.get("tie_word_embeddings")
-    if tie is not None:  # an absent key is not evidence either way; the weights decide (see verify)
-        f["tied_embeddings"] = (bool(tie), "config:tie_word_embeddings")
+    if type(tie) is bool:  # an absent key is not evidence either way; the weights decide (see verify)
+        f["tied_embeddings"] = (tie, "config:tie_word_embeddings")
+    elif tie is not None:  # e.g. the string "false", which bool() would read as true: recorded, never coerced
+        f["tied_embeddings_invalid"] = (repr(tie), "config:tie_word_embeddings")
 
     types, ev, base = _layer_types(text, prefix, n_layers)
     f["layer_types"] = (types, ev)

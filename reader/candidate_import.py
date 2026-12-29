@@ -43,6 +43,128 @@ class EvidenceMismatch(ValueError):
     """A well-formed candidate disagrees with independently reconstructed fields."""
 
 
+class AdmissionBlocked(ValueError):
+    """Pinned evidence contradicts a count outright; no review state can admit the candidate."""
+
+
+FLOAT_DTYPES = frozenset({"F32", "F16", "BF16"})
+
+
+def _positive(value):
+    return type(value) is int and value > 0
+
+
+def rows_finding(name, shape, vocab_size, hidden_size):
+    """("pass" | "hold" | "block", message) for one [rows, hidden] matrix. The single row rule for every path."""
+    rows, cols = shape
+    if cols != hidden_size:
+        layout = "transposed" if (rows, cols) == (hidden_size, vocab_size) else "of another width"
+        return "hold", f"{name} {shape} is {layout} relative to hidden_size {hidden_size}"
+    if rows < vocab_size:
+        return "block", f"{name} has {rows} rows for vocab_size {vocab_size}"
+    if rows > vocab_size:
+        return "hold", f"{name} has {rows - vocab_size} more rows than vocab_size {vocab_size}; not treated as padding"
+    return "pass", ""
+
+
+VOCABULARY_HOLD = "Vocabulary check: "
+
+
+def vocabulary_hold(vocab_size, hidden_size, tensors, inputs, heads, tied, biases=()):
+    """Compare the configured vocabulary with the stored input embedding, any separate output head and its bias.
+
+    `vocab_size`, `hidden_size` and `tied` must come from the pinned config, never from tensor shapes; `tied` is
+    True, False or None (absent), and anything else is malformed. `inputs`, `heads` and `biases` name tensors in
+    `tensors` (archwatch.weights.vocabulary_matrices). Every finding is collected before deciding: BLOCK > HOLD >
+    PASS. AdmissionBlocked is raised when any stored matrix or bias has fewer rows than the configured vocabulary,
+    whatever else is ambiguous; otherwise a hold reason is returned for missing, ambiguous or extra-row evidence,
+    and None when everything matches. Extra rows are never subtracted and never assumed to be padding. The
+    tokenizer's vocabulary is deliberately not used: it measures tokenizer padding, not stored parameters.
+    """
+    findings, short = [], []
+    vocab_ok, hidden_ok = _positive(vocab_size), _positive(hidden_size)
+    if not vocab_ok:
+        findings.append("configured vocab_size missing or malformed; not inferred from tensors")
+    if not hidden_ok:
+        findings.append("configured hidden_size missing or malformed")
+    if type(tied) not in (bool, type(None)):
+        findings.append(f"tie_word_embeddings is malformed ({tied!r}); not coerced")
+        tied = None
+    if len(inputs) != 1:
+        findings.append(f"{len(inputs)} candidate input embeddings; expected exactly one")
+    if len(heads) > 1:
+        findings.append(f"{len(heads)} candidate output heads; expected at most one")
+    if tied is True and heads:
+        findings.append("config ties the embeddings but a separate output head is stored")
+    if tied is False and not heads:
+        findings.append("config unties the embeddings but no output head is stored")
+    if len(biases) > len(heads):
+        findings.append("output-head bias stored without a single output head")
+    for name, rank in [*((n, 2) for n in [*inputs, *heads]), *((n, 1) for n in biases)]:
+        t = tensors[name]
+        shape = t.get("shape") if isinstance(t, dict) else None
+        if not isinstance(shape, list) or len(shape) != rank or not all(_positive(x) for x in shape):
+            findings.append(f"{name} has malformed shape {shape!r}")
+            continue
+        if t.get("dtype") not in FLOAT_DTYPES or t.get("tp_parts") or t.get("fp4_packed"):
+            findings.append(f"{name} uses a packed, quantized or sharded layout ({t.get('dtype')})")
+            continue
+        if not vocab_ok:
+            continue
+        if rank == 1:
+            kind, message = (
+                ("block", f"{name} has {shape[0]} entries for vocab_size {vocab_size}")
+                if shape[0] < vocab_size
+                else ("hold", f"{name} has {shape[0] - vocab_size} more entries than vocab_size {vocab_size}")
+                if shape[0] > vocab_size
+                else ("pass", "")
+            )
+        else:
+            kind, message = rows_finding(name, shape, vocab_size, hidden_size if hidden_ok else shape[1])
+        (short if kind == "block" else findings if kind == "hold" else []).append(message)
+    if short:
+        raise AdmissionBlocked(VOCABULARY_HOLD + "; ".join(short))
+    return VOCABULARY_HOLD + "; ".join(findings) if findings else None
+
+
+def check_manifest_vocabulary(candidate, components):
+    """The same row rule on the shapes a manifest records, so an edited manifest cannot skip it.
+
+    The builders derive shapes and vocabulary from pinned evidence; the compile paths then require an exact replay.
+    This check also refuses a manifest whose own embedding or head disagrees with its own vocabulary.
+    """
+    from archwatch import weights
+
+    status, holds = candidate["review"]["status"], candidate["review"]["holds"]
+    findings, short, seen = [], [], 0
+    for component in components.values():
+        if component["role"] not in ("embedding", "head") or component["scope"] != "drawn":
+            continue
+        for op in component["operations"]:
+            dims = op["dimensions"]
+            vocab, hidden = dims.get("vocab_size", dims.get("vocab")), dims.get("hidden_size", dims.get("hidden"))
+            for name, shape in op["tensors"].items():
+                # Embedding side: every matrix except per-layer lookup tables (excluded by the counting rules).
+                # Head side: only the output projection; norms and residual projections are not vocabulary-sized.
+                kind = weights._component(name)
+                if len(shape) != 2 or kind == "lookup_embedding" or (component["role"] == "head" and kind != "lm_head"):
+                    continue
+                seen += component["role"] == "embedding"
+                if not (_positive(vocab) and _positive(hidden)):
+                    findings.append(f"{name} has no recorded vocab_size and hidden_size")
+                    continue
+                kind, message = rows_finding(name, shape, vocab, hidden)
+                (short if kind == "block" else findings if kind == "hold" else []).append(message)
+    if short:
+        raise AdmissionBlocked(VOCABULARY_HOLD + "; ".join(short))
+    if seen != 1:
+        findings.append(f"{seen} recorded input embedding matrices; expected exactly one")
+    if findings and status == "ready_for_review":
+        raise ValueError(VOCABULARY_HOLD + "ready candidate has unresolved findings: " + "; ".join(findings))
+    if findings and not any(h.startswith(VOCABULARY_HOLD) for h in holds):
+        raise ValueError(VOCABULARY_HOLD + "findings require a recorded vocabulary hold: " + "; ".join(findings))
+
+
 class CandidateLoader(CatalogLoader):
     def flatten_mapping(self, node):
         if any(key.tag == "tag:yaml.org,2002:merge" for key, _ in node.value):
@@ -137,6 +259,7 @@ def validate(candidate, base, *, replay=False):
     roles = [c["role"] for c in components.values() if c["scope"] == "drawn"]
     if sorted(roles) != ["decoder", "embedding", "head"]:
         raise ValueError("Expected one drawn decoder, embedding and head")
+    check_manifest_vocabulary(candidate, components)
     if bool(counts["mtp"]) != any(c["role"] == "mtp" for c in components.values()):
         raise ValueError("MTP component mismatch")
     # "input" is the incoming layer state. Recurrent edges belong in state,

@@ -16,6 +16,43 @@ versions:
     params_active: per-token count; unselected experts, MTP, lookup tables and the input embedding excluded; output head counted
     to_version_1:
       params_total: params_total + params_mtp   # exact: both are published
+    # Phase 7A.3 made existing version-2 behaviour explicit. Nothing below changes a published number; each rule was
+    # checked against src/archwatch/weights.py on all 46 released checkpoints (tests/test_counting_conventions.py).
+    rules:
+      unit: one logical parameter per learned element of each stored tensor, counted once by tensor name
+      router_biases: counted. Expert-selection biases (e_score_correction_bias, expert_bias, router bias) are stored
+        model state used in the forward pass, so they count even where a library registers them as buffers.
+      learned_layer_scales: counted. Per-layer scalars, clip bounds and vision standardisation tensors (Gemma 4
+        layer_scalar, input/output min/max, std_bias/std_scale) count as stored.
+      stored_unused_shared_kv: counted. Gemma 4 E2B/E4B store k_proj, v_proj and k_norm for layers that reuse an
+        earlier layer's keys and values (num_kv_shared_layers). They count as stored; the notes give the totals
+        without them (E2B 18,880,512 and E4B 55,055,616 fewer).
+      vision_and_audio: vision towers, image projectors and audio towers count in params_total. Text-decoder and
+        active counts exclude them.
+      mtp: multi-token-prediction modules and decoder layers stored after num_layers are excluded from params_total and
+        published as params_mtp.
+      quantization_metadata: block, tensor and activation scales, zero points and FP8 inverse scales are skipped.
+        Packed 4-bit tensors (MXFP4, NVFP4, compressed-tensors) are unpacked to their logical element count.
+      buffers: recomputable buffers (rotary inv_freq, causal masks, integer lookup metadata) are skipped.
+      padding: no padding is removed. The note above states the intent; none of the 46 checkpoints stores padding
+        (every input embedding has exactly vocab_size rows and no packed tensor is padded). Counts never subtract
+        suspected padding. Admission enforces the vocabulary check below instead, so extra rows cannot pass silently.
+      vocabulary_check: the configured vocab_size (pinned config, nested text_config for multimodal models; never
+        inferred from tensors) is compared with the stored decoder input embedding, any separate output head and its
+        bias. Matching rows pass. More rows hold for investigation and are counted as stored, never assumed to be
+        padding. Fewer rows block admission. Missing, malformed, transposed, sharded, packed or multiple candidate
+        tensors, or a tie flag that contradicts the stored head, hold. Lookup tables, vision and audio embedders and
+        MTP copies are not the input embedding. The tokenizer's length is not used, because tokenizer padding and
+        reserved tokens are not parameters. Implemented by candidate_import.vocabulary_hold on weights.vocabulary_matrices.
+      tied_embeddings: a tied input embedding and output head is one stored matrix and counts once. No released
+        checkpoint stores a duplicate head when tied, and every untied checkpoint stores its head.
+      total_versus_active: params_total covers every counted tensor except MTP. params_active is published only for
+        MoE checkpoints and counts the text decoder with top-k of the routed experts, excluding unselected experts,
+        MTP, lookup tables, vision, audio and the input embedding. The output head is counted; when tied, the shared
+        matrix counts once, as the head. Dense checkpoints publish no active count.
+      mla_kv_heads: num_kv_heads reports the configured num_key_value_heads (equal to the query heads). MLA caches one
+        compressed latent of kv_lora_rank plus the rotary key per token, so cache figures use that latent, with the
+        expanded alternatives listed separately. The head count is not a grouping claim.
 gold_sets:
   evals/gold: 1
   evals/heldout/newest-2026-11-14: 1

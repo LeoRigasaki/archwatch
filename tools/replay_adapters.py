@@ -284,7 +284,7 @@ def snapshot(mid):
         tensors = {
             k: v
             for k, v in shapes["globals"].items()
-            if ("embed_tokens" in k or k == "tok_embeddings.weight") == (role == "embedding")
+            if ("embed_tokens" in k or k in ("tok_embeddings.weight", "embeddings.weight")) == (role == "embedding")
         }
         op = operation(role, role, dict(hidden_size=f["hidden_size"], vocab_size=f["vocab_size"]), tensors, [], [])
         components.append(dict(id=role, role=role, scope="drawn", layers=0, schedule=[], operations=[op]))
@@ -328,6 +328,11 @@ def snapshot(mid):
         holds.append(HOLDS[mid])
     # Recorded stored-versus-implementation disagreements (reader/evidence/conflicts.yaml) always hold the record.
     holds.extend(implementation_conflicts.holds(f"{mid}@{rev}"))
+    # Configured vocabulary against the stored embedding and head (blocks outright when rows are missing).
+    inputs, heads, biases = weights.vocabulary_matrices(h, num_layers=n)
+    tied = f["tied_embeddings_invalid"] if "tied_embeddings_invalid" in f else f.get("tied_embeddings")
+    if vocab := common.vocabulary_hold(f.get("vocab_size"), f.get("hidden_size"), h, inputs, heads, tied, biases):
+        holds.append(vocab)
     if mid.endswith("/Kimi-K3.1-Pro"):
         holds.append("Routing, DSA and residual mixing require implementation evidence")
     if route == "hybrid" and mid.startswith("Qwen/"):
