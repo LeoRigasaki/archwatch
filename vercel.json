@@ -10,6 +10,7 @@
       "feat/reader": false,
       "feat/catalog-integrity-6a": false,
       "feat/shared-glyph-sources": false,
+      "feat/7a-benchmark": false,
       "main": false
     }
   },
