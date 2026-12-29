@@ -10,6 +10,6 @@ The shared GLM family card discusses larger models; its 9B dimensions come from 
 uv run --frozen python tools/evaluate_gold.py
 ```
 
-The evaluator requires the exact labeled revision and scores `published` fields only. Missing/withheld fields count as failures. Results are per field and per model in `results/gold-exact-match.{json,md}`. `results/backfill-before-fixes.*` preserves the initial 117/144 comparison; missing held models count as missing, not excluded from the denominator. The current report is 144/144 after rule development.
+The historical evaluator scores published values. Use the [7A benchmark](../docs/benchmark-7a.md) for strict revision matching against the current release. Missing/withheld fields count as failures. Results are per field and per model in `results/gold-exact-match.{json,md}`. `results/backfill-before-fixes.*` preserves the initial 117/144 comparison; missing held models count as missing, not excluded from the denominator. The historical report is 144/144 after rule development.
 
 This is a **development set used to fix the rules**. Its score does not establish generalization, calibrated verifier confidence, diagram semantic accuracy, cache/runtime correctness or the project's 95% held-out target. A separate unseen model set and human review are still needed. Cache estimates and active-parameter conventions are outside these labels.

@@ -1,0 +1,1771 @@
+{
+  "aggregate": {
+    "citations": {
+      "correct": 92,
+      "missing": 0,
+      "total": 92,
+      "wrong": 0
+    },
+    "extra": 0,
+    "fields": {
+      "correct": 344,
+      "missing": 0,
+      "total": 344,
+      "wrong": 0
+    },
+    "mechanisms": 84,
+    "missed": 0,
+    "models": 46,
+    "schedules": 24
+  },
+  "by_family": {
+    "deepseek_v2": {
+      "citations": {
+        "correct": 2,
+        "missing": 0,
+        "total": 2,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 8,
+        "missing": 0,
+        "total": 8,
+        "wrong": 0
+      },
+      "mechanisms": 2,
+      "missed": 0,
+      "models": 1,
+      "schedules": 0
+    },
+    "deepseek_v3": {
+      "citations": {
+        "correct": 6,
+        "missing": 0,
+        "total": 6,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 24,
+        "missing": 0,
+        "total": 24,
+        "wrong": 0
+      },
+      "mechanisms": 6,
+      "missed": 0,
+      "models": 3,
+      "schedules": 0
+    },
+    "gemma3_text": {
+      "citations": {
+        "correct": 6,
+        "missing": 0,
+        "total": 6,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 19,
+        "missing": 0,
+        "total": 19,
+        "wrong": 0
+      },
+      "mechanisms": 2,
+      "missed": 0,
+      "models": 3,
+      "schedules": 1
+    },
+    "gemma4_text": {
+      "citations": {
+        "correct": 8,
+        "missing": 0,
+        "total": 8,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 30,
+        "missing": 0,
+        "total": 30,
+        "wrong": 0
+      },
+      "mechanisms": 9,
+      "missed": 0,
+      "models": 4,
+      "schedules": 4
+    },
+    "gemma4_unified_text": {
+      "citations": {
+        "correct": 4,
+        "missing": 0,
+        "total": 4,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 14,
+        "missing": 0,
+        "total": 14,
+        "wrong": 0
+      },
+      "mechanisms": 4,
+      "missed": 0,
+      "models": 2,
+      "schedules": 2
+    },
+    "glm4": {
+      "citations": {
+        "correct": 2,
+        "missing": 0,
+        "total": 2,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 6,
+        "missing": 0,
+        "total": 6,
+        "wrong": 0
+      },
+      "mechanisms": 0,
+      "missed": 0,
+      "models": 1,
+      "schedules": 0
+    },
+    "glm4_moe_lite": {
+      "citations": {
+        "correct": 2,
+        "missing": 0,
+        "total": 2,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 8,
+        "missing": 0,
+        "total": 8,
+        "wrong": 0
+      },
+      "mechanisms": 2,
+      "missed": 0,
+      "models": 1,
+      "schedules": 0
+    },
+    "gpt_oss": {
+      "citations": {
+        "correct": 2,
+        "missing": 0,
+        "total": 2,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 9,
+        "missing": 0,
+        "total": 9,
+        "wrong": 0
+      },
+      "mechanisms": 3,
+      "missed": 0,
+      "models": 1,
+      "schedules": 1
+    },
+    "kimi_k2": {
+      "citations": {
+        "correct": 4,
+        "missing": 0,
+        "total": 4,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 16,
+        "missing": 0,
+        "total": 16,
+        "wrong": 0
+      },
+      "mechanisms": 4,
+      "missed": 0,
+      "models": 2,
+      "schedules": 0
+    },
+    "kimi_linear": {
+      "citations": {
+        "correct": 6,
+        "missing": 0,
+        "total": 6,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 27,
+        "missing": 0,
+        "total": 27,
+        "wrong": 0
+      },
+      "mechanisms": 12,
+      "missed": 0,
+      "models": 3,
+      "schedules": 3
+    },
+    "lfm2_moe": {
+      "citations": {
+        "correct": 2,
+        "missing": 0,
+        "total": 2,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 9,
+        "missing": 0,
+        "total": 9,
+        "wrong": 0
+      },
+      "mechanisms": 3,
+      "missed": 0,
+      "models": 1,
+      "schedules": 1
+    },
+    "lfm3": {
+      "citations": {
+        "correct": 4,
+        "missing": 0,
+        "total": 4,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 14,
+        "missing": 0,
+        "total": 14,
+        "wrong": 0
+      },
+      "mechanisms": 6,
+      "missed": 0,
+      "models": 2,
+      "schedules": 2
+    },
+    "llama": {
+      "citations": {
+        "correct": 4,
+        "missing": 0,
+        "total": 4,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 12,
+        "missing": 0,
+        "total": 12,
+        "wrong": 0
+      },
+      "mechanisms": 0,
+      "missed": 0,
+      "models": 2,
+      "schedules": 0
+    },
+    "mistral": {
+      "citations": {
+        "correct": 4,
+        "missing": 0,
+        "total": 4,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 12,
+        "missing": 0,
+        "total": 12,
+        "wrong": 0
+      },
+      "mechanisms": 0,
+      "missed": 0,
+      "models": 2,
+      "schedules": 0
+    },
+    "mistral4": {
+      "citations": {
+        "correct": 2,
+        "missing": 0,
+        "total": 2,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 8,
+        "missing": 0,
+        "total": 8,
+        "wrong": 0
+      },
+      "mechanisms": 2,
+      "missed": 0,
+      "models": 1,
+      "schedules": 0
+    },
+    "muse_glimmer_text": {
+      "citations": {
+        "correct": 2,
+        "missing": 0,
+        "total": 2,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 7,
+        "missing": 0,
+        "total": 7,
+        "wrong": 0
+      },
+      "mechanisms": 2,
+      "missed": 0,
+      "models": 1,
+      "schedules": 1
+    },
+    "native-mistral": {
+      "citations": {
+        "correct": 2,
+        "missing": 0,
+        "total": 2,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 8,
+        "missing": 0,
+        "total": 8,
+        "wrong": 0
+      },
+      "mechanisms": 2,
+      "missed": 0,
+      "models": 1,
+      "schedules": 0
+    },
+    "nemotron_h": {
+      "citations": {
+        "correct": 2,
+        "missing": 0,
+        "total": 2,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 7,
+        "missing": 0,
+        "total": 7,
+        "wrong": 0
+      },
+      "mechanisms": 3,
+      "missed": 0,
+      "models": 1,
+      "schedules": 1
+    },
+    "phi": {
+      "citations": {
+        "correct": 2,
+        "missing": 0,
+        "total": 2,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 6,
+        "missing": 0,
+        "total": 6,
+        "wrong": 0
+      },
+      "mechanisms": 0,
+      "missed": 0,
+      "models": 1,
+      "schedules": 0
+    },
+    "phi3": {
+      "citations": {
+        "correct": 2,
+        "missing": 0,
+        "total": 2,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 6,
+        "missing": 0,
+        "total": 6,
+        "wrong": 0
+      },
+      "mechanisms": 0,
+      "missed": 0,
+      "models": 1,
+      "schedules": 0
+    },
+    "qwen3": {
+      "citations": {
+        "correct": 4,
+        "missing": 0,
+        "total": 4,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 13,
+        "missing": 0,
+        "total": 13,
+        "wrong": 0
+      },
+      "mechanisms": 1,
+      "missed": 0,
+      "models": 2,
+      "schedules": 1
+    },
+    "qwen3_5_moe_text": {
+      "citations": {
+        "correct": 6,
+        "missing": 0,
+        "total": 6,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 27,
+        "missing": 0,
+        "total": 27,
+        "wrong": 0
+      },
+      "mechanisms": 9,
+      "missed": 0,
+      "models": 3,
+      "schedules": 3
+    },
+    "qwen3_5_text": {
+      "citations": {
+        "correct": 6,
+        "missing": 0,
+        "total": 6,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 21,
+        "missing": 0,
+        "total": 21,
+        "wrong": 0
+      },
+      "mechanisms": 6,
+      "missed": 0,
+      "models": 3,
+      "schedules": 3
+    },
+    "qwen3_moe": {
+      "citations": {
+        "correct": 6,
+        "missing": 0,
+        "total": 6,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 24,
+        "missing": 0,
+        "total": 24,
+        "wrong": 0
+      },
+      "mechanisms": 3,
+      "missed": 0,
+      "models": 3,
+      "schedules": 0
+    },
+    "qwen3_next": {
+      "citations": {
+        "correct": 2,
+        "missing": 0,
+        "total": 2,
+        "wrong": 0
+      },
+      "extra": 0,
+      "fields": {
+        "correct": 9,
+        "missing": 0,
+        "total": 9,
+        "wrong": 0
+      },
+      "mechanisms": 3,
+      "missed": 0,
+      "models": 1,
+      "schedules": 1
+    }
+  },
+  "by_field": {
+    "head_dim": {
+      "match": 46
+    },
+    "hidden_size": {
+      "match": 46
+    },
+    "moe_active_experts": {
+      "match": 22
+    },
+    "moe_num_experts": {
+      "match": 22
+    },
+    "num_attention_heads": {
+      "match": 46
+    },
+    "num_kv_heads": {
+      "match": 46
+    },
+    "num_layers": {
+      "match": 46
+    },
+    "schedule": {
+      "match": 24
+    },
+    "vocab_size": {
+      "match": 46
+    }
+  },
+  "controls": {
+    "holds": 25,
+    "probes": 46,
+    "unsupported_accepted": 0
+  },
+  "human_review": null,
+  "label_audit": {
+    "LiquidAI/LFM3-1.7B-Base": {
+      "fields": 15,
+      "group": "gold",
+      "human_reviewed": false,
+      "reader_revision": "52affabf8b04f9e77dda82287582feff984472a0",
+      "revision": "7bca5038823c0d0f14efe06439109354a10e014c",
+      "status": "stale"
+    },
+    "Qwen/Qwen3-0.6B-Base": {
+      "fields": 12,
+      "group": "gold",
+      "human_reviewed": false,
+      "reader_revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+      "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+      "scores": {
+        "activation": "match",
+        "context_length": "match",
+        "ffn_gated": "match",
+        "ffn_intermediate": "match",
+        "head_dim": "match",
+        "hidden_size": "match",
+        "layer_type_counts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "params_total": "match",
+        "vocab_size": "match"
+      },
+      "status": "exact"
+    },
+    "Qwen/Qwen3.8-Flash-Next": {
+      "fields": 23,
+      "group": "newest-2026-11-14",
+      "human_reviewed": false,
+      "reader_revision": null,
+      "revision": "812d96e10a0dd82b69d749e68693698cf6c36daa",
+      "status": "outside"
+    },
+    "deepseek-ai/DeepSeek-V2-Lite": {
+      "fields": 19,
+      "group": "gold",
+      "human_reviewed": false,
+      "reader_revision": "604d5664dddd88a0433dbae533b7fe9472482de0",
+      "revision": "604d5664dddd88a0433dbae533b7fe9472482de0",
+      "scores": {
+        "activation": "match",
+        "context_length": "match",
+        "dense_ffn_intermediate": "match",
+        "dense_layers": "match",
+        "ffn_gated": "match",
+        "head_dim": "match",
+        "hidden_size": "match",
+        "layer_type_counts": "match",
+        "mla_kv_lora_rank": "match",
+        "mla_qk_rope_head_dim": "match",
+        "moe_active_experts": "match",
+        "moe_expert_intermediate": "match",
+        "moe_num_experts": "match",
+        "moe_shared_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "params_total": "match",
+        "vocab_size": "match"
+      },
+      "status": "exact"
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017": {
+      "fields": 19,
+      "group": "newest-2026-11-14",
+      "human_reviewed": false,
+      "reader_revision": null,
+      "revision": "08c8657f02291e11b6f6b63e0e16014f8e748518",
+      "status": "outside"
+    },
+    "google/diffusiongemma-26B-A4B-it": {
+      "fields": 22,
+      "group": "newest-2026-11-14",
+      "human_reviewed": false,
+      "reader_revision": null,
+      "revision": "f7f5b7f5fa82ffc52addd066915886d497f5517b",
+      "status": "outside"
+    },
+    "google/gemma-3-1b-pt": {
+      "fields": 14,
+      "group": "gold",
+      "human_reviewed": false,
+      "reader_revision": "fcf18a2a879aab110ca39f8bffbccd5d49d8eb29",
+      "revision": "fcf18a2a879aab110ca39f8bffbccd5d49d8eb29",
+      "scores": {
+        "activation": "match",
+        "context_length": "match",
+        "ffn_gated": "match",
+        "ffn_intermediate": "match",
+        "head_dim": "match",
+        "hidden_size": "match",
+        "layer_type_counts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "params_total": "match",
+        "sandwich_norm": "match",
+        "sliding_window": "match",
+        "vocab_size": "match"
+      },
+      "status": "exact"
+    },
+    "meta-llama/Llama-3.1-8B": {
+      "fields": 12,
+      "group": "gold",
+      "human_reviewed": false,
+      "reader_revision": "d04e592bb4f6aa9cfee91e2e20afa771667e1d4b",
+      "revision": "d04e592bb4f6aa9cfee91e2e20afa771667e1d4b",
+      "scores": {
+        "activation": "match",
+        "context_length": "match",
+        "ffn_gated": "match",
+        "ffn_intermediate": "match",
+        "head_dim": "match",
+        "hidden_size": "match",
+        "layer_type_counts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "params_total": "match",
+        "vocab_size": "match"
+      },
+      "status": "exact"
+    },
+    "meta-llama/Llama-4-Maverick-17B-128E": {
+      "fields": 16,
+      "group": "late-access-2026-11-14",
+      "human_reviewed": false,
+      "reader_revision": null,
+      "revision": "10751cb97a4d7c90f7ed89196b98eb8220cfa1c2",
+      "status": "outside"
+    },
+    "microsoft/Mage-VL": {
+      "fields": 15,
+      "group": "newest-2026-11-14",
+      "human_reviewed": false,
+      "reader_revision": "d88b153285f1633a61b2f693c59c8576693af185",
+      "revision": "d88b153285f1633a61b2f693c59c8576693af185",
+      "scores": {
+        "activation": "match",
+        "context_length": "match",
+        "ffn_gated": "match",
+        "ffn_intermediate": "match",
+        "head_dim": "match",
+        "hidden_size": "match",
+        "layer_type_counts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "params_total": "match",
+        "qk_norm": "match",
+        "vision_encoder_layers": "match",
+        "vision_hidden_size": "match",
+        "vocab_size": "match"
+      },
+      "status": "exact"
+    },
+    "microsoft/phi-2": {
+      "fields": 13,
+      "group": "gold",
+      "human_reviewed": false,
+      "reader_revision": "810d367871c1d460086d9f82db8696f2e0a0fcd0",
+      "revision": "810d367871c1d460086d9f82db8696f2e0a0fcd0",
+      "scores": {
+        "activation": "match",
+        "block_layout": "match",
+        "context_length": "match",
+        "ffn_gated": "match",
+        "ffn_intermediate": "match",
+        "head_dim": "match",
+        "hidden_size": "match",
+        "layer_type_counts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "params_total": "match",
+        "vocab_size": "match"
+      },
+      "status": "exact"
+    },
+    "mistralai/Mistral-7B-v0.1": {
+      "fields": 13,
+      "group": "gold",
+      "human_reviewed": false,
+      "reader_revision": "27d67f1b5f57dc0953326b2601d68371d40ea8da",
+      "revision": "27d67f1b5f57dc0953326b2601d68371d40ea8da",
+      "scores": {
+        "activation": "match",
+        "context_length": "match",
+        "ffn_gated": "match",
+        "ffn_intermediate": "match",
+        "head_dim": "match",
+        "hidden_size": "match",
+        "layer_type_counts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "params_total": "match",
+        "sliding_window": "match",
+        "vocab_size": "match"
+      },
+      "status": "exact"
+    },
+    "mistralai/Mistral-Large-4-1T-A52B": {
+      "fields": 20,
+      "group": "newest-2026-11-14",
+      "human_reviewed": false,
+      "reader_revision": null,
+      "revision": "af26e7869af601441d5cdf75a1272469ddc3d059",
+      "status": "outside"
+    },
+    "moonshotai/Kimi-K3.1-Pro": {
+      "fields": 20,
+      "group": "gold",
+      "human_reviewed": false,
+      "reader_revision": "c51ef0766d2cef8b78c972f97710245f9866c939",
+      "revision": "d9e99b0792a5e93b78ea9bea62a68167e36ddd9e",
+      "status": "stale"
+    },
+    "nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-BF16": {
+      "fields": 19,
+      "group": "newest-2026-11-14",
+      "human_reviewed": false,
+      "reader_revision": null,
+      "revision": "ee517dd388a9b348890ae1e00dacc5eb4d0c750d",
+      "status": "outside"
+    },
+    "nvidia/Nemotron-H-8B-Base-8K": {
+      "fields": 13,
+      "group": "gold",
+      "human_reviewed": false,
+      "reader_revision": "94ea861e008c2dfced3e8e1302094024077aa04e",
+      "revision": "94ea861e008c2dfced3e8e1302094024077aa04e",
+      "scores": {
+        "activation": "match",
+        "block_layout": "match",
+        "context_length": "match",
+        "ffn_gated": "match",
+        "ffn_intermediate": "match",
+        "head_dim": "match",
+        "hidden_size": "match",
+        "layer_type_counts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "params_total": "match",
+        "vocab_size": "match"
+      },
+      "status": "exact"
+    },
+    "zai-org/GLM-4-9B-0414": {
+      "fields": 13,
+      "group": "gold",
+      "human_reviewed": false,
+      "reader_revision": "645b8482494e31b6b752272bf7f7f273ef0f3caf",
+      "revision": "645b8482494e31b6b752272bf7f7f273ef0f3caf",
+      "scores": {
+        "activation": "match",
+        "context_length": "match",
+        "ffn_gated": "match",
+        "ffn_intermediate": "match",
+        "head_dim": "match",
+        "hidden_size": "match",
+        "layer_type_counts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "params_total": "match",
+        "sandwich_norm": "match",
+        "vocab_size": "match"
+      },
+      "status": "exact"
+    },
+    "zai-org/GLM-5.3-Flash-BF16": {
+      "fields": 21,
+      "group": "newest-2026-11-14",
+      "human_reviewed": false,
+      "reader_revision": null,
+      "revision": "f9fed3bbc82291073373d67452e9f25317ef7577",
+      "status": "outside"
+    }
+  },
+  "models": {
+    "LiquidAI/LFM2.5-24B-A2B-Base": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "lfm2_moe",
+      "mechanisms": 3,
+      "missed": [],
+      "revision": "9156f24f4a227a259b09011f4e0295aa8f57db01",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "LiquidAI/LFM3-1.7B": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "lfm3",
+      "mechanisms": 3,
+      "missed": [],
+      "revision": "1da06bec6a819da10b54c67e5c90972b46d81871",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "LiquidAI/LFM3-1.7B-Base": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "lfm3",
+      "mechanisms": 3,
+      "missed": [],
+      "revision": "52affabf8b04f9e77dda82287582feff984472a0",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "Qwen/Qwen3-0.6B-Base": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "qwen3",
+      "mechanisms": 0,
+      "missed": [],
+      "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "Qwen/Qwen3-235B-A22B": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "qwen3_moe",
+      "mechanisms": 1,
+      "missed": [],
+      "revision": "8efa61729e24bd65b1d152b5ab5409052aa80e65",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "Qwen/Qwen3-30B-A3B": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "qwen3_moe",
+      "mechanisms": 1,
+      "missed": [],
+      "revision": "ad44e777bcd18fa416d9da3bd8f70d33ebb85d39",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "Qwen/Qwen3-Coder-30B-A3B-Instruct": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "qwen3_moe",
+      "mechanisms": 1,
+      "missed": [],
+      "revision": "b2cff646eb4bb1d68355c01b18ae02e7cf42d120",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "Qwen/Qwen3-Next-80B-A3B-Instruct": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "qwen3_next",
+      "mechanisms": 3,
+      "missed": [],
+      "revision": "9c7f2fbe84465e40164a94cc16cd30b6999b0cc7",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "Qwen/Qwen3.5-0.8B-Base": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "qwen3_5_text",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "Qwen/Qwen3.5-397B-A17B": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "qwen3_5_moe_text",
+      "mechanisms": 3,
+      "missed": [],
+      "revision": "8472618112abcbd45acbcdc58436aff4233c23f7",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "Qwen/Qwen3.6-27B": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "qwen3_5_text",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "8f33b98937c6031bb49e713dee3e8e185aafd26f",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "Qwen/Qwen3.6-35B-A3B": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "qwen3_5_moe_text",
+      "mechanisms": 3,
+      "missed": [],
+      "revision": "345d467b117d1fd5eda9b879a5988de9ae5f47a7",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "Qwen/Qwen3.8-2.4T-A95B": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "qwen3_5_moe_text",
+      "mechanisms": 3,
+      "missed": [],
+      "revision": "4f885e51d6bbfee5866446d56d3f96f336c39723",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "Qwen/Qwen3.8-27B": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "qwen3_5_text",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "deepseek-ai/DeepSeek-R1": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "deepseek_v3",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "56d4cbbb4d29f4355bab4b9a39ccb717a14ad5ad",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "deepseek-ai/DeepSeek-V2-Lite": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "deepseek_v2",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "604d5664dddd88a0433dbae533b7fe9472482de0",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "deepseek-ai/DeepSeek-V3": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "deepseek_v3",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "e815299b0bcbac849fa540c768ef21845365c9eb",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "deepseek-ai/DeepSeek-V3-Base": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "deepseek_v3",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "afb92e1fa402c2be2a9eb085312bb02e0384d6c7",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "google/gemma-3-1b-pt": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "gemma3_text",
+      "mechanisms": 0,
+      "missed": [],
+      "revision": "fcf18a2a879aab110ca39f8bffbccd5d49d8eb29",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "google/gemma-3-270m": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "gemma3_text",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "9b0cfec892e2bc2afd938c98eabe4e4a7b1e0ca1",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "google/gemma-3-27b-it": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "gemma3_text",
+      "mechanisms": 0,
+      "missed": [],
+      "revision": "005ad3404e59d6023443cb575daa05336842228a",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "google/gemma-4-12B": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "gemma4_unified_text",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "1a2c7729392586f5ecddae8807ee2ef741eabb9a",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "google/gemma-4-12B-it": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "gemma4_unified_text",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "43c9d014b231474fa7212dbb48a762566c2b255d",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "google/gemma-4-26B-A4B-it": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "gemma4_text",
+      "mechanisms": 3,
+      "missed": [],
+      "revision": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "google/gemma-4-31B-it": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "gemma4_text",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "google/gemma-4-E2B-it": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "gemma4_text",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "4adf15748de9e1a0097b6274cee9c15836c41c37",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "google/gemma-4-E4B-it": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "gemma4_text",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "meta-llama/Llama-3.1-8B": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "llama",
+      "mechanisms": 0,
+      "missed": [],
+      "revision": "d04e592bb4f6aa9cfee91e2e20afa771667e1d4b",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "meta-llama/Meta-Llama-3-8B-Instruct": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "llama",
+      "mechanisms": 0,
+      "missed": [],
+      "revision": "8afb486c1db24fe5011ec46dfbe5b5dccdb575c2",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "meta-models/Muse-Glimmer-1.5-30B": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "muse_glimmer_text",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "microsoft/Mage-VL": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "qwen3",
+      "mechanisms": 1,
+      "missed": [],
+      "revision": "d88b153285f1633a61b2f693c59c8576693af185",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "microsoft/phi-2": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "phi",
+      "mechanisms": 0,
+      "missed": [],
+      "revision": "810d367871c1d460086d9f82db8696f2e0a0fcd0",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "microsoft/phi-4": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "phi3",
+      "mechanisms": 0,
+      "missed": [],
+      "revision": "2db69c1c3e91a05d2c64a3185acfbaf36f744e25",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "mistralai/Mistral-7B-v0.1": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "mistral",
+      "mechanisms": 0,
+      "missed": [],
+      "revision": "27d67f1b5f57dc0953326b2601d68371d40ea8da",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "mistralai/Mistral-Large-3-675B-Base-2512": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "native-mistral",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "3123f82420d99a7fc9313b2d69f9a0ab6cb6ab4d",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "mistralai/Mistral-Small-3.1-24B-Instruct-2503": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "mistral",
+      "mechanisms": 0,
+      "missed": [],
+      "revision": "6422280d08bb8453a133c022ef110d6fdef41559",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "mistralai/Mistral-Small-4-119B-2603": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "mistral4",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "a11f36bebf709121056b1dbcc943d1c6afbe494d",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "moonshotai/Kimi-K2-Base": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "kimi_k2",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "ce72df012259dcc55d945e890f815fe7ef69159c",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "moonshotai/Kimi-K2-Instruct": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "kimi_k2",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "fd1984e2b7a3350dbf7305fe73a4ede25c14de50",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "moonshotai/Kimi-K3": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "kimi_linear",
+      "mechanisms": 4,
+      "missed": [],
+      "revision": "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "moonshotai/Kimi-K3.1-Pro": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "kimi_linear",
+      "mechanisms": 4,
+      "missed": [],
+      "revision": "c51ef0766d2cef8b78c972f97710245f9866c939",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "moonshotai/Kimi-Linear-48B-A3B-Base": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "kimi_linear",
+      "mechanisms": 4,
+      "missed": [],
+      "revision": "3b171c17bfc4ee348599b6781a2ca8715c21c8dc",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "nvidia/Nemotron-H-8B-Base-8K": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "nemotron_h",
+      "mechanisms": 3,
+      "missed": [],
+      "revision": "94ea861e008c2dfced3e8e1302094024077aa04e",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "openai/gpt-oss-20b": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "gpt_oss",
+      "mechanisms": 3,
+      "missed": [],
+      "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "schedule": "match",
+        "vocab_size": "match"
+      }
+    },
+    "zai-org/GLM-4-9B-0414": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "glm4",
+      "mechanisms": 0,
+      "missed": [],
+      "revision": "645b8482494e31b6b752272bf7f7f273ef0f3caf",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    },
+    "zai-org/GLM-4.7-Flash": {
+      "citations": {
+        "card": "match",
+        "config": "match"
+      },
+      "extra": [],
+      "family": "glm4_moe_lite",
+      "mechanisms": 2,
+      "missed": [],
+      "revision": "7dd20894a642a0aa287e9827cb1a1f7f91386b67",
+      "scores": {
+        "head_dim": "match",
+        "hidden_size": "match",
+        "moe_active_experts": "match",
+        "moe_num_experts": "match",
+        "num_attention_heads": "match",
+        "num_kv_heads": "match",
+        "num_layers": "match",
+        "vocab_size": "match"
+      }
+    }
+  },
+  "regression": {
+    "correct": 124,
+    "missing": 0,
+    "total": 124,
+    "wrong": 0
+  }
+}

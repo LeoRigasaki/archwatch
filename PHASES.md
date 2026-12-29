@@ -1,6 +1,6 @@
 # ArchWatch phases and research record
 
-**Phase 6A catalog integrity review complete.** The [46-model matrix](docs/architecture-coverage-46.csv) and [review decisions](docs/catalog-integrity-6a.md) supersede the [52-model baseline](docs/architecture-audit.md). Next proposal is 6B, starting with a candidate schema and rejection tests. No new models, provider calls, redesign or deployment are authorized.
+**Phase 6A catalog integrity review complete.** The [46-model matrix](docs/architecture-coverage-46.csv) and [review decisions](docs/catalog-integrity-6a.md) supersede the [52-model baseline](docs/architecture-audit.md). **6C complete for the reviewed catalog.** [Evidence collection and offline replay](docs/collection-6c.md) verified all 46 checkpoints. Preserve the 25 implementation holds. **7A automated checks complete locally.** [Benchmark and review protocol](docs/benchmark-7a.md) covers 46 models and 344 checks. Next collect independent human labels for the frozen 30 and judge source support before 6D. The separate publisher review remains open. The release path still uses the original inputs. Keep V2.1 unchanged. No new models, provider calls, redesign or deployment are authorized.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -81,15 +81,36 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 
 ### 6B — Unified specification and admission
 
-- [ ] Draft Model Selection V3 using approved publishers, official checkpoints and the gallery CSV as a ranking signal. Review family aliases and low-popularity exceptions individually. Keep discovery read-only.
-- [ ] Define one candidate manifest with checkpoint, component scope, schedule, mechanisms, shapes, provenance, counting policy and review status. Import each existing route without changing published output.
-- [ ] Route supported operations through reusable adapters. Compile validated records to YAML. Keep unknown operations held.
-- [ ] Test one accepted existing record and one rejected mutation for every adapter. Separate variable candidate size from the exact approved release list.
+- [ ] Review the gallery CSV against Model Selection V2.1. Record publisher familiarity and how the reviewer knows each publisher separately from approval. Defer V3 pending that review. Review family aliases and low-popularity exceptions individually. Keep discovery read-only.
+- [x] 6B.1 — [Audit all 46 routes](docs/admission-6b1.md), identify duplication and draft the [candidate schema](docs/candidate-v1.schema.yaml). Both reviewed page hashes matched. See the [per-model table](docs/admission-routes-46.csv).
+- [x] 6B.2 — [Llama pilot](docs/llama-import-6b2.md). Import one existing checkpoint in isolation, reject invalid dimensions and duplicate replacements, and compare YAML, candidate HTML and both approved pages byte for byte.
+- [x] 6B.3 — [Reusable adapter pilots](docs/adapters-6b3.md). Cover all four routes, including DeepSeek-V2-Lite inheritance, Qwen3 MoE, Gemma 4 local/global attention, Qwen3-Next and custom Kimi-K3 replay. Keep both behavioural holds.
+- [x] 6B.4 — [Full catalog replay](docs/catalog-replay-6b4.md). Migrated the remaining 40 starting with Qwen3.5-0.8B-Base. All 46 retain the same architecture index, colours, diagrams and page checksums. The 6A claim holds remain in force.
+- [x] 6B.5 — [Validation and safety gates](docs/validation-6b5.md). Verified each adapter with unchanged and altered inputs. Allow isolated subsets while enforcing exact full-release membership. Review any release switch separately.
+
+#### Saved idea — Discord requests (deferred, no implementation scheduled)
+
+Keep V2.1 discovery read-only. A request from an authorized user in the designated channel could bypass ranking only. Resolve a model name or Hub ID to an official checkpoint, ask for clarification on ambiguous matches, then check duplicates, exclusions and eligibility. Run evidence collection and architecture validation through GitHub Actions. Hold unsupported mechanisms for research. Return a YAML-backed preview and validation report for review.
+
+| Command | Proposed behaviour |
+|---|---|
+| `/add Kimi K2.5` or `/add moonshotai/Kimi-K2.5` | Request a candidate by name or repository ID. |
+| `/status` | Show progress and blockers. |
+| `/queue` | List pending requests. |
+| `/preview` | Show the rendered architecture and evidence. |
+| `/approve` | Open a PR for the reviewed, validated revision. Never merge or deploy. |
+| `/reject` | Close the candidate without changing the catalog. |
+| `/discover` | Show V2.1 recommendations. |
+| `/retry` | Retry failed research or validation. |
+
+Possible transport is Discord interactions through a serverless endpoint to GitHub Actions. Keep any future personalized recommendation experiment separate from admission rules.
 
 ### 6C — Evidence collection
 
-- [ ] Deduplicate the [selection report](docs/model-selection-v2.md) by revision. Pin config, implementation, model card, index and header checksums. Keep gated data private.
-- [ ] Validate field-specific evidence, dimensions, active and stored totals, cache math and layer ordering. Fail closed on stale, missing or contradictory evidence. Prove offline replay from a clean checkout.
+[Collector, commands and limitations](docs/collection-6c.md) · [249 pinned artifacts](docs/evidence-6c.json). All 46 checkpoints reproduced offline with a private evidence bundle. Missing implementation mappings remain held.
+
+- [x] Deduplicate the [selection report](docs/model-selection-v2.md) by revision. Pin config, implementation, model card, index and header checksums. Keep gated data private.
+- [x] Validate field-specific evidence, dimensions, active and stored totals, cache math and layer ordering. Fail closed on stale, missing or contradictory evidence. Prove offline replay from a clean checkout.
 
 ### 6D — Novel mechanisms, after 7A
 
@@ -105,7 +126,9 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 
 ### 7A — Independent benchmark
 
-- [ ] Reconcile the ten [development labels](evals/README.md) by exact revision. Freeze 30 diverse checkpoints with independent human review and held-out splits.
+- [x] Audit 18 historical labels by exact revision. Nine match, two moved and seven are outside the release.
+- [x] Run [automated evaluation](results/benchmark-7a.json) and importer controls on 46 checkpoints. Zero unsupported probes accepted. Freeze the [20/10 review split](evals/review-7a.json).
+- [ ] Independently review all 30 checkpoints. Reserve a genuinely unseen cohort for future generalization testing.
 - [ ] Publish per-family errors, field accuracy, citation precision, missed mechanisms, abstention and unsupported acceptance. Require zero unsupported admissions on the evaluation set.
 
 ### 7B — Read-only API and MCP
