@@ -1,0 +1,18 @@
+version: 1
+checkpoint: deepseek-ai/DeepSeek-V3.2@a7e62ac04ecb2c0a54d736dc46601c5606cf10a6
+card:
+  lines: {mla.attend: L54}
+  notes:
+    mla.attend: "The card introduces DeepSeek Sparse Attention (DSA) as an efficient long-context attention (L54); it gives no dimensions."
+headers:
+  notes:
+    mla.index_weights: "Weights are FP8 (E4M3) with 128 × 128 block scales (weight_scale_inv, F32); 45,932 scale tensors are excluded from parameter counts. The indexer's wq_b and wk are FP8 with scales; weights_proj and k_norm are BF16 and FP32, respectively."
+cache_used_by:
+  mla_latent_dsa_fp8: {used_by: "DeepSeek reference inference", evidence: reference}
+  mla_latent_dsa_bf16: {used_by: "Transformers 312d00a", evidence: runtime}
+uncertainties:
+  - "The diagram covers full-prompt prefill and single-token decoding. Chunked prefill is unverified because the reference prefill mask spans the prompt while scores span the cache (inference/model.py L480–483, L903)."
+  - "The reference comment says deployment uses an FP8 latent cache (inference/model.py L569); the pinned code stores the latent at 16 bits, so only the 16-bit latent is counted. A deployment cache is not modelled."
+  - "The reference computes every attention score and masks the unselected ones (L583–586, L600–602); a sparse attention kernel reads only the selected positions. Both give the same output; compute cost is not drawn."
+  - "Neither the reference inference nor Transformers builds the MTP layer; the diagram follows the project's MTP convention and the counts come from the stored layer-61 tensors, which include their own indexer."
+holds: []

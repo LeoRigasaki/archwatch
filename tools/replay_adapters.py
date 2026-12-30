@@ -356,6 +356,20 @@ def import_candidate(mid):
     return snapshot(mid)[0]
 
 
+def importer(mid):
+    """The reviewed candidate-v1 route for a released checkpoint: (build manifest, compile manifest text), or None.
+
+    The 45 replay routes and the Llama 3 pilot share one table so every caller covers all 46 released models.
+    """
+    import llama_import
+
+    if mid == llama_import.MID:
+        return llama_import.import_candidate, common.compile_candidate
+    if mid in ROUTES:
+        return (lambda: import_candidate(mid)), compile_replay
+    return None
+
+
 def project(candidate):
     decoder = candidate["components"][0]
     ops = common.unique(decoder["operations"])

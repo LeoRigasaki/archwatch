@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from . import mechanisms
 from .concept_extract import config_facts
 
 Fact = tuple[Any, str]
@@ -141,7 +142,7 @@ def _has_linear_attention_keys(text: dict) -> bool:
 
 
 def _base_layer_types(text: dict, prefix: str, n_layers: int) -> tuple[list[str], str, int | None]:
-    model_type = str(text.get("model_type") or "")
+    model_type = mechanisms.model_type(str(text.get("model_type") or ""))  # renamed families keep their rules
     if model_type == "qwen3_next" and text.get("layer_types") is None and "full_attention_interval" in text:
         # Transformers c23aa74, configuration_qwen3_next.py:126-131. Never infer this from a sibling.
         interval = text["full_attention_interval"]

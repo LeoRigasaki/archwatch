@@ -489,9 +489,23 @@ def implementation_fact(record, p, name):
     return stated if stated is not None else fact["value"]
 
 
-def mla_cache_bytes(p):
-    """16-bit bytes per token across the decoder for the cache representations MLA code paths use."""
+def mla_cache_bytes(p, indexed=False):
+    """Bytes per token across the decoder for the cache representations MLA code paths use (16-bit unless stated).
+
+    Indexed MLA keeps an indexer key per token next to the latent, so the plain MLA representations never apply:
+    mla_latent_dsa_fp8 is the official reference (16-bit latent and rotary key, FP8 indexer key, one FP32 scale per
+    `dsa_index_key_scale_block` values); mla_latent_dsa_bf16 keeps the indexer key at 16 bits (Transformers)."""
     n, heads, qk, v = p["num_layers"], p["num_attention_heads"], p["head_dim"], p["v_head_dim"]
+    if indexed:
+        latent, idx = p["mla_kv_lora_rank"] + p["mla_qk_rope_head_dim"], p["dsa_index_head_dim"]
+        block = p.get("dsa_index_key_scale_block")
+        require(
+            isinstance(block, int) and block > 0 and idx % block == 0, "Indexer key scale block must divide the key"
+        )
+        return {
+            "mla_latent_dsa_fp8": (2 * latent + idx + 4 * (idx // block)) * n,
+            "mla_latent_dsa_bf16": 2 * (latent + idx) * n,
+        }
     return {
         "mla_latent": 2 * (p["mla_kv_lora_rank"] + p["mla_qk_rope_head_dim"]) * n,
         "expanded_kv": 2 * heads * (qk + v) * n,
@@ -522,6 +536,8 @@ OPTIONAL_FIELDS = {
     "normalization_modules",
     "normalization_type",
 }
+# Indexed MLA (DeepSeek sparse attention): the lightning indexer's published dimensions.
+DSA_FIELDS = {"dsa_index_num_heads", "dsa_index_head_dim", "dsa_index_topk", "dsa_index_key_width"}
 VISION_FIELDS = set(
     "vision_encoder_layers vision_hidden_size vision_intermediate_size vision_patch_size vision_num_channels "
     "vision_num_heads vision_head_dim vision_image_size vision_activation vision_rope_theta vision_spatial_merge_size "
@@ -537,6 +553,10 @@ DEEPSEEK_IGNORED = IGNORED_CONFIG | {
 FAMILY_RULES = {
     "kimi_k2": dict(ignored=DEEPSEEK_IGNORED, weights="fp8_block", stored_rope_buffers=True),
     "deepseek_v3": dict(ignored=DEEPSEEK_IGNORED, weights="fp8_block"),
+    # DeepSeek-V3 plus a lightning indexer in every attention layer (indexed MLA); the indexer's dimensions are
+    # published fields, its key-cache precision an implementation fact (reader/evidence/implementations.yaml).
+    # scale_fmt (ue8m0: power-of-two FP8 scales) changes no shape or count; the reference stores scales as FP32.
+    "deepseek_v32": dict(ignored=DEEPSEEK_IGNORED | {"quantization_config.scale_fmt"}, weights="fp8_block", indexer=True),
     "deepseek_v2": dict(ignored=DEEPSEEK_IGNORED, weights="bfloat16"),
     "mistral3": dict(
         ignored=IGNORED_CONFIG
@@ -590,6 +610,17 @@ def mla_moe_layout(p, rules):
         "self_attn.kv_b_proj.weight": [heads * (qk - rope + v), kv],
         "self_attn.o_proj.weight": [h, heads * v],
     }
+    linear_att = sum(1 for name in query | attention if name.endswith("proj.weight") or name.endswith("mqa.weight"))
+    if rules.get("indexer"):  # lightning indexer: wq_b and wk are FP8 with block scales; weights_proj is 16-bit
+        ih, idim = p["dsa_index_num_heads"], p["dsa_index_head_dim"]
+        attention |= {
+            "self_attn.indexer.wq_b.weight": [ih * idim, q],
+            "self_attn.indexer.wk.weight": [idim, h],
+            "self_attn.indexer.k_norm.weight": [idim],
+            "self_attn.indexer.k_norm.bias": [idim],
+            "self_attn.indexer.weights_proj.weight": [ih, h],
+        }
+        linear_att += 2
     di = p.get("dense_ffn_intermediate")
     dense = (
         {"mlp.gate_proj.weight": [di, h], "mlp.up_proj.weight": [di, h], "mlp.down_proj.weight": [h, di]} if k else {}
@@ -605,7 +636,9 @@ def mla_moe_layout(p, rules):
         "ffns": ([{"layer_ranges": [[0, k - 1]], "tensors": dense}] if k else [])
         + [{"layer_ranges": [[k, n - 1]], "tensors": router | shared}],
         "globals": {"embed_tokens.weight": [V, h], "lm_head.weight": [V, h], "norm.weight": [h]},
-        "mixers": {"full_attention_mla": {"layers": n, "tensors": attention}},
+        "mixers": {
+            ("indexed_mla" if rules.get("indexer") else "full_attention_mla"): {"layers": n, "tensors": attention}
+        },
     }
     size = lambda d: sum(prod(x) for x in d.values())  # noqa: E731
     att = size(attention) - 2 * h
@@ -630,7 +663,6 @@ def mla_moe_layout(p, rules):
         comp["vision"], comp["vision_projector"] = vision["encoder"], vision["projector"]
     # Stored tensors: weights, quantization scales and (for some checkpoints) rotary buffers.
     expert_tensors = 2 if rules.get("packed_experts") else 3 * E
-    linear_att = sum(1 for name in query | attention if name.endswith("proj.weight") or name.endswith("mqa.weight"))
     weights = 3 + n * len(attention) + k * len(dense) + (n - k) * (len(router) + len(shared) + expert_tensors)
     weights += mtp * (len(attention) + len(router) + len(shared) + expert_tensors + 6)
     if vision:
@@ -692,10 +724,23 @@ def check_mla_moe(record, p, rules):
         type(k) is int and 0 <= k < n and (k == 0) == ("dense_ffn_intermediate" not in p or not k),
         "Invalid dense prefix",
     )
+    indexed = bool(rules.get("indexer"))
+    kind, weight_kind = ("indexed_mla", "dsa_mla") if indexed else ("full_attention_mla", "mla")
     require(
-        p["layer_types"] == ["full_attention_mla"] * n and p["layer_pattern_per_layer"] == ["mla"] * n,
+        p["layer_types"] == [kind] * n and p["layer_pattern_per_layer"] == [weight_kind] * n,
         "Unsupported layer schedule",
     )
+    if indexed:  # every layer carries a lightning indexer; its shapes are checked through the layout below
+        require(all(type(p.get(x)) is int and p[x] > 0 for x in DSA_FIELDS), "Indexer dimensions missing or invalid")
+        require(p["dsa_index_head_dim"] > p["mla_qk_rope_head_dim"], "Indexer key must include a non-rotary part")
+        require(
+            p["dsa_index_key_width"] == p["dsa_index_head_dim"],
+            "Indexer key width (wk rows) differs from its head width",
+        )
+        require(p["dsa_index_topk"] < p["context_length"], "Top-k must select fewer positions than the context")
+        require(p.get("mla_q_lora_rank"), "The indexer reads the query latent: a query latent is required")
+    else:
+        require(not DSA_FIELDS & set(p), "Indexer dimensions on a plain MLA checkpoint")
     require(
         p["attention_type"] == "MLA" and p["num_kv_heads"] == p["num_attention_heads"],
         "Expected MLA with one latent per token",
@@ -760,6 +805,7 @@ def compile_mla_moe(record, p, diagram):
     rules = FAMILY_RULES[p["model_type"]]
     mid, sha = record["id"], record["source_commit"]
     allowed = MLA_MOE_FIELDS | OPTIONAL_FIELDS | (VISION_FIELDS if rules.get("vision") else set())
+    allowed |= DSA_FIELDS if rules.get("indexer") else set()
     require(
         MLA_MOE_FIELDS <= set(p) <= allowed,
         "Unexpected or missing fields: " + ", ".join(sorted((set(p) - allowed) | (MLA_MOE_FIELDS - set(p)))),
@@ -781,34 +827,42 @@ def compile_mla_moe(record, p, diagram):
         counted["headline_total"] == p["params_total"] and counted["mtp_params"] == (p.get("params_mtp") or 0),
         "Weight count mismatch",
     )
+    indexed = bool(rules.get("indexer"))
+    index_width = p["dsa_index_head_dim"] if indexed else 0
     require(
-        render_cache(p)["grows_per_token_bytes"] == 2 * p["mla_cached_width_per_token"] * p["num_layers"],
-        "Cache rule disagrees with the MLA latent width",
+        render_cache(p)["grows_per_token_bytes"]
+        == 2 * (p["mla_cached_width_per_token"] + index_width) * p["num_layers"],
+        "Cache rule disagrees with the MLA latent width" + (" and the indexer key" if indexed else ""),
     )
     mtp = p.get("num_mtp_layers") or 0
     p = dict(p, moe_scoring=implementation_fact(record, p, "moe_scoring"))
+    if indexed:  # the indexer key's FP8 scale block is fixed by the implementation, not the configuration
+        p["dsa_index_key_scale_block"] = implementation_fact(record, p, "dsa_index_key_scale_block")
     if mtp:
         p["params_stored"] = counted["total"]
     url = f"https://huggingface.co/{mid}"
     publisher, title = publisher_name(mid), mid.split("/")[1]
     n, k = p["num_layers"], p["dense_layers"]
-    cache = mla_cache_bytes(p)
+    cache = mla_cache_bytes(p, indexed)
+    first_cache = "mla_latent_dsa_fp8" if indexed else "mla_latent"
     q = f"a {p['mla_q_lora_rank']:,}-wide query latent" if p.get("mla_q_lora_rank") else "a direct query projection"
     model = dict(
         id=mid, title=title, publisher=publisher, reference=True, source_commit=sha, diagram_commit=sha,
         source_url=f"{url}/tree/{sha}", config=f"{url}/blob/{sha}/{p['config_file']}", card=f"{url}/blob/{sha}/README.md",
         pub={x: v for x, v in p.items() if not isinstance(v, (list, dict))}, layers=p["layer_types"], context=p["context_length"],
         params={key: p[f] for key, f in (("total", "params_total"), ("active", "params_active"), ("active_non_embedding", "params_active_non_embedding"), ("mtp", "params_mtp")) if f in p},
-        bench=[], cache=dict(fixed=0, window=0, window_full=0, grow=cache["mla_latent"]), cache_bytes=cache,
+        bench=[], cache=dict(fixed=0, window=0, window_full=0, grow=cache[first_cache]), cache_bytes=cache,
         spec=["vocabulary", "embedding"] + (["mtp-params", "stored-params"] if mtp else []),
         profile_template=dict(
             intro=("{num_layers} decoder layers with multi-head latent attention and "
                    + ("a {mla_q_lora_rank}-wide query latent" if p.get("mla_q_lora_rank") else "a direct query projection")
-                   + ("; the first {dense_layers} use a dense SwiGLU block" if k else "")
+                   + ("; a lightning indexer ({dsa_index_num_heads} heads of {dsa_index_head_dim}) scores the current and earlier positions. Each query uses up to {dsa_index_topk} positions with the highest scores. Shorter contexts keep all visible positions" if indexed else "")
+                   + ((". The first {dense_layers} layers use a dense SwiGLU block" if indexed else "; the first {dense_layers} use a dense SwiGLU block") if k else "")
                    + ("; layers {moe_first_layer}–{num_layers} route" if k else "; every layer routes") + " each token to {moe_active_experts} of {moe_num_experts} experts plus {moe_shared_experts} shared."
                    + (" {num_mtp_layers} extra layer is stored for multi-token prediction." if mtp else "")
                    + (" A Pixtral vision encoder feeds image tokens into the language model." if rules.get("vision") else "")),
-            use="Each token caches {mla_cached_width_per_token} values per layer in MLA-aware runtimes ({cache_mla_latent} bytes per token at {cache_bits} bits).",
+            use=("Each layer caches {mla_cached_width_per_token} values for the latent and rotated key together, plus a {dsa_index_head_dim}-wide indexer key per token: {cache_mla_latent_dsa_fp8} bytes per token in the reference inference, which stores the indexer key in eight-bit floating point with a scale per block, or {cache_mla_latent_dsa_bf16} with the indexer key at {cache_bits} bits."
+                 if indexed else "Each token caches {mla_cached_width_per_token} values per layer in MLA-aware runtimes ({cache_mla_latent} bytes per token at {cache_bits} bits)."),
             risk="Structural record verified from config, safetensors headers and the pinned implementation. Capabilities and evaluation results have not been reviewed.",
             reason="", tools="", input="Text and images" if rules.get("vision") else "Text",
         ),
@@ -835,7 +889,14 @@ def compile_mla_moe(record, p, diagram):
 
     sel = select(mid, sha, p)
     ref = sel["entries"].get("reference", {}).get("url", "")
-    model["profile"] = render_profile(model["profile_template"], p, mla_cache_bytes(p), mid)
+    if indexed:
+        tags["dsa"] = {"scope": f"Lightning indexer in all {n} layers: {p['dsa_index_num_heads']} ReLU heads of {p['dsa_index_head_dim']} score the current and earlier positions from the shared query latent.", "status": status("dsa_index_num_heads"), "fields": ["dsa_index_num_heads", "dsa_index_head_dim"]}  # fmt: skip
+        tags["sparse-attention"] = {"scope": f"Each query can attend to its own position and earlier ones. The indexer selects up to {p['dsa_index_topk']} visible positions.", "status": status("dsa_index_topk"), "fields": ["dsa_index_topk"]}  # fmt: skip
+        for concept in ("dsa", "sparse-attention"):
+            if concept not in diagram["tags"]:
+                entry = concepts.registry()[concept]
+                diagram["tags"][concept] = {x: entry[x] for x in ("title", "short", "summary", "mechanism")}
+    model["profile"] = render_profile(model["profile_template"], p, mla_cache_bytes(p, indexed), mid)
     attach_candidate_concepts(tags, diagram, p, sel["facts"], checks)
     return model, dict(id=mid, sha=sha, p=p, dense=k, extra=False, tags=tags, reference=ref)
 
@@ -946,16 +1007,21 @@ def resolve_review(record, p, checkpoint):
     return notes
 
 
-def compile_gqa(record, p, diagram):
+def compile_gqa(record, p, diagram, composed=None):
+    """`composed` (tools/compose.py): a registry composition that matched this checkpoint's exact tensor layout and
+    checked its configuration keys; it replaces the model-type allow-list and the fixed list of ignored keys, and
+    every other requirement below still applies. Without it the adapter is exactly the reviewed one."""
     from archwatch import concepts  # noqa: PLC0415,F401
     from graph_evidence import select  # noqa: PLC0415
 
     mid, sha = record["id"], record["source_commit"]
-    require(p.get("model_type") in GQA_TYPES, "Needs a reviewed model-family adapter")
+    if composed is None:
+        require(p.get("model_type") in GQA_TYPES, "Needs a reviewed model-family adapter")
+    ignored = GQA_IGNORED if composed is None else set(composed["accepted_config"])
     sel = select(mid, sha, p)
     notes = record.get("admission_notes", [])
-    require(not set(record["config_coverage"]["unconsumed"]) - GQA_IGNORED, "Unrecognized configuration keys: "
-            + ", ".join(sorted(set(record["config_coverage"]["unconsumed"]) - GQA_IGNORED)))  # fmt: skip
+    require(not set(record["config_coverage"]["unconsumed"]) - ignored, "Unrecognized configuration keys: "
+            + ", ".join(sorted(set(record["config_coverage"]["unconsumed"]) - ignored)))  # fmt: skip
     checks = {c["field"]: c for c in record["checks"]}
     resolved = {n.split(":")[0] for n in notes}
     require(
@@ -1200,6 +1266,24 @@ def compile_local_global(record, p, diagram):
 
 
 compile_gemma4 = compile_local_global  # the qualified Gemma 4 path, kept under its earlier name
+
+
+COMPOSED_COMPILERS = {"gqa": compile_gqa}  # registry composition `compiler` names -> family checks
+
+
+def compile_composed(record, diagram, composition):
+    """Admission by registry composition (tools/compose.py) instead of by model type: the same preamble as
+    compile_record, then the composition's family compiler with the composition's checked configuration policy."""
+    mid, sha = record["id"], record["source_commit"]
+    require(re.fullmatch(r"[\w-][\w.-]*/[\w-][\w.-]*", mid, re.ASCII), "Invalid repository ID")
+    require(re.fullmatch("[a-f0-9]{40}", sha), "Pin a full source revision")
+    require(record["review_queue"] == [], "Resolve the verifier review queue")
+    p = render_values(record)  # publication holds apply in full
+    p["config_file"] = record.get("config_file", "config.json")
+    require(p["config_file"] == "config.json", "Composition reads config.json only")
+    compiler = COMPOSED_COMPILERS.get(composition["compiler"])
+    require(compiler is not None, f"Unknown composition compiler {composition['compiler']}")
+    return compiler(record, p, diagram, composed=composition)
 
 
 def compile_mistral3(record, p, diagram):

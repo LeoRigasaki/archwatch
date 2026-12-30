@@ -48,7 +48,7 @@ const globalKV=k=>unified()&&k===A;
 const kvCount=k=>globalKV(k)?p.num_global_kv_heads:p.num_kv_heads;
 const headWidth=k=>globalKV(k)?p.global_head_dim:p.head_dim;
 const attName=k=>globalKV(k)?'MQA':p.attention_type;
-const name=k=>mg()?mgNames(k):({[QD]:'Gated DeltaNet',[C]:'ShortConv',[S]:'Sliding '+p.attention_type,[A]:qwen35()?'Gated GQA':(p.layer_types.includes(S)?'Global ':'')+attName(k),[K]:'Kimi Delta Attention',[B]:'Mamba-2',[F]:'MLP',[G]:'Gated DSA',[M]:p.attention_output_gate?'Gated MLA':'MLA'})[k];
+const name=k=>mg()?mgNames(k):({[QD]:'Gated DeltaNet',[C]:'ShortConv',[S]:'Sliding '+p.attention_type,[A]:qwen35()?'Gated GQA':(p.layer_types.includes(S)?'Global ':'')+attName(k),[K]:'Kimi Delta Attention',[B]:'Mamba-2',[F]:'MLP',[G]:'Gated DSA',[M]:p.attention_output_gate?'Gated MLA':'MLA'})[k]/*@candidate*/??D.kinds?.[k]??k/*@classic:@end*/;
 function feed(i){if(mgVision())return 'GELU MLP';if(unified())return 'Gated FFN';return isMoE(i)?p.moe_latent_dim?'LatentMoE':'MoE':p.ffn_gated&&p.activation==='silu'?'SwiGLU FFN':p.activation_card_name||'FFN'}
 const url=file=>'https://huggingface.co/'+rec.id+'/blob/'+rec.sha+'/'+file;
 function ops(i){

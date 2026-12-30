@@ -380,6 +380,11 @@ def review_scores(forms, cohort, models):
 def evaluate(site, controls, forms=None):
     models = read_models(site)
     lock = parse((ROOT / "docs/evidence-6c.json").read_bytes())
+    # Score the original cohort only. Verify every later release input separately.
+    for path in sorted((ROOT / "reader/approved").glob("*.json")):
+        pin = parse(path.read_bytes())
+        if models.pop(pin["id"])["source_commit"] != pin["source_commit"]:
+            raise ValueError("Additional release revision mismatch")
     if set(lock) != {mid + "@" + m["source_commit"] for mid, m in models.items()}:
         raise ValueError("Revision mismatch")
     labels = audit_labels(models)

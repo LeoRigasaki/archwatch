@@ -331,6 +331,13 @@ def compile_candidate(text):
     candidate = load_candidate(text)
     base = yaml.load((ROOT / "reader/catalog/archwatch.yaml").read_bytes(), Loader=CatalogLoader)
     validate(candidate, {m["id"]: m["revision"] for m in base["models"]})
+    if candidate["adapter"] == "registry-composed-v1":
+        # Phase 6D.4 (tools/compose.py): admission by registry composition. The manifest is accepted only when
+        # it equals the one re-derived from the checkpoint's pinned evidence, and the specification comes from
+        # that re-derivation, never from the submitted text.
+        import compose
+
+        return compose.to_record(candidate)["specification"]
     adapters = {llama_import.ADAPTER: llama_import.to_record}
     adapter = adapters.get(candidate["adapter"])
     if adapter is None:

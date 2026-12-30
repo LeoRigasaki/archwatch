@@ -1,0 +1,14 @@
+{
+ "checkpoint": "deepseek-ai/DeepSeek-V3@e815299b0bcbac849fa540c768ef21845365c9eb",
+ "files": {
+  "evidence--github--deepseek-ai--DeepSeek-V3--README.md": "1f766f151bb4d501b18c9d1e229ac25682c68c75893d6d3bc9734e2a60125c0e",
+  "evidence--github--deepseek-ai--DeepSeek-V3--inference--configs--config_16B.json": "610c665cf8e1fb0cdf9f2ab68833c1490cef7b1ef8cc8476a035b8ae38522179",
+  "evidence--github--deepseek-ai--DeepSeek-V3--inference--configs--config_236B.json": "49db711e7c0b96dadd837a8830ae3cc0b9ad456087f0de313f955ec49539dc69",
+  "evidence--github--deepseek-ai--DeepSeek-V3--inference--configs--config_671B.json": "d21d797509598ffaa7c22686abdf3a94e38f31a6193dc158fffe0a6fb6ef5010",
+  "evidence--github--deepseek-ai--DeepSeek-V3--inference--configs--config_v3.1.json": "4baf1b049a10bc97f21b1388746c920478cc39590e18e5a66c26a6c19bfc1b4e",
+  "evidence.json": "73edf57620262345ac5887012a5c1f04f3c44cf49dd6c4cf1d9b06ff047c4e0b",
+  "repo_info.json": "989dcd14b2de63d25a2a1680280a6a613ed0d646e7307219786020b4b5f2a65d",
+  "sources.json": "34f72b72bee3e37f3cedc8adcc9344ea0faa4cf2e7f61856bc1813f986a6e9d0",
+  "tensors.json.gz": "2c2d5302241f51daebec4c8eb33a0b1225cddceffda8b3d0ec78c3ccf0357a7d"
+ }
+}

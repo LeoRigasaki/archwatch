@@ -10,20 +10,22 @@ base = Path(__file__).resolve().parent
 
 # Explicit template choices preserve the original portable export, including its whitespace.
 # The active site implementation is normal JS. Only the legacy alternative is commented.
-VARIANT = re.compile(r"/\*@(?P<mode>site|hybrid)\*/(.*?)/\*@classic:(.*?)@end\*/", re.S)
+VARIANT = re.compile(r"/\*@(?P<mode>site|hybrid|candidate)\*/(.*?)/\*@classic:(.*?)@end\*/", re.S)
 
 
-def javascript(source, *, site=False, hybrid=False):
-    modes = {"site": site, "hybrid": hybrid}
+def javascript(source, *, site=False, hybrid=False, candidate=False):
+    # candidate: Reader code for mechanisms no approved model uses (e.g. indexed MLA), selected only in a build that
+    # contains such a model (a version-2 spec added its layer kind); off, the output is exactly the reviewed text.
+    modes = {"site": site, "hybrid": hybrid, "candidate": candidate}
 
     def select(match):
         for branch in match[2], match[3]:
-            if any(token in branch for token in ("/*@site", "/*@hybrid", "/*@classic", "@end*/")):
+            if any(token in branch for token in ("/*@site", "/*@hybrid", "/*@candidate", "/*@classic", "@end*/")):
                 raise ValueError("Nested Reader variant")
         return match[2] if modes[match["mode"]] else match[3]
 
     result = VARIANT.sub(select, source)
-    if any(marker in result for marker in ("/*@site", "/*@hybrid", "/*@classic", "@end*/")):
+    if any(marker in result for marker in ("/*@site", "/*@hybrid", "/*@candidate", "/*@classic", "@end*/")):
         raise ValueError("Malformed Reader variant")
     return result
 

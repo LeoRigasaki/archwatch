@@ -79,7 +79,7 @@ PATCH_KEYS = {
     "kv_reuse",
     "kv_store",
 }
-NODE_PATCH_KEYS = {"remove", "add", "patch", "append"}
+NODE_PATCH_KEYS = {"remove", "add", "patch", "append", "merge"}
 # Named mathematical functions an expression may call: [name, a, b]. Pure, documented, no other code runs.
 FUNCTIONS = {
     # YaRN softmax-scale multiplier mscale² with mscale = 0.1 · m · ln(factor) + 1 (DeepSeek/YaRN convention)
@@ -202,6 +202,17 @@ def apply_patch(mech, patch, where):
         if i not in by_id:
             fail(where, f"patches unknown node {i}")
         by_id[i].update(copy.deepcopy(fields))
+    for i, fields in (edits.get("merge") or {}).items():  # dicts merge, lists extend (unique), scalars replace
+        if i not in by_id:
+            fail(where, f"merges into unknown node {i}")
+        for k, v in copy.deepcopy(fields).items():
+            old = by_id[i].get(k)
+            if isinstance(old, dict) and isinstance(v, dict):
+                by_id[i][k] = {**old, **v}
+            elif isinstance(old, list) and isinstance(v, list):
+                by_id[i][k] = old + [x for x in v if x not in old]
+            else:
+                by_id[i][k] = v
     for i, fields in (edits.get("append") or {}).items():
         if i not in by_id:
             fail(where, f"appends to unknown node {i}")
@@ -813,8 +824,16 @@ def compile_cache(spec, lib, used, envs, layers, evidence, where, sections):
         for key in owners:
             # The section's own resolved mechanism (variants may change its cache, e.g. sliding vs global layers).
             spec_cache = sections[key]["caches"][rep]
-            per_layer = evaluate(spec_cache["per_layer"], envs[key], where)
             count = sum(1 for row in layers if row[0] == key)
+            if "bytes_per_layer" in spec_cache:  # mixed precision (e.g. 16-bit latent + FP8 key + FP32 scale), in bytes
+                if "window" in spec_cache or "per_layer" in spec_cache:
+                    fail(where, f"cache representation {rep}: bytes_per_layer excludes per_layer and window")
+                value = evaluate(spec_cache["bytes_per_layer"], envs[key], where)
+                if value != int(value):
+                    fail(where, f"cache representation {rep}: {value} bytes per layer is not a whole number")
+                grow += int(value) * count
+                continue
+            per_layer = evaluate(spec_cache["per_layer"], envs[key], where)
             if "window" in spec_cache:  # bytes stop growing after the window (sliding-window cache)
                 w = evaluate(spec_cache["window"], envs[key], where)
                 if window not in (None, w):
@@ -828,7 +847,9 @@ def compile_cache(spec, lib, used, envs, layers, evidence, where, sections):
         got = grow if window is None else {"grow": grow, "window": window, "windowed": windowed}
         if expect[rep] != got:
             fail(where, f"incorrect cache calculation for {rep}: expected {expect[rep]}, graph gives {got}")
-        name = lib["mechanisms"][used[owners[0]]]["caches"][rep]["name"]
+        base_caches = lib["mechanisms"][used[owners[0]]].get("caches", {})
+        # A cache added by a feature (e.g. indexed MLA) is named in the section's resolved mechanism.
+        name = (base_caches.get(rep) or sections[owners[0]]["caches"][rep])["name"]
         entry = dict(representation=rep, name=f"{name} ({r['used_by']})" if r.get("used_by") else name, grow=grow)
         if window is not None:
             entry.update(window=window, windowed=windowed)

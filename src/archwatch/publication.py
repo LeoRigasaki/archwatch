@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from . import calc
+from . import calc, mechanisms
 from .verify import TO_WEIGHT_KIND
 
 
@@ -28,11 +28,18 @@ def holds() -> dict:
     return data
 
 
+def _hold(group: dict, field: str, value):
+    """A hold applies to a renamed family and to a text-only config of a held family (registry aliases)."""
+    if field != "model_type":
+        return group.get(value)
+    return next((group[t] for t in mechanisms.hold_types(value) if t in group), None)
+
+
 def held(values: dict) -> str | None:
     """Return the hold reason that applies to these published values, if any."""
     h = holds()
     for field, group in (("generation_type", "generation_types"), ("model_type", "model_types")):
-        entry = h[group].get(values.get(field))
+        entry = _hold(h[group], field, values.get(field))
         if entry:
             return f"{field} {values.get(field)}: " + " ".join(entry["reason"].split())
     return None
@@ -42,7 +49,7 @@ def plain_hold(values: dict) -> str | None:
     """Short, number-free hold reason for public listing (config/publication.yaml `plain`)."""
     h = holds()
     for field, group in (("generation_type", "generation_types"), ("model_type", "model_types")):
-        entry = h[group].get(values.get(field))
+        entry = _hold(h[group], field, values.get(field))
         if entry:
             return entry.get("plain")
     return None

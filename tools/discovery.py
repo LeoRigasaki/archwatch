@@ -25,7 +25,8 @@ def capture(w, p):
 
 def excluded_by_decision(mid):
     """Exact IDs removed by review decision (reader/release.json) never return as candidates."""
-    entry = json.loads((ROOT / "reader/release.json").read_text()).get("excluded", {}).get(mid)
+    decisions = json.loads((ROOT / "reader/release.json").read_text()).get("excluded", {})
+    entry = next((v for k, v in decisions.items() if k.casefold() == mid.casefold()), None)  # Hub IDs ignore case
     return entry and "excluded from the catalog by decision (" + entry["decided"] + ")"
 
 

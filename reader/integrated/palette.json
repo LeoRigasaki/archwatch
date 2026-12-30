@@ -435,6 +435,15 @@
     "#3fc7d9",
     "#18707b"
    ]
+  },
+  "deepseek-ai/DeepSeek-V3.2": {
+   "index": 52,
+   "palette": [
+    "#f8f4dd",
+    "#e8d88c",
+    "#d9be3f",
+    "#7b6a18"
+   ]
   }
  }
 }

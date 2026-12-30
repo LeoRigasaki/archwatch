@@ -247,9 +247,9 @@ def load_catalog(path=CATALOG, extra=(), qualification=False, *, production=Fals
             not isinstance(add, dict)
             or add.get("version") != 2
             or not add.get("models")
-            or set(add) - {"version", "models", "concepts"}
+            or set(add) - {"version", "models", "concepts", "kinds"}
         ):
-            raise ValueError(f"{more}: expected a version-2 catalog with models (and new concepts)")
+            raise ValueError(f"{more}: expected a version-2 catalog with models (and new concepts or layer kinds)")
         docs.append(add)
     from release_policy import refuse_excluded
 
@@ -275,6 +275,18 @@ def load_catalog(path=CATALOG, extra=(), qualification=False, *, production=Fals
                     raise ValueError(
                         f"{entry['id']}: publication hold requires a marked qualification preview: {reason}"
                     )
+    # A version-2 file may name layer kinds the approved catalog has never drawn (e.g. indexed_mla); it can never
+    # relabel an existing one. Without such files the shared kinds, and so the approved output, are unchanged.
+    kinds = dict(doc["shared"].get("kinds") or {})
+    for add in docs[1:]:
+        new = add.get("kinds") or {}
+        if not isinstance(new, dict) or not all(
+            isinstance(k, str) and isinstance(v, str) and v for k, v in new.items()
+        ):
+            raise ValueError("Layer kinds must map a kind to a display label")
+        if clash := {k for k, v in new.items() if k in kinds and kinds[k] != v}:
+            raise ValueError(f"Layer kinds already defined: {sorted(clash)}")
+        kinds.update(new)
     concepts = dict(doc["concepts"])
     for add in docs[1:]:
         if clash := {k for k, v in (add.get("concepts") or {}).items() if k in concepts and concepts[k] != v}:
@@ -313,4 +325,5 @@ def load_catalog(path=CATALOG, extra=(), qualification=False, *, production=Fals
             profile, diagram = compile_model(entry, concepts=concepts, library=library, allow_graph=d["version"] == 2)
         profiles.append(profile)
         diagrams.append(diagram)
-    return dict(doc["shared"], models=profiles), dict(tags=concepts, models=diagrams)
+    shared = dict(doc["shared"], kinds=kinds) if kinds != (doc["shared"].get("kinds") or {}) else doc["shared"]
+    return dict(shared, models=profiles), dict(tags=concepts, models=diagrams)

@@ -26,7 +26,8 @@ class EvidenceError(ValueError):
     pass
 
 
-def load(root=ROOT):
+def load(root=None):
+    root = ROOT if root is None else root  # read at call time, so an isolated preview can overlay it
     read = lambda name: yaml.safe_load((root / name).read_text())  # noqa: E731
     regs = {
         "implementations": read("implementations.yaml"),
@@ -74,7 +75,7 @@ def applies(rule, mid, revision, p):
     )
 
 
-def select(mid, revision, p, root=ROOT):
+def select(mid, revision, p, root=None):
     """Evidence for one checkpoint: {key: entry} in the graph-evidence format, plus facts, caches and holds."""
     (regs, checkpoints) = load(root)
     impls = [
@@ -118,7 +119,7 @@ def select(mid, revision, p, root=ROOT):
     return dict(entries=out, facts=facts, checkpoint=ckpt or {})
 
 
-def graph_evidence(mid, revision, p, summary, root=ROOT):
+def graph_evidence(mid, revision, p, summary, root=None):
     """The `graph.evidence` block of a generated specification (pinned URLs, line anchors, notes)."""
     sel = select(mid, revision, p, root)
     base = f"https://huggingface.co/{mid}/blob/{revision}"
@@ -160,7 +161,7 @@ def graph_evidence(mid, revision, p, summary, root=ROOT):
     return ev, sel
 
 
-def check_graph_evidence(mid, revision, p, declared, root=ROOT):
+def check_graph_evidence(mid, revision, p, declared, root=None):
     """Evidence validation: a specification's evidence block must equal what the registries select for this exact
     checkpoint. A borrowed, edited, re-anchored or unpinned entry, or a claim no registry makes, is an error."""
     import json

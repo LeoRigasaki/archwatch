@@ -58,6 +58,14 @@ def inputs(mid, rev, slug, hybrid):
     cs = "cache" if c else "missing"
     hs = "cache" if h else "missing"
     folder = ROOT / "tests/fixtures/real" / f"{slug}@{rev}"
+    approved = R / "approved" / f"{slug}.json"
+    if approved.is_file():
+        record = json.loads(approved.read_bytes())
+        if (record["id"], record["source_commit"]) != (mid, rev):
+            raise ValueError(mid)
+        folder = ROOT / "tests/fixtures/candidates" / f"{slug}@{rev}"
+        if not (folder / "MANIFEST.json").is_file():
+            raise ValueError(f"Missing approved evidence for {mid}")
     if hybrid:
         folder = R / "checks/fixtures/hybrid" / slug
         pin = load(R / "evidence/hybrid-review.yaml")[mid]

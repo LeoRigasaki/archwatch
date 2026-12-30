@@ -119,6 +119,40 @@ def cache_model(v: dict) -> dict:
                 assumptions.append(
                     "DSA indexer keys counted at bf16; low estimate uses fp8 (1 B), as DeepSeek-style indexers often do"
                 )
+        elif kind == "indexed_mla":
+            # Indexed MLA (DeepSeek sparse attention): the MLA latent and rotary key, plus one indexer key per token.
+            # The indexer key's stored form depends on the implementation, so both are stated, never assumed:
+            # high = 16-bit indexer keys (the Transformers implementation caches them in bf16);
+            # low  = FP8 indexer key + one FP32 scale per block of `dsa_index_key_scale_block` values (the official
+            #        reference inference). Without an established block size the low figure is not computed.
+            lat, rope, idx = v["mla_kv_lora_rank"], v.get("mla_qk_rope_head_dim", 0), v["dsa_index_head_dim"]
+            block = v.get("dsa_index_key_scale_block")
+            high = (lat + rope + idx) * BF16
+            low = (lat + rope) * BF16 + idx * 1 + (-(-idx // block)) * FP32 if block else high
+            per_token += high * n
+            per_token_low += low * n
+            low_text = (f"; low: ({lat} + {rope}) x 2 B + {idx} x 1 B FP8 key + {-(-idx // block)} x 4 B FP32 scale"
+                        if block else "")  # fmt: skip
+            rows.append(
+                {
+                    "layer_type": kind,
+                    "layers": n,
+                    "grows_per_token_bytes": high * n,
+                    "grows_per_token_bytes_low": low * n,
+                    "constant_bytes": 0,
+                    "formula": f"({lat} latent + {rope} rope key + {idx} index key) x 2 B{low_text} x {n} layers",
+                    "workspace": "not persistent: per layer, one FP32 index score per visible position for each "
+                    "query token, and the selected top-k positions",
+                }
+            )
+            assumptions.append(
+                "indexed MLA: high counts 16-bit indexer keys (Transformers caches them in bf16); "
+                + (
+                    f"low counts the reference inference's FP8 indexer key plus one FP32 scale per {block} values"
+                    if block
+                    else "low is not computed: the indexer key's FP8 scale block is not established"
+                )  # fmt: skip
+            )
         elif kind == "kda_linear":
             lh, ld, ck = v["linear_attn_num_heads"], v["linear_attn_head_dim"], v.get("linear_attn_conv_kernel", 4)
             state = lh * ld * ld * FP32

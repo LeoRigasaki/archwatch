@@ -14,6 +14,7 @@ import build  # noqa: E402
 import hybrid  # noqa: E402
 import specgen  # noqa: E402
 from integrated.render import compare  # noqa: E402
+from release_policy import approved_records  # noqa: E402
 
 
 def main():
@@ -41,6 +42,8 @@ def generate(args, *, production=False):
         extra.append(path)
 
     if not args.hybrids_only:
+        for record in approved_records():
+            add(record, False)
         for file in SUITES["popular"]["records"].values():
             add(json.loads((R / file).read_bytes()), False)
         for f in sorted((R / "checks/fixtures/qualification").glob("google*.json")):

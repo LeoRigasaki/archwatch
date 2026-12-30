@@ -29,7 +29,7 @@ from pathlib import Path
 
 import yaml
 
-from . import card, codescan, concepts, extract, verify
+from . import card, codescan, concepts, extract, mechanisms, verify
 from .publication import held, render_cache, render_values
 from .watcher import _structural, derivative_relation, family
 
@@ -47,22 +47,9 @@ REASON_TITLES = {
 PRIORITY_ORDER = ("P0", "P1", "P2", "P3", "P4", "Review", "Excluded")
 CONFIDENCE = {"low": 0, "medium": 1, "high": 2}
 FULL_GLOBAL = {"full_attention", "full_attention_mla"}
-KNOWN_MIXERS = {
-    "full_attention",
-    "sliding_attention",
-    "full_attention_mla",
-    "gated_dsa_mla",
-    "indexed_mla",
-    "indexed_mla_shared_index",
-    "qwen_sparse_attention",
-    "compressed_attention",
-    "short_conv",
-    "kda_linear",
-    "mamba2",
-    "linear_attention",
-    "gated_delta_net",
-}
-BLOCK_KINDS = {"mlp", "moe"}
+# Layer kinds and token concepts come from the shared mechanism registry (config/mechanisms.yaml).
+KNOWN_MIXERS = mechanisms.mixer_kinds()
+BLOCK_KINDS = mechanisms.block_kinds()
 NOVEL_PREFIXES = (
     "mixer:",
     "attention:",
@@ -78,34 +65,7 @@ NOVEL_PREFIXES = (
     "depth:",
     "modality:",
 )
-TOKEN_CONCEPTS = {
-    "mixer:gated_dsa_mla": "dsa",
-    "mixer:indexed_mla": "dsa",
-    "mixer:indexed_mla_shared_index": "index-sharing",
-    "mixer:compressed_attention": "csa-hca",
-    "mixer:qwen_sparse_attention": "qwen-sparse-attention",
-    "mixer:gated_delta_net": "linear-attention",
-    "mixer:kda_linear": "linear-attention",
-    "mixer:linear_attention": "linear-attention",
-    "mixer:mamba2": "mamba2",
-    "mixer:short_conv": "short-convolution",
-    "mixer:sliding_attention": "sliding-window",
-    "mixer:full_attention_mla": "mla",
-    "attention:MLA": "mla",
-    "attention:GQA": "gqa",
-    "attention:MQA": "gqa",
-    "attention:MHA": "mha",
-    "ffn:moe": "moe",
-    "ffn:moe-latent": "latent-moe",
-    "head:multi-token-prediction": "mtp",
-    "residual:hyper-connections": "mhc",
-    "residual:attention-residual-blocks": "attention-residuals",
-    "cache:cross-layer-kv-sharing": "kv-sharing",
-    "gate:attention-output": "gated-attention",
-    "depth:looped": "looped-transformer",
-    "norm:qk-norm": "qk-norm",
-    "position:nope": "nope",
-}
+TOKEN_CONCEPTS = mechanisms.token_concepts()
 NON_STRUCTURAL = re.compile(
     r"^(?:_.*|transformers_version|torch_dtype|dtype|quantization_config|auto_map|bos_token_id|eos_token_id|"
     r"pad_token_id|use_cache|initializer_range|output_.*|return_dict|tokenizer.*|chat_template|generation_config|"
@@ -155,14 +115,15 @@ def config_identity(config: dict | None) -> str | None:
     if not isinstance(config, dict):
         return None
 
-    def strip(value):
+    def strip(value):  # packaging keys are not structure
         if isinstance(value, dict):
             return {k: strip(v) for k, v in value.items() if not IDENTITY_PACKAGING.search(k)}
         if isinstance(value, list):
             return [strip(v) for v in value]
         return value
 
-    return stable_hash(strip(_structural(config)))
+    # Serialized defaults are dropped only in place and at their default value (mechanisms.strip_serialized_defaults).
+    return stable_hash(strip(mechanisms.strip_serialized_defaults(_structural(config))))
 
 
 # ---------------------------------------------------------------- extraction and light verification
@@ -356,9 +317,11 @@ def fingerprint(values: dict, evidence: dict | None = None, *, files=(), unconsu
     rope = values.get("rope")
     if isinstance(rope, dict) and rope:
         paths = rope if all(isinstance(v, dict) for v in rope.values()) else {"all": rope}
-        for kind in sorted(
-            {str((v or {}).get("rope_type") or "default") for v in paths.values() if isinstance(v, dict)}
-        ):
+        kinds = set()
+        for v in paths.values():
+            if isinstance(v, dict):  # nested scaling dicts and the legacy rope_scaling `type` key count too
+                kinds |= mechanisms.rope_types(v) or {"default"}
+        for kind in sorted(kinds):
             tokens[f"position:rope-{kind}"] = evidence.get("rope", "rope")
         if len(paths) > 1:
             tokens["position:per-mixer-rope"] = evidence.get("rope", "rope")
@@ -385,8 +348,13 @@ def fingerprint(values: dict, evidence: dict | None = None, *, files=(), unconsu
                 tokens[token] = evidence.get(field, field)
     if values.get("num_mtp_layers"):
         tokens["head:multi-token-prediction"] = evidence.get("num_mtp_layers", "num_mtp_layers")
-    if values.get("vision_encoder_layers"):
-        tokens["modality:vision-encoder"] = evidence.get("vision_encoder_layers", "vision_config")
+    if mechanisms.feature_present("modality:vision-encoder", values):
+        signal = next(
+            f
+            for f in mechanisms.registry()["features"]["modality:vision-encoder"]["facts"]
+            if values.get(f) is not None
+        )
+        tokens["modality:vision-encoder"] = evidence.get(signal, "vision_config")
     if values.get("hyper_connection_multiplier"):
         tokens["residual:hyper-connections"] = evidence.get("hyper_connection_multiplier", "hc_mult")
     if values.get("attn_res_block_size"):
@@ -617,25 +585,30 @@ def known_tokens(catalog: dict) -> dict[str, list[str]]:
 
 
 def nearest(fp: dict, catalog: dict, exclude: str | None = None) -> dict | None:
+    """Closest catalogued model: mechanism tokens and stated dimensions weigh equally; never the candidate itself."""
     best, a = None, set(fp["tokens"])
+    stated = [k for k, v in fp["dims"].items() if v is not None]
     for repo, item in catalog.items():
-        if repo == exclude or not _live(item):
+        if (exclude and repo.casefold() == exclude.casefold()) or not _live(item):
             continue
         other = item["fingerprint"]
         b = set(other["tokens"])
         jac = len(a & b) / len(a | b) if a | b else 0.0
-        dims = sum(1 for k, v in fp["dims"].items() if v is not None and other["dims"].get(k) == v)
-        key = (-round(jac, 6), -dims, repo)
+        dims = sum(1 for k in stated if other["dims"].get(k) == fp["dims"][k])
+        agreement = dims / len(stated) if stated else 0.0
+        key = (-round((jac + agreement) / 2, 6), -round(jac, 6), repo)
         if best is None or key < best[0]:
             best = (key, repo, jac, sorted(a & b), sorted(a - b), sorted(b - a), item)
     if not best:
         return None
     _, repo, jac, shared, added, removed, item = best
+    dims = sum(1 for k in stated if item["fingerprint"]["dims"].get(k) == fp["dims"][k])
     return {
         "id": repo,
         "status": item["status"],
         "created_at": item.get("created_at"),
         "similarity": round(jac, 3),
+        "dimension_agreement": round(dims / len(stated), 3) if stated else None,
         "shared": shared,
         "added": added,
         "removed": removed,
@@ -750,7 +723,7 @@ def assess(
     fam = family(repo, wpolicy)
     evidence = evidence or {}
     reasons, flags = {}, []
-    near = nearest(fp, catalog) if fp else None
+    near = nearest(fp, catalog, exclude=repo) if fp else None
     relation = derivative(candidate, policy)
     mine = info.get("created_at")
     params = parameters(evidence.get("analysis"), evidence.get("verification"))

@@ -3,6 +3,19 @@
 version: 1
 runtimes:
 
+  transformers-deepseek_v32@312d00a:
+    kind: serving-runtime
+    title: Transformers modeling_deepseek_v32.py (pinned) and its cache
+    url: https://github.com/huggingface/transformers/blob/312d00aad03056da5ae56c1302b5db594b92e711/src/transformers/models/deepseek_v32/modeling_deepseek_v32.py
+    applies_to: {model_type: deepseek_v32}
+    caches:
+      mla_latent_dsa_bf16:
+        lines: "L541, L364"
+        note: "Transformers caches the normalized latent and the rotated key (cache.update, L541) and the indexer key at 16 bits (update_compressed_states, L364); it skips the reference's Hadamard rotation and FP8 scoring (docstring L325–331)."
+    lines:
+      mla.cache: "L541, L364"
+      mla.index_score: "L194–203"
+      mla.index_select: "L113–158"
   vllm-glm4_moe_lite@2a092f0:
     kind: serving-runtime
     title: vLLM (pinned) glm4_moe_lite and its MTP layer

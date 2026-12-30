@@ -51,7 +51,7 @@ def validate(data, diagram):
     for model in data["models"]:
         rec = records[model["id"]]
         p = rec["p"]
-        check_stack(p, KINDS)
+        check_stack(p, KINDS | set(data.get("kinds") or {}))  # kinds a version-2 spec added (catalog.load_catalog)
         if not re.fullmatch("[0-9a-f]{40}", model["source_commit"]):
             raise ValueError("Unpinned profile")
         if model["context"] != p["context_length"]:
@@ -316,7 +316,10 @@ def render(data, diagram, *, site=False):
     )
     if hybrid:
         names.insert(-1, "hybrid")
-    modules = [javascript(diagram_source(name), site=site) for name in names]
+    # A version-2 spec added a layer kind no approved model uses (catalog.load_catalog): the renderer's candidate
+    # code (layer names from the data, worked examples of new operations) is selected. Otherwise byte-identical.
+    candidate = bool(set(data.get("kinds") or {}) - KINDS)
+    modules = [javascript(diagram_source(name), site=site, candidate=candidate) for name in names]
     if site:
         modules[:0] = [
             "const compactIcon=false;",
@@ -329,7 +332,9 @@ def render(data, diagram, *, site=False):
     library = reader_library(data, diagram)
     viewer = (
         'function createDiagram(host,readerToken,onFull,library){\nconst document=host.attachShadow({mode:"open"});\n'
-        + f"document.innerHTML={js(markup)};\nconst D={{models:library.models.map(m=>m.diagram),tags:library.concepts}};\n"
+        + f"document.innerHTML={js(markup)};\nconst D={{models:library.models.map(m=>m.diagram),tags:library.concepts"
+        + (",kinds:library.kinds" if candidate else "")
+        + "};\n"
         + code
         + "\n}\n"
     )

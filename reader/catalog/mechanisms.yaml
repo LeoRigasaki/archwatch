@@ -55,6 +55,10 @@ examples:
   mtp.layer: []
   mtp.head: []
   mtp.verify: []
+  layernorm: [width]
+  index_cache: [width, block, layers]
+  index_score: [heads, width]
+  token_topk: [k]
 
 # Glyphs implemented in reader/diagram (icon()).
 icons: [embed, norm, out, moe, ff, add, gate, full_attention_mla, full_attention, short_conv, replace]
@@ -217,6 +221,188 @@ mechanisms:
               evidence: reference
           patch:
             attend: {from: [{node: q_scale, route: down, label: Q}, {node: kv_b, label: "K, V"}, {node: cache, route: {track: 1.62}, label: "rotary key · {rope}"}]}
+      lightning_indexer:
+        note: >-
+          DeepSeek sparse attention (indexed MLA). A lightning indexer reads the shared query latent and the
+          normalized hidden state, scores every visible position (including the current one) with a few narrow ReLU heads weighted per
+          token, keeps up to k positions, and masks the rest before softmax. Its keys are cached per token next
+          to the MLA latent.
+        variants: [q_lora]
+        layer_type: indexed_mla
+        label: DSA
+        params:
+          index_heads: dsa_index_num_heads
+          index_dim: dsa_index_head_dim
+          topk: dsa_index_topk
+          index_block: dsa_index_key_scale_block
+          n_layers: num_layers
+        derived:
+          index_q_out: [mul, index_heads, index_dim]
+          index_nope: [sub, index_dim, rope]
+          dsa_bf16_values: [add, latent_out, index_dim]
+          dsa_fp8_bytes: [add, [mul, 2, latent_out], [add, index_dim, [mul, 4, [div, index_dim, index_block]]]]
+        checks:
+          - [gt, index_dim, rope]
+          - [gt, topk, 0]
+          - [eq, [mul, [div, index_dim, index_block], index_block], index_dim]
+        tensors:
+          self_attn.indexer.wq_b.weight: [index_q_out, q_rank]
+          self_attn.indexer.wk.weight: [index_dim, hidden]
+          self_attn.indexer.k_norm.weight: [index_dim]
+          self_attn.indexer.k_norm.bias: [index_dim]
+          self_attn.indexer.weights_proj.weight: [index_heads, hidden]
+        drop_caches: [mla_latent, expanded_kv, expanded_kv_padded]
+        caches:
+          mla_latent_dsa_fp8:
+            name: Latent, rotary key and FP8 index key
+            bytes_per_layer: dsa_fp8_bytes
+            text: >-
+              The official reference inference stores the {kv_rank}-wide latent and the {rope}-wide rotary key at 16
+              bits, and the {index_dim}-wide indexer key as FP8 with one FP32 scale per {index_block} values.
+          mla_latent_dsa_bf16:
+            name: Latent, rotary key and 16-bit index key
+            per_layer: dsa_bf16_values
+            text: >-
+              A runtime that keeps the indexer key at 16 bits stores {kv_rank} + {rope} + {index_dim} = {dsa_bf16_values}
+              values per token per layer.
+        lanes: [Query path, Key-value latent, Shared rotary key, Indexer query, Indexer key]
+        nodes:
+          add:
+            - id: index_weights
+              op: projection
+              tensor: self_attn.indexer.weights_proj.weight
+              shape: [seq, index_heads]
+              label: Head weights
+              sub: "{hidden} → {index_heads}"
+              text: weights_proj gives each of the {index_heads} indexer heads a per-token weight from the normalized hidden state, scaled by 1/√{index_heads}. A weight can be negative, so a head can count against a position.
+              tags: [dsa]
+              icon: gate
+              at: [3, 0]
+              from: [{input: true}]
+              example: {id: projection, args: {in: hidden, out: index_heads}}
+              evidence: reference
+            - id: index_q
+              op: projection
+              tensor: self_attn.indexer.wq_b.weight
+              shape: [seq, index_heads, index_dim]
+              label: Indexer queries
+              sub: "{q_rank} → {index_heads} × {index_dim}"
+              text: wq_b reads the same normalized {q_rank}-wide query latent as MLA and writes {index_heads} narrow indexer queries of {index_dim} values. The indexer has no query latent of its own.
+              tags: [dsa]
+              icon: full_attention
+              at: [3, 2]
+              from: [{node: q_norm, label: "{q_rank}"}]
+              example: {id: head_expand, args: {heads: index_heads, width: index_dim}}
+              evidence: reference
+            - id: index_q_rope
+              op: rope
+              shape: [seq, index_heads, index_dim]
+              attrs: {rotated: rope, interleaved: false}
+              label: Indexer query RoPE
+              sub: "first {rope} of {index_dim}"
+              text: Rotate the first {rope} values of each indexer query by position, with the same frequencies as MLA but in half-split (non-interleaved) order. The other {index_nope} pass unchanged.
+              tags: [rope, dsa]
+              icon: full_attention
+              at: [3, 3]
+              from: [{node: index_q, label: "{index_heads} × {index_dim}"}]
+              example: {id: rope, args: {rot: rope}}
+              evidence: reference
+            - id: index_k
+              op: projection
+              tensor: self_attn.indexer.wk.weight
+              shape: [seq, index_dim]
+              label: Indexer key
+              sub: "{hidden} → {index_dim}"
+              text: wk writes one {index_dim}-wide indexer key per token, shared by all {index_heads} indexer heads.
+              tags: [dsa]
+              icon: full_attention_mla
+              at: [4, 0]
+              from: [{input: true}]
+              example: {id: projection, args: {in: hidden, out: index_dim}}
+              evidence: reference
+            - id: index_k_norm
+              op: layernorm
+              tensor: self_attn.indexer.k_norm.weight
+              shape: [seq, index_dim]
+              label: Key LayerNorm
+              sub: "{index_dim} · LayerNorm"
+              text: k_norm is a LayerNorm with a learned weight and bias (not RMSNorm). It centres and rescales the indexer key before rotation.
+              tags: [dsa]
+              icon: norm
+              at: [4, 1]
+              from: [{node: index_k}]
+              example: {id: layernorm, args: {width: index_dim}}
+              evidence: reference
+            - id: index_k_rope
+              op: rope
+              shape: [seq, index_dim]
+              attrs: {rotated: rope, interleaved: false}
+              label: Indexer key RoPE
+              sub: "first {rope} of {index_dim}"
+              text: Rotate the first {rope} values of the indexer key by position in half-split order; the other {index_nope} pass unchanged.
+              tags: [rope, dsa]
+              icon: full_attention
+              at: [4, 2]
+              from: [{node: index_k_norm}]
+              example: {id: rope, args: {rot: rope}}
+              evidence: reference
+            - id: index_cache
+              op: cache
+              shape: [seq, index_dim]
+              attrs: {representation: dsa_index_keys}
+              label: Index key cache
+              sub: "{index_dim} per token"
+              text: Every token's rotated indexer key is cached next to the MLA latent, so the current token and later tokens can score it without recomputing. The reference inference stores it as FP8 with one FP32 scale per {index_block} values.
+              tags: [dsa, kv-cache]
+              icon: embed
+              at: [4, 3]
+              from: [{node: index_k_rope}]
+              example: {id: index_cache, args: {width: index_dim, block: index_block, layers: n_layers}}
+              evidence: reference
+            - id: index_score
+              op: index_score
+              shape: [seq, seq]
+              attrs: {heads: index_heads, width: index_dim, relu: true}
+              label: Index scores
+              sub: "{index_heads} heads · ReLU · 1/√{index_dim}"
+              text: "For each query token and each visible position, including the current one: score = Σ over {index_heads} heads of head weight × ReLU(query head · cached key) / √{index_dim}."
+              tags: [dsa]
+              icon: full_attention
+              at: [3, 4]
+              requires: 3
+              from: [{node: index_q_rope, label: Q}, {node: index_cache, label: "keys · {index_dim}"}, {node: index_weights, label: weights}]
+              example: {id: index_score, args: {heads: index_heads, width: index_dim}}
+              evidence: reference
+            - id: index_select
+              op: token_topk
+              shape: [seq, topk]
+              attrs: {k: topk, mask: causal}
+              label: Top-k tokens
+              sub: "up to {topk} positions"
+              text: Each query can see its own position and all earlier positions. Keep up to {topk} visible positions with the highest scores. If fewer are visible, keep them all. These positions are tokens in the text, not experts.
+              tags: [dsa, sparse-attention]
+              icon: moe
+              at: [3, 5]
+              from: [{node: index_score}]
+              example: {id: token_topk, args: {k: topk}}
+              evidence: reference
+          patch:
+            cache:
+              sub: "{latent_out} MLA values + indexer key"
+              text: Each layer stores a normalized latent ({kv_rank} values) and a rotated key ({rope} values) per token. Both calculator options count these at 16 bits. They differ in how they store the separate indexer key.
+            attend:
+              label: Sparse attention
+              sub: "{heads} heads · up to {topk}"
+              at: [1, 6]
+              requires: 4
+              from: [{node: q_rope, label: Q}, {node: kv_b, label: "K, V"}, {node: cache, route: {track: 1.62}, label: "rotary key · {rope}"}, {node: index_select, label: "up to {topk} positions"}]
+            o: {at: [1, 7]}
+          merge:
+            attend:
+              attrs: {mask: causal_topk, selected: topk}
+              tags: [sparse-attention]
+          append:
+            attend: {text: "At most {topk} positions contribute to each query. The indexer still scores every visible position, so its work grows with context length."}
     tensors:
       self_attn.q_a_proj.weight: [q_rank, hidden]
       self_attn.q_a_layernorm.weight: [q_rank]
@@ -651,6 +837,12 @@ mechanisms:
             topk: {from: [{node: sigmoid}], text: "Keep the {k} experts with the highest probabilities. n_group = topk_group = {n_group}, so every expert competes."}
             normalize: {from: [{node: topk, route: down, label: indices}, {node: sigmoid, route: {track: 1}, label: probabilities}], text: "Gather the softmax probabilities of the chosen experts and divide by their sum (norm_topk_prob)."}
     features:
+      group_selection_detail:
+        variants: [sigmoid_noaux_tc_grouped]
+        nodes:
+          patch:
+            topk: {sub: "{k} of {experts} · from {topk_group} groups"}
+            bias: {text: "Add the learned bias to select groups and experts. The selected experts use the original scores for weighting."}
       multi_shared:
         note: Several shared experts, stored fused as one SwiGLU block whose width is their sum.
         derived: {shared_drawn: shared}

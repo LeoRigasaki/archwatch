@@ -41,7 +41,7 @@ OPS = {
     "rope": (1, 1),
     "rope2d": (1, 2),
     "cache": (1, 2),
-    "attention": (2, 3),
+    "attention": (2, 4),
     "position_scale": (1, 1),
     "silu": (1, 1),
     "multiply": (2, 2),
@@ -78,9 +78,13 @@ OPS = {
     "softcap": (1, 1),
     "kv_reuse": (1, 1),
     "expert_scale": (1, 1),
+    "layernorm": (1, 1),
+    "index_score": (3, 3),
+    "token_topk": (1, 1),
 }
 ELEMENTWISE = {
     "rmsnorm",
+    "layernorm",
     "rope",
     "silu",
     "gelu_tanh",
@@ -190,6 +194,13 @@ def cache_bytes(p, value_bytes=2, window_rule=None):
     if "mla_kv_lora_rank" not in p:  # keys and values of the key-value heads
         return {"kv": value_bytes * 2 * p["num_kv_heads"] * p["head_dim"] * n}
     rope, kv, qk, v = p["mla_qk_rope_head_dim"], p["mla_kv_lora_rank"], p["head_dim"], p["v_head_dim"]
+    if "indexed_mla" in p.get("layer_types", []):
+        # Indexed MLA: the plain MLA representations never apply; the indexer key is always cached with the latent.
+        idx, block = p["dsa_index_head_dim"], p.get("dsa_index_key_scale_block")
+        out = {"mla_latent_dsa_bf16": value_bytes * (kv + rope + idx) * n}
+        if isinstance(block, int) and block > 0 and idx % block == 0:  # FP8 key + one FP32 scale per block
+            out["mla_latent_dsa_fp8"] = (value_bytes * (kv + rope) + idx + 4 * (idx // block)) * n
+        return out
     return {
         "mla_latent": value_bytes * (kv + rope) * n,
         "expanded_kv": value_bytes * h * (qk + v) * n,
@@ -290,10 +301,15 @@ def validate(model, compiled, p, facts=None, cache=None, template=None):
     # MTP is drawn exactly when the checkpoint stores MTP layers.
     out = sections.get(compiled.get("output") or "")
     drawn = bool(out and out.ops("decoder_layer"))
-    if drawn != bool(p.get("num_mtp_layers")):
+    # The one exception: a reviewed implementation fact records that no pinned source builds the MTP layer, so its
+    # wiring cannot be drawn without inventing it; the layer stays counted (params_mtp) and the fact is cited.
+    unbuilt = fact("mtp_wiring") == "not_built_by_pinned_sources"
+    if drawn != bool(p.get("num_mtp_layers")) and not (unbuilt and not drawn and p.get("num_mtp_layers")):
         problems.append(
             f"output: MTP drawn={drawn} but the checkpoint stores {p.get('num_mtp_layers') or 0} MTP layer(s)"
         )
+    if unbuilt and drawn:
+        problems.append("output: MTP is drawn although the implementation fact says no pinned source builds it")
     text_only = (compiled["sections"].get(compiled.get("input") or "") or {}).get("mechanism") == "text_only_input"
     if (
         p.get("image_token_index") is not None
@@ -389,7 +405,7 @@ def integrity(s, p, say):
                 w = attrs.get("slice") or width(x.get("shape"))
                 if w != in_:
                     say(f"{n['id']}: weight {n['tensor']} reads {in_} values, {x['id']} supplies {w}")
-        if op in {"rmsnorm"} and n.get("tensor") in s.sec.get("tensors", {}):
+        if op in {"rmsnorm", "layernorm"} and n.get("tensor") in s.sec.get("tensors", {}):
             if s.sec["tensors"][n["tensor"]] != [shape[-1]]:
                 say(f"{n['id']}: norm weight {s.sec['tensors'][n['tensor']]} for width {shape[-1]}")
         if n.get("tensor") == "lm_head.weight" and shape[-1] != p.get("vocab_size"):
@@ -407,7 +423,10 @@ def attention(s, p, say, vision=False, fact=lambda name: None, strict=False, lay
             say(f"{a['id']}: a vision encoder attends within each image (block_diagonal), drawn {mask!r}")
         if not vision:
             sliding = layer_type == "sliding_attention" and windowed(p)
-            if mask != ("sliding" if sliding else "causal"):
+            indexed = layer_type == "indexed_mla"
+            if indexed and mask != "causal_topk":
+                say(f"{a['id']}: an indexed MLA layer attends only to the indexer's top-k positions, drawn {mask!r}")
+            elif not indexed and mask != ("sliding" if sliding else "causal"):
                 say(
                     f"{a['id']}: a {layer_type or 'decoder'} layer masks {'sliding' if sliding else 'causal'}, drawn {mask!r}"
                 )
@@ -508,12 +527,17 @@ def attention(s, p, say, vision=False, fact=lambda name: None, strict=False, lay
     kv = [c for c in caches if (c.get("attrs") or {}).get("representation") == "kv"]
     if kv:
         return kv_attention(s, p, say, a, query[0], kv, fact, strict, layer_type)
+    index_caches = [c for c in caches if (c.get("attrs") or {}).get("representation") == "dsa_index_keys"]
+    caches = [c for c in caches if c not in index_caches]
+    selection = indexer(s, p, say, a, index_caches) if layer_type == "indexed_mla" or index_caches else None
     if caches:
         c = caches[0]
         expand = [u for u in s.users[c["id"]] if u.get("op") == "projection"]
         if len(expand) != 1 or s.sources(expand[0]) != [c]:
             say(f"{c['id']}: keys and values are expanded from the cached latent by one projection")
-        elif set(map(id, [x for x in s.sources(a) if x != "in"])) != {id(query[0]), id(expand[0]), id(c)}:
+        elif set(map(id, [x for x in s.sources(a) if x != "in"])) != {id(query[0]), id(expand[0]), id(c)} | (
+            {id(selection)} if selection is not None else set()
+        ):
             say(
                 f"{a['id']}: attention reads the query, the expanded keys/values and the cached rotary key, drawn {[x if x == 'in' else x['id'] for x in s.sources(a)]}"
             )
@@ -524,6 +548,56 @@ def attention(s, p, say, vision=False, fact=lambda name: None, strict=False, lay
         want = p.get("mla_kv_lora_rank", 0) + p.get("mla_qk_rope_head_dim", 0)
         if c.get("shape", [None])[-1] != want:
             say(f"{c['id']}: cache width {c.get('shape')}, configuration latent + rope = {want}")
+
+
+def indexer(s, p, say, a, caches):
+    """Indexed MLA (DeepSeek sparse attention): the lightning indexer path that selects the positions attention reads.
+
+    Checked against the configuration: queries from the normalized MLA query latent, one LayerNorm-ed key per token,
+    rotary on the MLA rotary width, a cached key of the indexer width, scores from those two plus per-head weights,
+    and a causal top-k of exactly the configured size feeding attention. Returns the selection node, or None.
+    """
+    heads, width, topk = p.get("dsa_index_num_heads"), p.get("dsa_index_head_dim"), p.get("dsa_index_topk")
+    if not all(isinstance(x, int) and x > 0 for x in (heads, width, topk)):
+        say("an indexed MLA layer needs the indexer heads, width and top-k from the configuration")
+        return None
+    selects, scores = s.ops("token_topk"), s.ops("index_score")
+    if len(selects) != 1 or len(scores) != 1 or len(caches) != 1:
+        say(f"an indexed MLA layer draws one index score, one top-k selection and one index key cache; drawn "
+            f"{len(scores)}, {len(selects)}, {len(caches)}")  # fmt: skip
+        return None
+    sel, score, cache = selects[0], scores[0], caches[0]
+    if (sel.get("attrs") or {}).get("k") != topk or (sel.get("attrs") or {}).get("mask") != "causal":
+        say(f"{sel['id']}: selects {sel.get('attrs')}, configuration keeps the top {topk} visible positions")
+    if s.sources(sel) != [score]:
+        say(f"{sel['id']}: the top-k selection reads the index scores")
+    if sel not in s.sources(a):
+        say(f"{a['id']}: attention must read the indexer's selection")
+    if cache.get("shape", [None])[-1] != width:
+        say(f"{cache['id']}: index key cache width {cache.get('shape')}, configuration {width}")
+    srcs = [x for x in s.sources(score) if x != "in"]
+    ops_ = sorted(x.get("op") for x in srcs)
+    if ops_ != ["cache", "projection", "rope"] or cache not in srcs:
+        say(f"{score['id']}: index scores read the rotated queries, the cached keys and the head weights, drawn {ops_}")
+        return sel
+    q_rope = next(x for x in srcs if x.get("op") == "rope")
+    weights = next(x for x in srcs if x.get("op") == "projection")
+    if (q_rope.get("shape") or [None])[-2:] != [heads, width]:
+        say(f"{q_rope['id']}: indexer queries {q_rope.get('shape')}, configuration {heads} × {width}")
+    if (weights.get("shape") or [None])[-1] != heads:
+        say(f"{weights['id']}: one weight per indexer head ({heads}), drawn {weights.get('shape')}")
+    q_proj = [x for x in s.sources(q_rope) if x != "in"]
+    latent = [x for x in s.sources(q_proj[0]) if x != "in"] if q_proj else []
+    if len(q_proj) != 1 or q_proj[0].get("op") != "projection" or len(latent) != 1 or latent[0].get("op") != "rmsnorm":
+        say(f"{q_rope['id']}: indexer queries come from the normalized MLA query latent through one projection")
+    chain = [x.get("op") for x in s.ancestors(cache)]
+    if chain[:3] != ["rope", "layernorm", "projection"]:
+        say(f"{cache['id']}: an indexer key is projected, LayerNorm-ed and rotated before caching, drawn {chain}")
+    norm = next((x for x in s.ancestors(cache) if x.get("op") == "layernorm"), None)
+    bias = (norm or {}).get("tensor", "").removesuffix(".weight") + ".bias"
+    if norm is not None and bias not in s.sec.get("tensors", {}):
+        say(f"{norm['id']}: a LayerNorm has a learned bias ({bias}), not stored in this section")
+    return sel
 
 
 def kv_attention(s, p, say, a, query, caches, fact=lambda name: None, strict=False, layer_type=None):

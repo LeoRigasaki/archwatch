@@ -1,0 +1,2497 @@
+{
+ "checkpoint": "Qwen/Qwen3-0.6B-Base@da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+ "links": [
+  {
+   "kind": "not_followed",
+   "name": "Qwen3",
+   "origin": "github",
+   "owner": "QwenLM",
+   "reason": "GitHub organisation QwenLM is not an official namespace of this publisher",
+   "url": "https://github.com/QwenLM/Qwen3"
+  },
+  {
+   "id": "2505.09388",
+   "kind": "report",
+   "origin": "arxiv",
+   "url": "https://arxiv.org/abs/2505.09388"
+  }
+ ],
+ "sources": [
+  {
+   "bytes": 1829,
+   "cached": true,
+   "licence": "apache-2.0",
+   "origin": "github",
+   "path": "src/transformers/models/qwen3/__init__.py",
+   "repo": "huggingface/transformers",
+   "revision": "312d00aad03056da5ae56c1302b5db594b92e711",
+   "role": "transformers:implementation",
+   "scan": {
+    "calls": {
+     "_LazyModule": [
+      33
+     ],
+     "define_import_structure": [
+      33
+     ],
+     "globals": [
+      32
+     ]
+    },
+    "classes": [],
+    "error": null,
+    "fields": {},
+    "kernels": [],
+    "path": "src/transformers/models/qwen3/__init__.py",
+    "reads": {},
+    "structure": {}
+   },
+   "sha256": "225dc67a96eabe71796a426e305453c6c1ff14e9826c75fab5f307860f14cc06",
+   "status": "pinned",
+   "url": "https://raw.githubusercontent.com/huggingface/transformers/312d00aad03056da5ae56c1302b5db594b92e711/src/transformers/models/qwen3/__init__.py"
+  },
+  {
+   "bytes": 3570,
+   "cached": true,
+   "licence": "apache-2.0",
+   "origin": "github",
+   "path": "src/transformers/models/qwen3/configuration_qwen3.py",
+   "repo": "huggingface/transformers",
+   "revision": "312d00aad03056da5ae56c1302b5db594b92e711",
+   "role": "transformers:implementation",
+   "scan": {
+    "calls": {
+     "__post_init__": [
+      97
+     ],
+     "auto_docstring": [
+      23
+     ],
+     "range": [
+      95
+     ],
+     "super": [
+      97
+     ]
+    },
+    "classes": [
+     {
+      "bases": [
+       "PreTrainedConfig"
+      ],
+      "line": 25,
+      "name": "Qwen3Config"
+     }
+    ],
+    "error": null,
+    "fields": {
+     "Qwen3Config": {
+      "attention_bias": {
+       "default": false,
+       "line": 75
+      },
+      "attention_dropout": {
+       "default": 0.0,
+       "line": 80
+      },
+      "bos_token_id": {
+       "default": null,
+       "line": 82
+      },
+      "eos_token_id": {
+       "default": null,
+       "line": 83
+      },
+      "head_dim": {
+       "default": 128,
+       "line": 67
+      },
+      "hidden_act": {
+       "default": "silu",
+       "line": 68
+      },
+      "hidden_size": {
+       "default": 4096,
+       "line": 62
+      },
+      "initializer_range": {
+       "default": 0.02,
+       "line": 70
+      },
+      "intermediate_size": {
+       "default": 22016,
+       "line": 63
+      },
+      "layer_types": {
+       "default": null,
+       "line": 79
+      },
+      "max_position_embeddings": {
+       "default": 32768,
+       "line": 69
+      },
+      "max_window_layers": {
+       "default": 28,
+       "line": 78
+      },
+      "num_attention_heads": {
+       "default": 32,
+       "line": 65
+      },
+      "num_hidden_layers": {
+       "default": 32,
+       "line": 64
+      },
+      "num_key_value_heads": {
+       "default": 32,
+       "line": 66
+      },
+      "pad_token_id": {
+       "default": null,
+       "line": 81
+      },
+      "rms_norm_eps": {
+       "default": 1e-06,
+       "line": 71
+      },
+      "rope_parameters": {
+       "default": null,
+       "line": 74
+      },
+      "sliding_window": {
+       "default": 4096,
+       "line": 77
+      },
+      "tie_word_embeddings": {
+       "default": false,
+       "line": 73
+      },
+      "use_cache": {
+       "default": true,
+       "line": 72
+      },
+      "use_sliding_window": {
+       "default": false,
+       "line": 76
+      },
+      "vocab_size": {
+       "default": 151936,
+       "line": 61
+      }
+     }
+    },
+    "kernels": [],
+    "path": "src/transformers/models/qwen3/configuration_qwen3.py",
+    "reads": {},
+    "structure": {
+     "Qwen3Config": {
+      "bases": [
+       "PreTrainedConfig"
+      ],
+      "builds": {},
+      "line": 25,
+      "methods": {
+       "__post_init__": {
+        "calls": [
+         {
+          "line": 95,
+          "name": "range",
+          "order": 0,
+          "qualified": "range"
+         },
+         {
+          "line": 97,
+          "name": "super",
+          "order": 1,
+          "qualified": "super"
+         },
+         {
+          "line": 97,
+          "name": "__post_init__",
+          "order": 2,
+          "qualified": "__post_init__"
+         }
+        ],
+        "line": 85,
+        "residual_adds": []
+       }
+      }
+     }
+    }
+   },
+   "sha256": "cef3a33e45532134d1c7919d9f9106d37b139d9622951e92ee48487dfe7cea97",
+   "status": "pinned",
+   "url": "https://raw.githubusercontent.com/huggingface/transformers/312d00aad03056da5ae56c1302b5db594b92e711/src/transformers/models/qwen3/configuration_qwen3.py"
+  },
+  {
+   "bytes": 21947,
+   "cached": true,
+   "licence": "apache-2.0",
+   "origin": "github",
+   "path": "src/transformers/models/qwen3/modeling_qwen3.py",
+   "repo": "huggingface/transformers",
+   "revision": "312d00aad03056da5ae56c1302b5db594b92e711",
+   "role": "transformers:implementation",
+   "scan": {
+    "calls": {
+     "ALL_ATTENTION_FUNCTIONS.get_interface": [
+      255
+     ],
+     "BaseModelOutputWithPast": [
+      418
+     ],
+     "Buffer": [
+      100,
+      101
+     ],
+     "CausalLMOutputWithPast": [
+      490
+     ],
+     "DynamicCache": [
+      378
+     ],
+     "Embedding": [
+      345
+     ],
+     "Linear": [
+      76,
+      77,
+      78,
+      217,
+      220,
+      223,
+      226,
+      435
+     ],
+     "ModuleList": [
+      346
+     ],
+     "Parameter": [
+      56
+     ],
+     "Qwen3Attention": [
+      281
+     ],
+     "Qwen3DecoderLayer": [
+      347
+     ],
+     "Qwen3MLP": [
+      283
+     ],
+     "Qwen3Model": [
+      433
+     ],
+     "Qwen3RMSNorm": [
+      229,
+      230,
+      284,
+      285,
+      349
+     ],
+     "Qwen3RotaryEmbedding": [
+      350
+     ],
+     "ValueError": [
+      372
+     ],
+     "__init__": [
+      55,
+      72,
+      88,
+      207,
+      278,
+      341,
+      432
+     ],
+     "act_fn": [
+      82
+     ],
+     "apply_rotary_pos_emb": [
+      250
+     ],
+     "arange": [
+      119,
+      382
+     ],
+     "attention_interface": [
+      259
+     ],
+     "attn_output.reshape": [
+      271
+     ],
+     "attn_output.transpose": [
+      197
+     ],
+     "cache.get_seq_length": [
+      381
+     ],
+     "cache.update": [
+      253
+     ],
+     "cat": [
+      125,
+      136
+     ],
+     "clone": [
+      101
+     ],
+     "contiguous": [
+      197,
+      271
+     ],
+     "cos": [
+      126
+     ],
+     "cos.to": [
+      129
+     ],
+     "cos.unsqueeze": [
+      158
+     ],
+     "create_causal_mask": [
+      397
+     ],
+     "create_sliding_window_causal_mask": [
+      401
+     ],
+     "decoder_layer": [
+      407
+     ],
+     "deprecate_kwarg": [
+      233,
+      287,
+      360,
+      440
+     ],
+     "down_proj": [
+      82
+     ],
+     "dropout": [
+      195
+     ],
+     "emb.cos": [
+      126
+     ],
+     "emb.sin": [
+      127
+     ],
+     "embed_tokens": [
+      375
+     ],
+     "enumerate": [
+      406
+     ],
+     "expand": [
+      173
+     ],
+     "float": [
+      124
+     ],
+     "gate_proj": [
+      82
+     ],
+     "get_interface": [
+      255
+     ],
+     "get_seq_length": [
+      381
+     ],
+     "getattr": [
+      115,
+      211
+     ],
+     "hasattr": [
+      208
+     ],
+     "hidden_states.pow": [
+      62
+     ],
+     "hidden_states.reshape": [
+      174
+     ],
+     "hidden_states.to": [
+      61,
+      64
+     ],
+     "input_layernorm": [
+      299
+     ],
+     "inv_freq.clone": [
+      101
+     ],
+     "isinstance": [
+      386
+     ],
+     "k_norm": [
+      246
+     ],
+     "k_proj": [
+      246
+     ],
+     "key_states.transpose": [
+      190
+     ],
+     "lm_head": [
+      484
+     ],
+     "loss_function": [
+      488
+     ],
+     "matmul": [
+      190,
+      196
+     ],
+     "mean": [
+      62
+     ],
+     "mlp": [
+      315
+     ],
+     "model": [
+      472
+     ],
+     "nn.Buffer": [
+      100,
+      101
+     ],
+     "nn.Embedding": [
+      345
+     ],
+     "nn.Linear": [
+      76,
+      77,
+      78,
+      217,
+      220,
+      223,
+      226,
+      435
+     ],
+     "nn.ModuleList": [
+      346
+     ],
+     "nn.Parameter": [
+      56
+     ],
+     "nn.functional.dropout": [
+      195
+     ],
+     "nn.functional.softmax": [
+      194
+     ],
+     "norm": [
+      417
+     ],
+     "o_proj": [
+      272
+     ],
+     "ones": [
+      56
+     ],
+     "position_ids.unsqueeze": [
+      383
+     ],
+     "post_attention_layernorm": [
+      314
+     ],
+     "post_init": [
+      355,
+      438
+     ],
+     "pow": [
+      62
+     ],
+     "q_norm": [
+      245
+     ],
+     "q_proj": [
+      245
+     ],
+     "range": [
+      347
+     ],
+     "repeat_kv": [
+      187,
+      188
+     ],
+     "reshape": [
+      174,
+      271
+     ],
+     "rope_init_fn": [
+      98
+     ],
+     "rotary_emb": [
+      404
+     ],
+     "rotate_half": [
+      160,
+      161
+     ],
+     "rsqrt": [
+      63
+     ],
+     "self.act_fn": [
+      82
+     ],
+     "self.down_proj": [
+      82
+     ],
+     "self.embed_tokens": [
+      375
+     ],
+     "self.gate_proj": [
+      82
+     ],
+     "self.input_layernorm": [
+      299
+     ],
+     "self.inv_freq.to": [
+      124
+     ],
+     "self.k_norm": [
+      246
+     ],
+     "self.k_proj": [
+      246
+     ],
+     "self.lm_head": [
+      484
+     ],
+     "self.loss_function": [
+      488
+     ],
+     "self.mlp": [
+      315
+     ],
+     "self.model": [
+      472
+     ],
+     "self.norm": [
+      417
+     ],
+     "self.o_proj": [
+      272
+     ],
+     "self.post_attention_layernorm": [
+      314
+     ],
+     "self.post_init": [
+      355,
+      438
+     ],
+     "self.q_norm": [
+      245
+     ],
+     "self.q_proj": [
+      245
+     ],
+     "self.rotary_emb": [
+      404
+     ],
+     "self.self_attn": [
+      301
+     ],
+     "self.up_proj": [
+      82
+     ],
+     "self.v_proj": [
+      247
+     ],
+     "self_attn": [
+      301
+     ],
+     "sin": [
+      127
+     ],
+     "sin.to": [
+      129
+     ],
+     "sin.unsqueeze": [
+      159
+     ],
+     "slice_logits_to_keep": [
+      483
+     ],
+     "softmax": [
+      194
+     ],
+     "super": [
+      55,
+      72,
+      88,
+      207,
+      278,
+      341,
+      432
+     ],
+     "to": [
+      61,
+      64,
+      124,
+      129,
+      194
+     ],
+     "torch.arange": [
+      119,
+      382
+     ],
+     "torch.cat": [
+      125,
+      136
+     ],
+     "torch.matmul": [
+      190,
+      196
+     ],
+     "torch.ones": [
+      56
+     ],
+     "torch.rsqrt": [
+      63
+     ],
+     "transpose": [
+      190,
+      197,
+      245,
+      246,
+      247
+     ],
+     "tuple": [
+      67
+     ],
+     "unsqueeze": [
+      158,
+      159,
+      383
+     ],
+     "up_proj": [
+      82
+     ],
+     "update": [
+      253
+     ],
+     "use_kernel_forward_from_hub": [
+      49,
+      139
+     ],
+     "use_kernelized_func": [
+      202
+     ],
+     "v_proj": [
+      247
+     ],
+     "view": [
+      245,
+      246,
+      247
+     ]
+    },
+    "classes": [
+     {
+      "bases": [
+       "nn.Module"
+      ],
+      "line": 50,
+      "name": "Qwen3RMSNorm"
+     },
+     {
+      "bases": [
+       "nn.Module"
+      ],
+      "line": 70,
+      "name": "Qwen3MLP"
+     },
+     {
+      "bases": [
+       "nn.Module"
+      ],
+      "line": 86,
+      "name": "Qwen3RotaryEmbedding"
+     },
+     {
+      "bases": [
+       "nn.Module"
+      ],
+      "line": 203,
+      "name": "Qwen3Attention"
+     },
+     {
+      "bases": [
+       "ActivationCheckpointingLayer"
+      ],
+      "line": 276,
+      "name": "Qwen3DecoderLayer"
+     },
+     {
+      "bases": [
+       "PreTrainedModel"
+      ],
+      "line": 321,
+      "name": "Qwen3PreTrainedModel"
+     },
+     {
+      "bases": [
+       "Qwen3PreTrainedModel"
+      ],
+      "line": 339,
+      "name": "Qwen3Model"
+     },
+     {
+      "bases": [
+       "Qwen3PreTrainedModel",
+       "GenerationMixin"
+      ],
+      "line": 425,
+      "name": "Qwen3ForCausalLM"
+     },
+     {
+      "bases": [
+       "GenericForSequenceClassification",
+       "Qwen3PreTrainedModel"
+      ],
+      "line": 499,
+      "name": "Qwen3ForSequenceClassification"
+     },
+     {
+      "bases": [
+       "GenericForTokenClassification",
+       "Qwen3PreTrainedModel"
+      ],
+      "line": 503,
+      "name": "Qwen3ForTokenClassification"
+     },
+     {
+      "bases": [
+       "GenericForQuestionAnswering",
+       "Qwen3PreTrainedModel"
+      ],
+      "line": 507,
+      "name": "Qwen3ForQuestionAnswering"
+     }
+    ],
+    "error": null,
+    "fields": {
+     "Qwen3PreTrainedModel": {
+      "config": {
+       "default": null,
+       "line": 322
+      }
+     }
+    },
+    "kernels": [],
+    "path": "src/transformers/models/qwen3/modeling_qwen3.py",
+    "reads": {
+     "_attn_implementation": 256,
+     "attention_bias": 218,
+     "attention_dropout": 214,
+     "hidden_act": 79,
+     "hidden_size": 74,
+     "intermediate_size": 75,
+     "layer_types": 352,
+     "max_position_embeddings": 89,
+     "num_attention_heads": 212,
+     "num_hidden_layers": 406,
+     "num_key_value_heads": 212,
+     "pad_token_id": 342,
+     "rms_norm_eps": 229,
+     "rope_parameters": 94,
+     "sliding_window": 231,
+     "vocab_size": 343
+    },
+    "structure": {
+     "Qwen3Attention": {
+      "bases": [
+       "nn.Module"
+      ],
+      "builds": {
+       "attention_dropout": {
+        "constructors": [],
+        "keywords": {},
+        "line": 214,
+        "subscripts": []
+       },
+       "config": {
+        "constructors": [],
+        "keywords": {},
+        "line": 209,
+        "subscripts": []
+       },
+       "head_dim": {
+        "constructors": [
+         "getattr"
+        ],
+        "keywords": {},
+        "line": 211,
+        "subscripts": []
+       },
+       "is_causal": {
+        "constructors": [],
+        "keywords": {},
+        "line": 215,
+        "subscripts": []
+       },
+       "k_norm": {
+        "constructors": [
+         "Qwen3RMSNorm"
+        ],
+        "keywords": {
+         "eps": "config.rms_norm_eps"
+        },
+        "line": 230,
+        "subscripts": []
+       },
+       "k_proj": {
+        "constructors": [
+         "Linear"
+        ],
+        "keywords": {
+         "bias": "config.attention_bias"
+        },
+        "line": 220,
+        "subscripts": []
+       },
+       "layer_idx": {
+        "constructors": [],
+        "keywords": {},
+        "line": 210,
+        "subscripts": []
+       },
+       "layer_type": {
+        "constructors": [
+         "hasattr"
+        ],
+        "keywords": {},
+        "line": 208,
+        "subscripts": [
+         "config.layer_types"
+        ]
+       },
+       "num_key_value_groups": {
+        "constructors": [],
+        "keywords": {},
+        "line": 212,
+        "subscripts": []
+       },
+       "o_proj": {
+        "constructors": [
+         "Linear"
+        ],
+        "keywords": {
+         "bias": "config.attention_bias"
+        },
+        "line": 226,
+        "subscripts": []
+       },
+       "q_norm": {
+        "constructors": [
+         "Qwen3RMSNorm"
+        ],
+        "keywords": {
+         "eps": "config.rms_norm_eps"
+        },
+        "line": 229,
+        "subscripts": []
+       },
+       "q_proj": {
+        "constructors": [
+         "Linear"
+        ],
+        "keywords": {
+         "bias": "config.attention_bias"
+        },
+        "line": 217,
+        "subscripts": []
+       },
+       "scaling": {
+        "constructors": [],
+        "keywords": {},
+        "line": 213,
+        "subscripts": []
+       },
+       "sliding_window": {
+        "constructors": [],
+        "keywords": {},
+        "line": 231,
+        "subscripts": []
+       },
+       "v_proj": {
+        "constructors": [
+         "Linear"
+        ],
+        "keywords": {
+         "bias": "config.attention_bias"
+        },
+        "line": 223,
+        "subscripts": []
+       }
+      },
+      "line": 203,
+      "methods": {
+       "__init__": {
+        "calls": [
+         {
+          "line": 207,
+          "name": "super",
+          "order": 0,
+          "qualified": "super"
+         },
+         {
+          "line": 207,
+          "name": "__init__",
+          "order": 1,
+          "qualified": "__init__"
+         },
+         {
+          "line": 208,
+          "name": "hasattr",
+          "order": 2,
+          "qualified": "hasattr"
+         },
+         {
+          "line": 211,
+          "name": "getattr",
+          "order": 3,
+          "qualified": "getattr"
+         },
+         {
+          "line": 217,
+          "name": "Linear",
+          "order": 4,
+          "qualified": "nn.Linear"
+         },
+         {
+          "line": 220,
+          "name": "Linear",
+          "order": 5,
+          "qualified": "nn.Linear"
+         },
+         {
+          "line": 223,
+          "name": "Linear",
+          "order": 6,
+          "qualified": "nn.Linear"
+         },
+         {
+          "line": 226,
+          "name": "Linear",
+          "order": 7,
+          "qualified": "nn.Linear"
+         },
+         {
+          "line": 229,
+          "name": "Qwen3RMSNorm",
+          "order": 8,
+          "qualified": "Qwen3RMSNorm"
+         },
+         {
+          "line": 230,
+          "name": "Qwen3RMSNorm",
+          "order": 9,
+          "qualified": "Qwen3RMSNorm"
+         }
+        ],
+        "line": 206,
+        "residual_adds": []
+       },
+       "forward": {
+        "calls": [
+         {
+          "line": 245,
+          "name": "q_proj",
+          "order": 0,
+          "qualified": "self.q_proj"
+         },
+         {
+          "line": 245,
+          "name": "view",
+          "order": 1,
+          "qualified": "view"
+         },
+         {
+          "line": 245,
+          "name": "q_norm",
+          "order": 2,
+          "qualified": "self.q_norm"
+         },
+         {
+          "line": 245,
+          "name": "transpose",
+          "order": 3,
+          "qualified": "transpose"
+         },
+         {
+          "line": 246,
+          "name": "k_proj",
+          "order": 4,
+          "qualified": "self.k_proj"
+         },
+         {
+          "line": 246,
+          "name": "view",
+          "order": 5,
+          "qualified": "view"
+         },
+         {
+          "line": 246,
+          "name": "k_norm",
+          "order": 6,
+          "qualified": "self.k_norm"
+         },
+         {
+          "line": 246,
+          "name": "transpose",
+          "order": 7,
+          "qualified": "transpose"
+         },
+         {
+          "line": 247,
+          "name": "v_proj",
+          "order": 8,
+          "qualified": "self.v_proj"
+         },
+         {
+          "line": 247,
+          "name": "view",
+          "order": 9,
+          "qualified": "view"
+         },
+         {
+          "line": 247,
+          "name": "transpose",
+          "order": 10,
+          "qualified": "transpose"
+         },
+         {
+          "line": 250,
+          "name": "apply_rotary_pos_emb",
+          "order": 11,
+          "qualified": "apply_rotary_pos_emb"
+         },
+         {
+          "line": 253,
+          "name": "update",
+          "order": 12,
+          "qualified": "cache.update"
+         },
+         {
+          "line": 255,
+          "name": "get_interface",
+          "order": 13,
+          "qualified": "ALL_ATTENTION_FUNCTIONS.get_interface"
+         },
+         {
+          "line": 259,
+          "name": "attention_interface",
+          "order": 14,
+          "qualified": "attention_interface"
+         },
+         {
+          "line": 271,
+          "name": "reshape",
+          "order": 15,
+          "qualified": "attn_output.reshape"
+         },
+         {
+          "line": 271,
+          "name": "contiguous",
+          "order": 16,
+          "qualified": "contiguous"
+         },
+         {
+          "line": 272,
+          "name": "o_proj",
+          "order": 17,
+          "qualified": "self.o_proj"
+         }
+        ],
+        "line": 234,
+        "residual_adds": []
+       }
+      }
+     },
+     "Qwen3DecoderLayer": {
+      "bases": [
+       "ActivationCheckpointingLayer"
+      ],
+      "builds": {
+       "hidden_size": {
+        "constructors": [],
+        "keywords": {},
+        "line": 279,
+        "subscripts": []
+       },
+       "input_layernorm": {
+        "constructors": [
+         "Qwen3RMSNorm"
+        ],
+        "keywords": {
+         "eps": "config.rms_norm_eps"
+        },
+        "line": 284,
+        "subscripts": []
+       },
+       "mlp": {
+        "constructors": [
+         "Qwen3MLP"
+        ],
+        "keywords": {},
+        "line": 283,
+        "subscripts": []
+       },
+       "post_attention_layernorm": {
+        "constructors": [
+         "Qwen3RMSNorm"
+        ],
+        "keywords": {
+         "eps": "config.rms_norm_eps"
+        },
+        "line": 285,
+        "subscripts": []
+       },
+       "self_attn": {
+        "constructors": [
+         "Qwen3Attention"
+        ],
+        "keywords": {
+         "config": "config",
+         "layer_idx": "layer_idx"
+        },
+        "line": 281,
+        "subscripts": []
+       }
+      },
+      "line": 276,
+      "methods": {
+       "__init__": {
+        "calls": [
+         {
+          "line": 278,
+          "name": "super",
+          "order": 0,
+          "qualified": "super"
+         },
+         {
+          "line": 278,
+          "name": "__init__",
+          "order": 1,
+          "qualified": "__init__"
+         },
+         {
+          "line": 281,
+          "name": "Qwen3Attention",
+          "order": 2,
+          "qualified": "Qwen3Attention"
+         },
+         {
+          "line": 283,
+          "name": "Qwen3MLP",
+          "order": 3,
+          "qualified": "Qwen3MLP"
+         },
+         {
+          "line": 284,
+          "name": "Qwen3RMSNorm",
+          "order": 4,
+          "qualified": "Qwen3RMSNorm"
+         },
+         {
+          "line": 285,
+          "name": "Qwen3RMSNorm",
+          "order": 5,
+          "qualified": "Qwen3RMSNorm"
+         }
+        ],
+        "line": 277,
+        "residual_adds": []
+       },
+       "forward": {
+        "calls": [
+         {
+          "line": 299,
+          "name": "input_layernorm",
+          "order": 0,
+          "qualified": "self.input_layernorm"
+         },
+         {
+          "line": 301,
+          "name": "self_attn",
+          "order": 1,
+          "qualified": "self.self_attn"
+         },
+         {
+          "line": 314,
+          "name": "post_attention_layernorm",
+          "order": 2,
+          "qualified": "self.post_attention_layernorm"
+         },
+         {
+          "line": 315,
+          "name": "mlp",
+          "order": 3,
+          "qualified": "self.mlp"
+         }
+        ],
+        "line": 288,
+        "residual_adds": [
+         310,
+         316
+        ]
+       }
+      }
+     },
+     "Qwen3ForCausalLM": {
+      "bases": [
+       "Qwen3PreTrainedModel",
+       "GenerationMixin"
+      ],
+      "builds": {
+       "lm_head": {
+        "constructors": [
+         "Linear"
+        ],
+        "keywords": {
+         "bias": "False"
+        },
+        "line": 435,
+        "subscripts": []
+       },
+       "model": {
+        "constructors": [
+         "Qwen3Model"
+        ],
+        "keywords": {},
+        "line": 433,
+        "subscripts": []
+       },
+       "vocab_size": {
+        "constructors": [],
+        "keywords": {},
+        "line": 434,
+        "subscripts": []
+       }
+      },
+      "line": 425,
+      "methods": {
+       "__init__": {
+        "calls": [
+         {
+          "line": 432,
+          "name": "super",
+          "order": 0,
+          "qualified": "super"
+         },
+         {
+          "line": 432,
+          "name": "__init__",
+          "order": 1,
+          "qualified": "__init__"
+         },
+         {
+          "line": 433,
+          "name": "Qwen3Model",
+          "order": 2,
+          "qualified": "Qwen3Model"
+         },
+         {
+          "line": 435,
+          "name": "Linear",
+          "order": 3,
+          "qualified": "nn.Linear"
+         },
+         {
+          "line": 438,
+          "name": "post_init",
+          "order": 4,
+          "qualified": "self.post_init"
+         }
+        ],
+        "line": 431,
+        "residual_adds": []
+       },
+       "forward": {
+        "calls": [
+         {
+          "line": 472,
+          "name": "model",
+          "order": 0,
+          "qualified": "self.model"
+         },
+         {
+          "line": 483,
+          "name": "slice_logits_to_keep",
+          "order": 1,
+          "qualified": "slice_logits_to_keep"
+         },
+         {
+          "line": 484,
+          "name": "lm_head",
+          "order": 2,
+          "qualified": "self.lm_head"
+         },
+         {
+          "line": 488,
+          "name": "loss_function",
+          "order": 3,
+          "qualified": "self.loss_function"
+         },
+         {
+          "line": 490,
+          "name": "CausalLMOutputWithPast",
+          "order": 4,
+          "qualified": "CausalLMOutputWithPast"
+         }
+        ],
+        "line": 443,
+        "residual_adds": []
+       }
+      }
+     },
+     "Qwen3ForQuestionAnswering": {
+      "bases": [
+       "GenericForQuestionAnswering",
+       "Qwen3PreTrainedModel"
+      ],
+      "builds": {},
+      "line": 507,
+      "methods": {}
+     },
+     "Qwen3ForSequenceClassification": {
+      "bases": [
+       "GenericForSequenceClassification",
+       "Qwen3PreTrainedModel"
+      ],
+      "builds": {},
+      "line": 499,
+      "methods": {}
+     },
+     "Qwen3ForTokenClassification": {
+      "bases": [
+       "GenericForTokenClassification",
+       "Qwen3PreTrainedModel"
+      ],
+      "builds": {},
+      "line": 503,
+      "methods": {}
+     },
+     "Qwen3MLP": {
+      "bases": [
+       "nn.Module"
+      ],
+      "builds": {
+       "act_fn": {
+        "constructors": [],
+        "keywords": {},
+        "line": 79,
+        "subscripts": [
+         "ACT2FN"
+        ]
+       },
+       "config": {
+        "constructors": [],
+        "keywords": {},
+        "line": 73,
+        "subscripts": []
+       },
+       "down_proj": {
+        "constructors": [
+         "Linear"
+        ],
+        "keywords": {
+         "bias": "False"
+        },
+        "line": 78,
+        "subscripts": []
+       },
+       "gate_proj": {
+        "constructors": [
+         "Linear"
+        ],
+        "keywords": {
+         "bias": "False"
+        },
+        "line": 76,
+        "subscripts": []
+       },
+       "hidden_size": {
+        "constructors": [],
+        "keywords": {},
+        "line": 74,
+        "subscripts": []
+       },
+       "intermediate_size": {
+        "constructors": [],
+        "keywords": {},
+        "line": 75,
+        "subscripts": []
+       },
+       "up_proj": {
+        "constructors": [
+         "Linear"
+        ],
+        "keywords": {
+         "bias": "False"
+        },
+        "line": 77,
+        "subscripts": []
+       }
+      },
+      "line": 70,
+      "methods": {
+       "__init__": {
+        "calls": [
+         {
+          "line": 72,
+          "name": "super",
+          "order": 0,
+          "qualified": "super"
+         },
+         {
+          "line": 72,
+          "name": "__init__",
+          "order": 1,
+          "qualified": "__init__"
+         },
+         {
+          "line": 76,
+          "name": "Linear",
+          "order": 2,
+          "qualified": "nn.Linear"
+         },
+         {
+          "line": 77,
+          "name": "Linear",
+          "order": 3,
+          "qualified": "nn.Linear"
+         },
+         {
+          "line": 78,
+          "name": "Linear",
+          "order": 4,
+          "qualified": "nn.Linear"
+         }
+        ],
+        "line": 71,
+        "residual_adds": []
+       },
+       "forward": {
+        "calls": [
+         {
+          "line": 82,
+          "name": "gate_proj",
+          "order": 0,
+          "qualified": "self.gate_proj"
+         },
+         {
+          "line": 82,
+          "name": "act_fn",
+          "order": 1,
+          "qualified": "self.act_fn"
+         },
+         {
+          "line": 82,
+          "name": "up_proj",
+          "order": 2,
+          "qualified": "self.up_proj"
+         },
+         {
+          "line": 82,
+          "name": "down_proj",
+          "order": 3,
+          "qualified": "self.down_proj"
+         }
+        ],
+        "line": 81,
+        "residual_adds": []
+       }
+      }
+     },
+     "Qwen3Model": {
+      "bases": [
+       "Qwen3PreTrainedModel"
+      ],
+      "builds": {
+       "embed_tokens": {
+        "constructors": [
+         "Embedding"
+        ],
+        "keywords": {},
+        "line": 345,
+        "subscripts": []
+       },
+       "gradient_checkpointing": {
+        "constructors": [],
+        "keywords": {},
+        "line": 351,
+        "subscripts": []
+       },
+       "has_sliding_layers": {
+        "constructors": [],
+        "keywords": {},
+        "line": 352,
+        "subscripts": []
+       },
+       "layers": {
+        "constructors": [
+         "ModuleList",
+         "Qwen3DecoderLayer",
+         "range"
+        ],
+        "keywords": {},
+        "line": 346,
+        "subscripts": []
+       },
+       "norm": {
+        "constructors": [
+         "Qwen3RMSNorm"
+        ],
+        "keywords": {
+         "eps": "config.rms_norm_eps"
+        },
+        "line": 349,
+        "subscripts": []
+       },
+       "padding_idx": {
+        "constructors": [],
+        "keywords": {},
+        "line": 342,
+        "subscripts": []
+       },
+       "rotary_emb": {
+        "constructors": [
+         "Qwen3RotaryEmbedding"
+        ],
+        "keywords": {
+         "config": "config"
+        },
+        "line": 350,
+        "subscripts": []
+       },
+       "vocab_size": {
+        "constructors": [],
+        "keywords": {},
+        "line": 343,
+        "subscripts": []
+       }
+      },
+      "line": 339,
+      "methods": {
+       "__init__": {
+        "calls": [
+         {
+          "line": 341,
+          "name": "super",
+          "order": 0,
+          "qualified": "super"
+         },
+         {
+          "line": 341,
+          "name": "__init__",
+          "order": 1,
+          "qualified": "__init__"
+         },
+         {
+          "line": 345,
+          "name": "Embedding",
+          "order": 2,
+          "qualified": "nn.Embedding"
+         },
+         {
+          "line": 347,
+          "name": "Qwen3DecoderLayer",
+          "order": 3,
+          "qualified": "Qwen3DecoderLayer"
+         },
+         {
+          "line": 347,
+          "name": "range",
+          "order": 4,
+          "qualified": "range"
+         },
+         {
+          "line": 346,
+          "name": "ModuleList",
+          "order": 5,
+          "qualified": "nn.ModuleList"
+         },
+         {
+          "line": 349,
+          "name": "Qwen3RMSNorm",
+          "order": 6,
+          "qualified": "Qwen3RMSNorm"
+         },
+         {
+          "line": 350,
+          "name": "Qwen3RotaryEmbedding",
+          "order": 7,
+          "qualified": "Qwen3RotaryEmbedding"
+         },
+         {
+          "line": 355,
+          "name": "post_init",
+          "order": 8,
+          "qualified": "self.post_init"
+         }
+        ],
+        "line": 340,
+        "residual_adds": []
+       },
+       "forward": {
+        "calls": [
+         {
+          "line": 372,
+          "name": "ValueError",
+          "order": 0,
+          "qualified": "ValueError"
+         },
+         {
+          "line": 375,
+          "name": "embed_tokens",
+          "order": 1,
+          "qualified": "self.embed_tokens"
+         },
+         {
+          "line": 378,
+          "name": "DynamicCache",
+          "order": 2,
+          "qualified": "DynamicCache"
+         },
+         {
+          "line": 381,
+          "name": "get_seq_length",
+          "order": 3,
+          "qualified": "cache.get_seq_length"
+         },
+         {
+          "line": 382,
+          "name": "arange",
+          "order": 4,
+          "qualified": "torch.arange"
+         },
+         {
+          "line": 383,
+          "name": "unsqueeze",
+          "order": 5,
+          "qualified": "position_ids.unsqueeze"
+         },
+         {
+          "line": 386,
+          "name": "isinstance",
+          "order": 6,
+          "qualified": "isinstance"
+         },
+         {
+          "line": 397,
+          "name": "create_causal_mask",
+          "order": 7,
+          "qualified": "create_causal_mask"
+         },
+         {
+          "line": 401,
+          "name": "create_sliding_window_causal_mask",
+          "order": 8,
+          "qualified": "create_sliding_window_causal_mask"
+         },
+         {
+          "line": 404,
+          "name": "rotary_emb",
+          "order": 9,
+          "qualified": "self.rotary_emb"
+         },
+         {
+          "line": 406,
+          "name": "enumerate",
+          "order": 10,
+          "qualified": "enumerate"
+         },
+         {
+          "line": 407,
+          "name": "decoder_layer",
+          "order": 11,
+          "qualified": "decoder_layer"
+         },
+         {
+          "line": 417,
+          "name": "norm",
+          "order": 12,
+          "qualified": "self.norm"
+         },
+         {
+          "line": 418,
+          "name": "BaseModelOutputWithPast",
+          "order": 13,
+          "qualified": "BaseModelOutputWithPast"
+         }
+        ],
+        "line": 361,
+        "residual_adds": []
+       }
+      }
+     },
+     "Qwen3PreTrainedModel": {
+      "bases": [
+       "PreTrainedModel"
+      ],
+      "builds": {},
+      "line": 321,
+      "methods": {}
+     },
+     "Qwen3RMSNorm": {
+      "bases": [
+       "nn.Module"
+      ],
+      "builds": {
+       "variance_epsilon": {
+        "constructors": [],
+        "keywords": {},
+        "line": 57,
+        "subscripts": []
+       },
+       "weight": {
+        "constructors": [
+         "Parameter",
+         "ones"
+        ],
+        "keywords": {},
+        "line": 56,
+        "subscripts": []
+       }
+      },
+      "line": 50,
+      "methods": {
+       "__init__": {
+        "calls": [
+         {
+          "line": 55,
+          "name": "super",
+          "order": 0,
+          "qualified": "super"
+         },
+         {
+          "line": 55,
+          "name": "__init__",
+          "order": 1,
+          "qualified": "__init__"
+         },
+         {
+          "line": 56,
+          "name": "ones",
+          "order": 2,
+          "qualified": "torch.ones"
+         },
+         {
+          "line": 56,
+          "name": "Parameter",
+          "order": 3,
+          "qualified": "nn.Parameter"
+         }
+        ],
+        "line": 51,
+        "residual_adds": []
+       },
+       "extra_repr": {
+        "calls": [
+         {
+          "line": 67,
+          "name": "tuple",
+          "order": 0,
+          "qualified": "tuple"
+         }
+        ],
+        "line": 66,
+        "residual_adds": []
+       },
+       "forward": {
+        "calls": [
+         {
+          "line": 61,
+          "name": "to",
+          "order": 0,
+          "qualified": "hidden_states.to"
+         },
+         {
+          "line": 62,
+          "name": "pow",
+          "order": 1,
+          "qualified": "hidden_states.pow"
+         },
+         {
+          "line": 62,
+          "name": "mean",
+          "order": 2,
+          "qualified": "mean"
+         },
+         {
+          "line": 63,
+          "name": "rsqrt",
+          "order": 3,
+          "qualified": "torch.rsqrt"
+         },
+         {
+          "line": 64,
+          "name": "to",
+          "order": 4,
+          "qualified": "hidden_states.to"
+         }
+        ],
+        "line": 59,
+        "residual_adds": []
+       }
+      }
+     },
+     "Qwen3RotaryEmbedding": {
+      "bases": [
+       "nn.Module"
+      ],
+      "builds": {
+       "config": {
+        "constructors": [],
+        "keywords": {},
+        "line": 92,
+        "subscripts": []
+       },
+       "inv_freq": {
+        "constructors": [
+         "Buffer"
+        ],
+        "keywords": {
+         "persistent": "False"
+        },
+        "line": 100,
+        "subscripts": []
+       },
+       "max_seq_len_cached": {
+        "constructors": [],
+        "keywords": {},
+        "line": 89,
+        "subscripts": []
+       },
+       "original_inv_freq": {
+        "constructors": [
+         "Buffer",
+         "clone"
+        ],
+        "keywords": {
+         "persistent": "False"
+        },
+        "line": 101,
+        "subscripts": []
+       },
+       "original_max_seq_len": {
+        "constructors": [],
+        "keywords": {},
+        "line": 90,
+        "subscripts": []
+       },
+       "rope_type": {
+        "constructors": [],
+        "keywords": {},
+        "line": 94,
+        "subscripts": [
+         "self.config.rope_parameters"
+        ]
+       }
+      },
+      "line": 86,
+      "methods": {
+       "__init__": {
+        "calls": [
+         {
+          "line": 88,
+          "name": "super",
+          "order": 0,
+          "qualified": "super"
+         },
+         {
+          "line": 88,
+          "name": "__init__",
+          "order": 1,
+          "qualified": "__init__"
+         },
+         {
+          "line": 98,
+          "name": "rope_init_fn",
+          "order": 2,
+          "qualified": "rope_init_fn"
+         },
+         {
+          "line": 100,
+          "name": "Buffer",
+          "order": 3,
+          "qualified": "nn.Buffer"
+         },
+         {
+          "line": 101,
+          "name": "clone",
+          "order": 4,
+          "qualified": "inv_freq.clone"
+         },
+         {
+          "line": 101,
+          "name": "Buffer",
+          "order": 5,
+          "qualified": "nn.Buffer"
+         }
+        ],
+        "line": 87,
+        "residual_adds": []
+       },
+       "compute_default_rope_parameters": {
+        "calls": [
+         {
+          "line": 115,
+          "name": "getattr",
+          "order": 0,
+          "qualified": "getattr"
+         },
+         {
+          "line": 119,
+          "name": "arange",
+          "order": 1,
+          "qualified": "torch.arange"
+         }
+        ],
+        "line": 104,
+        "residual_adds": []
+       },
+       "forward": {
+        "calls": [
+         {
+          "line": 124,
+          "name": "float",
+          "order": 0,
+          "qualified": "float"
+         },
+         {
+          "line": 124,
+          "name": "to",
+          "order": 1,
+          "qualified": "self.inv_freq.to"
+         },
+         {
+          "line": 125,
+          "name": "cat",
+          "order": 2,
+          "qualified": "torch.cat"
+         },
+         {
+          "line": 126,
+          "name": "cos",
+          "order": 3,
+          "qualified": "emb.cos"
+         },
+         {
+          "line": 127,
+          "name": "sin",
+          "order": 4,
+          "qualified": "emb.sin"
+         },
+         {
+          "line": 129,
+          "name": "to",
+          "order": 5,
+          "qualified": "cos.to"
+         },
+         {
+          "line": 129,
+          "name": "to",
+          "order": 6,
+          "qualified": "sin.to"
+         }
+        ],
+        "line": 123,
+        "residual_adds": []
+       }
+      }
+     }
+    }
+   },
+   "sha256": "4079f4fc90ae27011ae163d3325e968893f5882fdb4aeddf5987af9bb9dc3654",
+   "status": "pinned",
+   "url": "https://raw.githubusercontent.com/huggingface/transformers/312d00aad03056da5ae56c1302b5db594b92e711/src/transformers/models/qwen3/modeling_qwen3.py"
+  },
+  {
+   "bytes": 5442,
+   "cached": true,
+   "licence": "apache-2.0",
+   "origin": "github",
+   "path": "src/transformers/models/qwen3/modular_qwen3.py",
+   "repo": "huggingface/transformers",
+   "revision": "312d00aad03056da5ae56c1302b5db594b92e711",
+   "role": "transformers:implementation",
+   "scan": {
+    "calls": {
+     "ALL_ATTENTION_FUNCTIONS.get_interface": [
+      91
+     ],
+     "Qwen3RMSNorm": [
+      65,
+      66
+     ],
+     "__init__": [
+      64
+     ],
+     "apply_rotary_pos_emb": [
+      86
+     ],
+     "attention_interface": [
+      95
+     ],
+     "attn_output.reshape": [
+      107
+     ],
+     "cache.update": [
+      89
+     ],
+     "contiguous": [
+      107
+     ],
+     "deprecate_kwarg": [
+      69
+     ],
+     "forward": [
+      136
+     ],
+     "get_interface": [
+      91
+     ],
+     "get_logger": [
+      44
+     ],
+     "hasattr": [
+      63
+     ],
+     "k_norm": [
+      82
+     ],
+     "k_proj": [
+      82
+     ],
+     "logging.get_logger": [
+      44
+     ],
+     "o_proj": [
+      108
+     ],
+     "q_norm": [
+      81
+     ],
+     "q_proj": [
+      81
+     ],
+     "reshape": [
+      107
+     ],
+     "self.k_norm": [
+      82
+     ],
+     "self.k_proj": [
+      82
+     ],
+     "self.o_proj": [
+      108
+     ],
+     "self.q_norm": [
+      81
+     ],
+     "self.q_proj": [
+      81
+     ],
+     "self.v_proj": [
+      83
+     ],
+     "super": [
+      64,
+      136
+     ],
+     "transpose": [
+      81,
+      82,
+      83
+     ],
+     "update": [
+      89
+     ],
+     "v_proj": [
+      83
+     ],
+     "view": [
+      81,
+      82,
+      83
+     ]
+    },
+    "classes": [
+     {
+      "bases": [
+       "LlamaRMSNorm"
+      ],
+      "line": 49,
+      "name": "Qwen3RMSNorm"
+     },
+     {
+      "bases": [
+       "GemmaMLP"
+      ],
+      "line": 53,
+      "name": "Qwen3MLP"
+     },
+     {
+      "bases": [
+       "LlamaRotaryEmbedding"
+      ],
+      "line": 57,
+      "name": "Qwen3RotaryEmbedding"
+     },
+     {
+      "bases": [
+       "LlamaAttention"
+      ],
+      "line": 61,
+      "name": "Qwen3Attention"
+     },
+     {
+      "bases": [
+       "Qwen2ForCausalLM"
+      ],
+      "line": 112,
+      "name": "Qwen3ForCausalLM"
+     },
+     {
+      "bases": [
+       "Qwen2ForSequenceClassification"
+      ],
+      "line": 139,
+      "name": "Qwen3ForSequenceClassification"
+     },
+     {
+      "bases": [
+       "Qwen2ForTokenClassification"
+      ],
+      "line": 143,
+      "name": "Qwen3ForTokenClassification"
+     },
+     {
+      "bases": [
+       "Qwen2ForQuestionAnswering"
+      ],
+      "line": 147,
+      "name": "Qwen3ForQuestionAnswering"
+     }
+    ],
+    "error": null,
+    "fields": {},
+    "kernels": [],
+    "path": "src/transformers/models/qwen3/modular_qwen3.py",
+    "reads": {
+     "_attn_implementation": 92,
+     "layer_types": 63,
+     "rms_norm_eps": 65,
+     "sliding_window": 67
+    },
+    "structure": {
+     "Qwen3Attention": {
+      "bases": [
+       "LlamaAttention"
+      ],
+      "builds": {
+       "k_norm": {
+        "constructors": [
+         "Qwen3RMSNorm"
+        ],
+        "keywords": {
+         "eps": "config.rms_norm_eps"
+        },
+        "line": 66,
+        "subscripts": []
+       },
+       "layer_type": {
+        "constructors": [
+         "hasattr"
+        ],
+        "keywords": {},
+        "line": 63,
+        "subscripts": [
+         "config.layer_types"
+        ]
+       },
+       "q_norm": {
+        "constructors": [
+         "Qwen3RMSNorm"
+        ],
+        "keywords": {
+         "eps": "config.rms_norm_eps"
+        },
+        "line": 65,
+        "subscripts": []
+       },
+       "sliding_window": {
+        "constructors": [],
+        "keywords": {},
+        "line": 67,
+        "subscripts": []
+       }
+      },
+      "line": 61,
+      "methods": {
+       "__init__": {
+        "calls": [
+         {
+          "line": 63,
+          "name": "hasattr",
+          "order": 0,
+          "qualified": "hasattr"
+         },
+         {
+          "line": 64,
+          "name": "super",
+          "order": 1,
+          "qualified": "super"
+         },
+         {
+          "line": 64,
+          "name": "__init__",
+          "order": 2,
+          "qualified": "__init__"
+         },
+         {
+          "line": 65,
+          "name": "Qwen3RMSNorm",
+          "order": 3,
+          "qualified": "Qwen3RMSNorm"
+         },
+         {
+          "line": 66,
+          "name": "Qwen3RMSNorm",
+          "order": 4,
+          "qualified": "Qwen3RMSNorm"
+         }
+        ],
+        "line": 62,
+        "residual_adds": []
+       },
+       "forward": {
+        "calls": [
+         {
+          "line": 81,
+          "name": "q_proj",
+          "order": 0,
+          "qualified": "self.q_proj"
+         },
+         {
+          "line": 81,
+          "name": "view",
+          "order": 1,
+          "qualified": "view"
+         },
+         {
+          "line": 81,
+          "name": "q_norm",
+          "order": 2,
+          "qualified": "self.q_norm"
+         },
+         {
+          "line": 81,
+          "name": "transpose",
+          "order": 3,
+          "qualified": "transpose"
+         },
+         {
+          "line": 82,
+          "name": "k_proj",
+          "order": 4,
+          "qualified": "self.k_proj"
+         },
+         {
+          "line": 82,
+          "name": "view",
+          "order": 5,
+          "qualified": "view"
+         },
+         {
+          "line": 82,
+          "name": "k_norm",
+          "order": 6,
+          "qualified": "self.k_norm"
+         },
+         {
+          "line": 82,
+          "name": "transpose",
+          "order": 7,
+          "qualified": "transpose"
+         },
+         {
+          "line": 83,
+          "name": "v_proj",
+          "order": 8,
+          "qualified": "self.v_proj"
+         },
+         {
+          "line": 83,
+          "name": "view",
+          "order": 9,
+          "qualified": "view"
+         },
+         {
+          "line": 83,
+          "name": "transpose",
+          "order": 10,
+          "qualified": "transpose"
+         },
+         {
+          "line": 86,
+          "name": "apply_rotary_pos_emb",
+          "order": 11,
+          "qualified": "apply_rotary_pos_emb"
+         },
+         {
+          "line": 89,
+          "name": "update",
+          "order": 12,
+          "qualified": "cache.update"
+         },
+         {
+          "line": 91,
+          "name": "get_interface",
+          "order": 13,
+          "qualified": "ALL_ATTENTION_FUNCTIONS.get_interface"
+         },
+         {
+          "line": 95,
+          "name": "attention_interface",
+          "order": 14,
+          "qualified": "attention_interface"
+         },
+         {
+          "line": 107,
+          "name": "reshape",
+          "order": 15,
+          "qualified": "attn_output.reshape"
+         },
+         {
+          "line": 107,
+          "name": "contiguous",
+          "order": 16,
+          "qualified": "contiguous"
+         },
+         {
+          "line": 108,
+          "name": "o_proj",
+          "order": 17,
+          "qualified": "self.o_proj"
+         }
+        ],
+        "line": 70,
+        "residual_adds": []
+       }
+      }
+     },
+     "Qwen3ForCausalLM": {
+      "bases": [
+       "Qwen2ForCausalLM"
+      ],
+      "builds": {},
+      "line": 112,
+      "methods": {
+       "forward": {
+        "calls": [
+         {
+          "line": 136,
+          "name": "super",
+          "order": 0,
+          "qualified": "super"
+         },
+         {
+          "line": 136,
+          "name": "forward",
+          "order": 1,
+          "qualified": "forward"
+         }
+        ],
+        "line": 115,
+        "residual_adds": []
+       }
+      }
+     },
+     "Qwen3ForQuestionAnswering": {
+      "bases": [
+       "Qwen2ForQuestionAnswering"
+      ],
+      "builds": {},
+      "line": 147,
+      "methods": {}
+     },
+     "Qwen3ForSequenceClassification": {
+      "bases": [
+       "Qwen2ForSequenceClassification"
+      ],
+      "builds": {},
+      "line": 139,
+      "methods": {}
+     },
+     "Qwen3ForTokenClassification": {
+      "bases": [
+       "Qwen2ForTokenClassification"
+      ],
+      "builds": {},
+      "line": 143,
+      "methods": {}
+     },
+     "Qwen3MLP": {
+      "bases": [
+       "GemmaMLP"
+      ],
+      "builds": {},
+      "line": 53,
+      "methods": {}
+     },
+     "Qwen3RMSNorm": {
+      "bases": [
+       "LlamaRMSNorm"
+      ],
+      "builds": {},
+      "line": 49,
+      "methods": {}
+     },
+     "Qwen3RotaryEmbedding": {
+      "bases": [
+       "LlamaRotaryEmbedding"
+      ],
+      "builds": {},
+      "line": 57,
+      "methods": {}
+     }
+    }
+   },
+   "sha256": "a70e030c71194c57986b3cabe321b7f98c61918b4226728617ca72e4c4f6dc71",
+   "status": "pinned",
+   "url": "https://raw.githubusercontent.com/huggingface/transformers/312d00aad03056da5ae56c1302b5db594b92e711/src/transformers/models/qwen3/modular_qwen3.py"
+  },
+  {
+   "bytes": 2973,
+   "licence": "apache-2.0",
+   "origin": "huggingface",
+   "path": "README.md",
+   "repo": "Qwen/Qwen3-0.6B-Base",
+   "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+   "role": "card",
+   "sha256": "910d9be25c648ab1cb5a7b1d20d67ca6d43d43559a705010198886f9af68e8f1",
+   "status": "pinned",
+   "stored": "README.md",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B-Base/resolve/da87bfb608c14b7cf20ba1ce41287e8de496c0cd/README.md"
+  },
+  {
+   "bytes": 727,
+   "licence": "apache-2.0",
+   "origin": "huggingface",
+   "path": "config.json",
+   "repo": "Qwen/Qwen3-0.6B-Base",
+   "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+   "role": "config",
+   "sha256": "504a6b58c4271583724e66584b6b7698aea18450209df6b2f7582df0e89cee59",
+   "status": "pinned",
+   "stored": "config.json",
+   "url": "https://huggingface.co/Qwen/Qwen3-0.6B-Base/resolve/da87bfb608c14b7cf20ba1ce41287e8de496c0cd/config.json"
+  }
+ ]
+}

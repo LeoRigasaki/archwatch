@@ -53,7 +53,7 @@ def parse(data):
 def reviewed():
     with (ROOT / "docs/architecture-coverage-46.csv").open() as stream:
         rows = list(csv.DictReader(stream))
-    release_policy.check_membership(r["model"] for r in rows)
+    release_policy.check_replay_membership(r["model"] for r in rows)
     for row in rows:
         if not re.fullmatch(REV, row["revision"]):
             raise ValueError("Unpinned revision")

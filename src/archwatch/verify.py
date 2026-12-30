@@ -9,6 +9,7 @@ Only fields with confidence >= 0.7 are published; conflicts are listed for a hum
 
 from __future__ import annotations
 
+from . import mechanisms
 from .concept_extract import FIELDS as CONCEPT_FIELDS
 
 PUBLISH_THRESHOLD = 0.7
@@ -73,23 +74,8 @@ def check(field: str, cands: list[dict]) -> dict:
     }
 
 
-TO_WEIGHT_KIND = {
-    "compressed_attention": "compressed_attention",
-    "gated_delta_net": "linear_delta",
-    "qwen_sparse_attention": "qsa",
-    "indexed_mla": "dsa_mla",
-    "indexed_mla_shared_index": "mla",  # reuses an earlier layer's top-k indices: no indexer weights of its own
-    "linear_attention": "linear_delta",  # generic config name; the weights must show a DeltaNet-style recurrent layer
-    "mamba2": "mamba2",
-    "mlp": "mlp",
-    "moe": "moe",
-    "kda_linear": "linear_delta",
-    "gated_dsa_mla": "dsa_mla",
-    "full_attention_mla": "mla",
-    "short_conv": "short_conv",
-    "full_attention": "attention",
-    "sliding_attention": "attention",
-}
+# Layer kind -> the weight-level kind its tensors must show (shared mechanism registry, config/mechanisms.yaml).
+TO_WEIGHT_KIND = mechanisms.weight_kinds()
 
 
 def verify(

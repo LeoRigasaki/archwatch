@@ -30,7 +30,7 @@ from catalog import CATALOG, load_catalog
 from graph_evidence import graph_evidence, select
 
 READER_KEYS = ("title", "publisher", "reference", "bench", "spec", "profile")
-CACHE_ORDER = ("mla_latent", "expanded_kv", "expanded_kv_padded", "kv")
+CACHE_ORDER = ("mla_latent_dsa_fp8", "mla_latent_dsa_bf16", "mla_latent", "expanded_kv", "expanded_kv_padded", "kv")
 
 
 def schedule(layers):
@@ -142,7 +142,7 @@ def local_global_attention(p, shapes):
     return sections
 
 
-def propose_graph(p):
+def propose_graph(p, mtp_drawn=True):
     """The mechanism sections a record supports, or None when its features are not all covered."""
     n, shapes = p["num_layers"], p.get("block_shapes", {})
     if set(shapes.get("mixers", {})) == {"sliding_attention", "full_attention"} and p.get("sandwich_norm"):
@@ -157,7 +157,7 @@ def propose_graph(p):
             if scalar
             else "sandwich_residual_plain"
         )
-        graph = finish_graph(p, shapes, {"layer": layer, "attention": attention, "ffn": []})
+        graph = finish_graph(p, shapes, {"layer": layer, "attention": attention, "ffn": []}, mtp_drawn)
         if graph and p.get("per_layer_input_size"):  # the third residual branch, from the per-layer tensor block
             blocks = shapes.get("per_layer") or []
             if len(blocks) != 1 or blocks[0]["layer_ranges"] != [[0, n - 1]]:
@@ -176,22 +176,45 @@ def propose_graph(p):
         attention = gqa_attention(p, shapes)
         if attention is None:
             return None
-        return finish_graph(p, shapes, {"layer": "pre_norm_residual", "attention": [attention], "ffn": []})
-    if set(p["layer_types"]) != {"full_attention_mla"} or set(shapes.get("mixers", {})) != {"full_attention_mla"}:
+        return finish_graph(p, shapes, {"layer": "pre_norm_residual", "attention": [attention], "ffn": []}, mtp_drawn)
+    kinds = set(p["layer_types"])
+    if kinds not in ({"full_attention_mla"}, {"indexed_mla"}) or set(shapes.get("mixers", {})) != kinds:
         return None
+    (kind,) = kinds
     features, bind = rope_features(p)
+    if kind == "indexed_mla":  # the lightning indexer feature of the mla mechanism (Phase 6D.5)
+        features = [*features, "lightning_indexer"]
     attention = {
         "mechanism": "mla",
         "variant": "q_lora" if p.get("mla_q_lora_rank") else "direct_query",
         "layers": [1, n],
-        "tensors": "mixers.full_attention_mla",
+        "tensors": f"mixers.{kind}",
     }
     if features:
-        attention.update(features=features, bind=bind)
-    return finish_graph(p, shapes, {"layer": "pre_norm_residual", "attention": [attention], "ffn": []})
+        attention.update(features=features, bind=bind) if bind else attention.update(features=features)
+    return finish_graph(p, shapes, {"layer": "pre_norm_residual", "attention": [attention], "ffn": []}, mtp_drawn)
 
 
-def finish_graph(p, shapes, graph):
+def layer_kind_labels(graph, kinds):
+    """{layer kind: label} for layer kinds a graph's attention sections draw, from the mechanism library (a feature
+    that sets the layer type also sets the label). Nothing is named in code."""
+    if not kinds:
+        return {}
+    from graph import load_library  # noqa: PLC0415
+
+    lib, out = load_library(), {}
+    for section in graph.get("attention", []):
+        mech = lib["mechanisms"][section["mechanism"]]
+        label, layer_type = mech.get("label"), mech.get("layer_type")
+        for f in section.get("features", []):
+            feature = mech.get("features", {}).get(f) or {}
+            layer_type, label = feature.get("layer_type", layer_type), feature.get("label", label)
+        if layer_type in kinds and label:
+            out[layer_type] = label
+    return out
+
+
+def finish_graph(p, shapes, graph, mtp_drawn=True):
     """Feed-forward sections, input stage, output stage and embeddings, shared by every attention family."""
     for index, block in enumerate(shapes.get("ffns", [])):
         if len(block["layer_ranges"]) != 1:
@@ -216,6 +239,8 @@ def finish_graph(p, shapes, graph):
             section.update(mechanism="moe", variant=variant)
             if p["moe_shared_experts"] > 1:
                 section["features"] = ["multi_shared"]
+            if variant == "sigmoid_noaux_tc_grouped" and "indexed_mla" in p["layer_types"]:
+                section.setdefault("features", []).append("group_selection_detail")
         elif {"mlp.gate_proj.weight", "mlp.up_proj.weight", "mlp.down_proj.weight"} == names and p.get(
             "activation"
         ) in ("silu", "gelu_pytorch_tanh"):
@@ -245,7 +270,7 @@ def finish_graph(p, shapes, graph):
         graph["input"] = {"mechanism": "pixtral_vision", "variant": "patch_merge_projector", "tensors": "vision"}
     graph["output"] = (
         {"mechanism": "mtp_decoding", "variant": "single_layer"}
-        if p.get("num_mtp_layers") == 1
+        if p.get("num_mtp_layers") == 1 and mtp_drawn
         else {"mechanism": "decoding", "variant": "standard"}
     )
     if p.get("tied_embeddings") is False:
@@ -277,7 +302,7 @@ def cache_spec(model, sel):
     }
 
 
-def generate(record, qualification=False):
+def generate(record, qualification=False, *, compiled=None):
     """A version-2 specification for an admitted record. `qualification=True` (review previews only) admits a
     model type under a publication hold; the specification is marked and only a qualification build loads it."""
     data, diagrams = load_catalog()
@@ -286,9 +311,15 @@ def generate(record, qualification=False):
             "version": 2,
             "models": [compile_record(record, diagrams, qualification=qualification, return_spec=True)],
         }
-    model, drawing = compile_record(record, diagrams, qualification=qualification)  # family verification and checks
+    if compiled is None:
+        model, drawing = compile_record(record, diagrams, qualification=qualification)  # family verification and checks
+    else:  # a registry composition (tools/compose.py): the same family checks, routed by structure, never by name
+        model, drawing = compiled(record, diagrams)
     p = dict(drawing["p"])
-    graph = propose_graph(p)
+    # MTP is drawn only where a pinned runtime establishes its wiring (concatenation order); otherwise the stored
+    # layer is counted and decoding is drawn as standard.
+    wired = "mtp_concat_order" in select(model["id"], drawing["sha"], p)["facts"]
+    graph = propose_graph(p, mtp_drawn=wired)
     if graph is None:
         raise ValueError(f"{record['id']}: features not covered by the mechanism library")
     mid, rev = model["id"], drawing["sha"]
@@ -323,8 +354,11 @@ def generate(record, qualification=False):
     entry["graph"] = graph
     if qualification:
         entry["qualification"] = True
-    known = set(yaml.safe_load(CATALOG.read_text())["concepts"])
+    catalog_doc = yaml.safe_load(CATALOG.read_text())
+    known = set(catalog_doc["concepts"])
     doc = {"version": 2, "models": [entry]}
+    if new_kinds := layer_kind_labels(graph, set(p["layer_types"]) - set(catalog_doc["shared"].get("kinds") or {})):
+        doc["kinds"] = new_kinds  # a layer kind the approved catalog never drew, labelled by its graph mechanism
     if new := {k: v for k, v in diagrams["tags"].items() if k in drawing["tags"] and k not in known}:
         doc["concepts"] = new
     holds = sel["checkpoint"].get("holds") or []

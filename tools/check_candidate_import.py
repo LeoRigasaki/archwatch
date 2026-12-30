@@ -27,14 +27,11 @@ def identical(name, left, right):
 
 
 def verify_checkpoint(mid):
-    if mid == llama.MID:
-        candidate = llama.import_candidate()
-        compile_spec = common.compile_candidate
-    elif mid in adapters.ROUTES:
-        candidate = adapters.import_candidate(mid)
-        compile_spec = adapters.compile_replay
-    else:
+    route = adapters.importer(mid)
+    if route is None:
         raise ValueError(f"No reviewed adapter for {mid}")
+    build, compile_spec = route
+    candidate = build()
     spec = compile_spec(yaml.safe_dump(candidate, sort_keys=False))
     if spec["models"][0]["id"] != mid:
         raise ValueError("Wrong compiled checkpoint")
@@ -72,7 +69,7 @@ def check(out):
     extras = []
     old_registry = registry(adapters.catalog.CATALOG, paths, baseline)
     routes = sorted([*adapters.ROUTES, llama.MID], key=lambda m: m != adapters.QWEN_BASE)
-    adapters.release_policy.check_membership(routes)
+    adapters.release_policy.check_replay_membership(routes)
     for mid in routes:
         candidate, spec = verify_checkpoint(mid)
         if spec["version"] == 1:
@@ -104,7 +101,12 @@ def check(out):
         raise ValueError("Architecture index or Reader models differ")
     palette = json.JSONDecoder().raw_decode((after / "index.html").read_text().split("const modelPalette=", 1)[1])[0]
     original = json.loads((common.ROOT / "tests/fixtures/palette-52.json").read_text())
-    if palette != {mid: original[mid] for mid in routes}:
+    expected = {mid: original[mid] for mid in routes}
+    for record in adapters.release_policy.approved_records():
+        expected[record["id"]] = json.loads((common.ROOT / "reader/integrated/palette.json").read_text())["models"][
+            record["id"]
+        ]["palette"]
+    if palette != expected:
         raise ValueError("Retained colours changed")
     print(
         f"PASS: {len(extras)} generated entries and {len(routes) - len(extras)} base replays, {len(baseline)} released models"

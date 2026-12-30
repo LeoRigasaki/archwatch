@@ -244,6 +244,64 @@ implementations:
       pixtral_vision.insert: modeling_mistral3.py L233–237, L291
 
   # Grouped-query attention families (popular-models wave 2), Transformers pinned at c23aa74, read as text.
+  deepseek-v3.2-shipped@a7e62ac:
+    kind: implementation
+    title: inference/model.py shipped with DeepSeek-V3.2 (pinned, read as text)
+    url: https://huggingface.co/deepseek-ai/DeepSeek-V3.2/blob/a7e62ac04ecb2c0a54d736dc46601c5606cf10a6/inference/model.py
+    applies_to: {checkpoint: deepseek-ai/DeepSeek-V3.2@a7e62ac04ecb2c0a54d736dc46601c5606cf10a6}
+    facts:
+      moe_scoring: {value: sigmoid, lines: "L689–691"}
+      group_score: {value: top2_sum, lines: "L700"}
+      # block_size = 128 (L15) sets one FP32 scale per 128 indexer-key values in k_scale_cache (L454).
+      dsa_index_key_scale_block: {value: 128, lines: "L15, L454"}
+      # Transformer.forward runs only the 61 main layers (L890–906); Transformers' deepseek_v32 builds no MTP layer
+      # either, and the technical report does not describe its wiring. Its tensors are counted, not drawn.
+      mtp_wiring: {value: not_built_by_pinned_sources, lines: "L890–906"}
+    caches:
+      mla_latent_dsa_fp8:
+        lines: "L541–542, L572–573, L453–454, L476–477"
+        note: "The reference rounds the normalized latent through FP8 and back to BF16 before caching it with the rotated key (L541–542, L569–573) and, per layer, the indexer key as FP8 E4M3 with one FP32 scale per 128 values (k_cache, k_scale_cache: L453–454, L476–477)."
+    lines:
+      mla.q_a: "L560"
+      mla.q_norm: "L560"
+      mla.q_b: "L561"
+      mla.q_rope: "L564"
+      mla.kv_a: "L565"
+      mla.kv_norm: "L567"
+      mla.k_rope: "L568"
+      mla.cache: "L541–542, L569–573"
+      mla.kv_b: "L576, L594"
+      mla.attend: "L580–588, L596–605"
+      mla.o: "L607"
+      mla.index_weights: "L478–479"
+      mla.index_q: "L460"
+      mla.index_q_rope: "L462–465"
+      mla.index_k: "L466"
+      mla.index_k_norm: "L467"
+      mla.index_k_rope: "L468–471"
+      mla.index_cache: "L453–454, L476–477"
+      mla.index_score: "L472–480"
+      mla.index_select: "L481–483"
+      swiglu.gate: "L643"
+      swiglu.act: "L643"
+      swiglu.up: "L643"
+      swiglu.mul: "L643"
+      swiglu.down: "L643"
+      moe.router: "L687"
+      moe.sigmoid: "L689–691"
+      moe.bias: "L675, L693–694"
+      moe.groups: "L695–703"
+      moe.topk: "L704"
+      moe.normalize: "L705–707"
+      moe.scale: "L708"
+      moe.routed: "L795–800"
+      moe.wsum: "L800"
+      moe.shared_expert: "L801"
+      moe.add: "L801"
+    notes:
+      mla.index_score: "The reference rotates queries and keys with a Hadamard transform (L472–473) and scores in FP8 (fp8_index, kernel.py L199–274); the rotation preserves dot products before quantization. FP8 rounding can change scores."
+      mla.attend: "The reference computes scores over every position and masks all but the selected ones to −∞ (L583–586, L600–602); a sparse kernel that reads only the selected positions gives the same result."
+      mtp_decoding.mtp_layer: "The shipped inference code does not build the MTP layer (Transformer.forward L890–906 runs the 61 main layers); it is defined by the tensors, which include its own indexer."
   transformers-llama@c23aa74:
     kind: implementation
     title: Transformers modeling_llama.py (pinned)

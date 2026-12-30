@@ -1,0 +1,425 @@
+# Shared mechanism registry (Phase 6D.2). One entry per mechanism ArchWatch can name.
+#
+# Every other mechanism vocabulary is derived from this file or checked against it by tests/test_mechanisms_6d2.py:
+#   discovery   selection.KNOWN_MIXERS, BLOCK_KINDS and TOKEN_CONCEPTS are derived from here
+#   verifier    verify.TO_WEIGHT_KIND is derived from here
+#   memory      calc.cache_model must have a rule exactly for the kinds whose `memory` is set
+#   diagram     every capability must exist in the graph library, the hybrid sections or a specialised base drawing
+#   importer    every candidate-v1 operation must be in candidate_import.MECHANISMS and match replay_adapters.mixer
+#   holds       publication holds and extractor branches read model types through `model_type_aliases`
+#
+# A capability that is null is missing, not unknown: tools/onboard.py reports it as a precise missing operation.
+version: 1
+
+# Renamed families keep their holds and extractor rules. Key: the name a checkpoint reports; value: the name the
+# repository's rules use. qwen4_exp was the experimental name of the Qwen4 family; Qwen/Qwen4-35B-A3B (c93e56b)
+# reports qwen4_moe with the same QSA, Gated DeltaNet and residual-stream design the qwen4_exp hold describes.
+model_type_aliases:
+  qwen4_moe: qwen4_exp
+  qwen4_moe_text: qwen4_exp_text
+
+# Text-only configs of a multimodal family. Extractor rules read the `_text` name; publication holds of the family
+# (the name without `_text`) apply to it as well, so a text-only checkpoint never escapes its family's hold.
+text_variants: [qwen4_exp_text, glm5_next_text, mistral_large4_text, llama4_text]
+
+# Keys every transformers PretrainedConfig serializes, with the value it writes when nothing was configured (read
+# from a pinned config.json that serializes all of them). Config identity drops such a key only when it sits directly
+# in a config object (the root or a nested *_config) and holds exactly this value. A non-default value, or the same
+# name inside a router or attention block (router.top_k), is kept: it may be architecture. `kind` records what the
+# key controls; `architecture` keys (cross-attention, decoder role) change the model whenever they differ.
+serialized_defaults:
+  add_cross_attention: {default: false, kind: architecture}
+  bad_words_ids: {default: null, kind: generation}
+  begin_suppress_tokens: {default: null, kind: generation}
+  chunk_size_feed_forward: {default: 0, kind: architecture}
+  cross_attention_hidden_size: {default: null, kind: architecture}
+  decoder_start_token_id: {default: null, kind: generation}
+  diversity_penalty: {default: 0.0, kind: generation}
+  do_sample: {default: false, kind: generation}
+  early_stopping: {default: false, kind: generation}
+  encoder_no_repeat_ngram_size: {default: 0, kind: generation}
+  exponential_decay_length_penalty: {default: null, kind: generation}
+  forced_bos_token_id: {default: null, kind: generation}
+  forced_eos_token_id: {default: null, kind: generation}
+  is_decoder: {default: false, kind: architecture}
+  length_penalty: {default: 1.0, kind: generation}
+  max_length: {default: 20, kind: generation}
+  min_length: {default: 0, kind: generation}
+  no_repeat_ngram_size: {default: 0, kind: generation}
+  num_beam_groups: {default: 1, kind: generation}
+  num_beams: {default: 1, kind: generation}
+  num_return_sequences: {default: 1, kind: generation}
+  output_scores: {default: false, kind: generation}
+  prefix: {default: null, kind: generation}
+  remove_invalid_values: {default: false, kind: generation}
+  repetition_penalty: {default: 1.0, kind: generation}
+  sep_token_id: {default: null, kind: generation}
+  suppress_tokens: {default: null, kind: generation}
+  temperature: {default: 1.0, kind: generation}
+  tf_legacy_loss: {default: false, kind: training}
+  top_k: {default: 50, kind: generation}
+  top_p: {default: 1.0, kind: generation}
+  typical_p: {default: 1.0, kind: generation}
+  use_bfloat16: {default: false, kind: training}
+
+layer_kinds:
+  full_attention:
+    role: mixer
+    aliases: []
+    weight_kind: attention
+    concept: null
+    config: [num_attention_heads, num_kv_heads, head_dim]
+    memory: kv_cache
+    diagram: [graph:gqa, graph:gemma4_attention, hybrid:gated_gqa, specialised]
+    candidate_v1: [gqa, gated gqa, mha, mqa]
+    operations: [attention]
+  sliding_attention:
+    role: mixer
+    aliases: []
+    weight_kind: attention
+    concept: sliding-window
+    config: [num_attention_heads, num_kv_heads, head_dim, sliding_window]
+    memory: sliding_kv_cache
+    diagram: [graph:gemma4_attention, specialised]
+    candidate_v1: [gqa]
+    operations: [attention, sliding_window]
+  full_attention_mla:
+    role: mixer
+    aliases: [mla]
+    weight_kind: mla
+    concept: mla
+    config: [num_attention_heads, mla_kv_lora_rank, mla_qk_rope_head_dim]
+    memory: mla_latent_cache
+    diagram: [graph:mla, hybrid:nope_mla, specialised]
+    candidate_v1: [mla]
+    operations: [mla]
+  gated_dsa_mla:
+    role: mixer
+    aliases: []
+    weight_kind: dsa_mla
+    concept: dsa
+    config: [mla_kv_lora_rank, dsa_index_topk, dsa_index_num_heads, dsa_index_head_dim]
+    memory: mla_latent_cache_with_index_key
+    diagram: [specialised]
+    candidate_v1: [mla]  # the 6B replay represents these layers as plain MLA: the indexer is not specified
+    operations: [mla, lightning_indexer, topk_select, sparse_attend, output_gate]
+  indexed_mla:
+    role: mixer
+    aliases: [indexed_attention, deepseek_sparse_attention]
+    weight_kind: dsa_mla
+    concept: dsa
+    config: [mla_kv_lora_rank, dsa_index_topk, dsa_index_num_heads, dsa_index_head_dim]
+    memory: mla_latent_with_index_keys  # calc.py: 16-bit latent + rotary key, plus the indexer key representation
+    diagram: [graph:mla]  # the mla graph mechanism with its lightning_indexer feature (Phase 6D.5)
+    candidate_v1: []  # candidate-v1 replays released models only; indexed MLA is admitted by its reviewed family
+    operations: [mla, lightning_indexer, topk_select, sparse_attend]
+  indexed_mla_shared_index:
+    role: mixer
+    aliases: []
+    weight_kind: mla
+    concept: index-sharing
+    config: [mla_kv_lora_rank, dsa_index_topk]
+    memory: null
+    diagram: []
+    candidate_v1: []
+    operations: [mla, reused_topk_selection, sparse_attend]
+  qwen_sparse_attention:
+    role: mixer
+    aliases: []
+    weight_kind: qsa
+    concept: qwen-sparse-attention
+    config: [num_attention_heads, num_kv_heads, head_dim]
+    memory: null
+    diagram: []
+    candidate_v1: []
+    operations: [attention, block_indexer, block_topk_select, sparse_attend]
+  compressed_attention:
+    role: mixer
+    aliases: []
+    weight_kind: compressed_attention
+    concept: csa-hca
+    config: [num_attention_heads, head_dim]
+    memory: null
+    diagram: []
+    candidate_v1: []
+    operations: [kv_compressor, lightning_indexer, topk_select, sparse_attend, sliding_window]
+  linear_attention:
+    role: mixer
+    aliases: []
+    weight_kind: linear_delta
+    concept: linear-attention
+    config: [linear_num_key_heads, linear_num_value_heads]
+    memory: null  # released Gated DeltaNet hybrids take memory from the reviewed hybrid route, not calc
+    diagram: [hybrid:delta_recurrence]
+    candidate_v1: [gated_delta_net]
+    operations: [gated_delta_rule, short_convolution]
+  gated_delta_net:
+    role: mixer
+    aliases: []
+    weight_kind: linear_delta
+    concept: linear-attention
+    config: [linear_num_key_heads, linear_num_value_heads]
+    memory: null
+    diagram: []
+    candidate_v1: []
+    operations: [gated_delta_rule, short_convolution]
+  kda_linear:
+    role: mixer
+    aliases: [kda]
+    weight_kind: linear_delta
+    concept: linear-attention
+    config: [linear_attn_num_heads, linear_attn_head_dim]
+    memory: kda_state
+    diagram: [hybrid:delta_recurrence, specialised]
+    candidate_v1: [kda]
+    operations: [kimi_delta_rule, short_convolution]
+  mamba2:
+    role: mixer
+    aliases: []
+    weight_kind: mamba2
+    concept: mamba2
+    config: [mamba_num_heads, mamba_state_size]
+    memory: ssm_state
+    diagram: [specialised]
+    candidate_v1: [mamba2]
+    operations: [selective_state_space, short_convolution]
+  short_conv:
+    role: mixer
+    aliases: [conv]
+    weight_kind: short_conv
+    concept: short-convolution
+    config: [short_conv_kernel]
+    memory: convolution_state
+    diagram: [specialised]
+    candidate_v1: [short_conv]
+    operations: [short_convolution]
+  mlp:
+    role: block
+    aliases: []
+    weight_kind: mlp
+    concept: null
+    config: []
+    memory: stateless
+    diagram: [specialised]
+    candidate_v1: [mlp]
+    operations: [feed_forward, standalone_block]
+  moe:
+    role: block
+    aliases: []
+    weight_kind: moe
+    concept: null
+    config: [moe_num_experts]
+    memory: stateless
+    diagram: []
+    candidate_v1: []
+    operations: [routed_experts, standalone_block]
+
+# Mechanisms that are not a layer kind. `facts` are extractor facts whose presence signals the mechanism; a
+# discovery token is emitted when any of them is set. `concept` feeds selection.TOKEN_CONCEPTS.
+features:
+  attention:MLA: {concept: mla}
+  attention:GQA: {concept: gqa}
+  attention:MQA: {concept: gqa}
+  attention:MHA: {concept: mha}
+  ffn:moe: {concept: moe}
+  ffn:moe-latent: {concept: latent-moe}
+  head:multi-token-prediction: {concept: mtp}
+  residual:hyper-connections: {concept: mhc}
+  residual:attention-residual-blocks: {concept: attention-residuals}
+  cache:cross-layer-kv-sharing: {concept: kv-sharing}
+  gate:attention-output: {concept: gated-attention}
+  depth:looped: {concept: looped-transformer}
+  norm:qk-norm: {concept: qk-norm}
+  position:nope: {concept: nope}
+  modality:vision-encoder:
+    concept: null
+    facts: [vision_encoder_layers, vision_hidden_size, vision_patch_size, vision_intermediate_size, vision_num_heads]
+  position:rope-yarn:
+    concept: null
+    rope_types: [yarn]  # rope_type, or the legacy rope_scaling.type, anywhere in the rope parameters
+
+# Operations the layer kinds are made of. `supported` means a reviewed composer can specify, draw and account for
+# the operation on a new checkpoint; specialised drawings and exact replays of released models do not count.
+operations:
+  attention: {supported: true}
+  sliding_window: {supported: true}
+  mla: {supported: true}
+  feed_forward: {supported: true}
+  routed_experts: {supported: true}
+  short_convolution: {supported: false, note: "specialised drawings and exact replays of released models only; no composer"}
+  gated_delta_rule: {supported: false, note: "hybrid route only: exact reviewed pins, no composer for a new checkpoint"}
+  kimi_delta_rule: {supported: false, note: "hybrid route and specialised drawings only: no composer for a new checkpoint"}
+  selective_state_space: {supported: false, note: "specialised drawing of one released model; no composer"}
+  lightning_indexer: {supported: true, note: "query from the shared query latent, LayerNorm key, rotary prefix, per-head ReLU scores weighted by a learned projection; drawn, cached and counted for indexed MLA (Phase 6D.5)"}
+  topk_select: {supported: true, note: "causal top-k token selection over the index scores, k = min(top-k, visible positions); drawn for indexed MLA"}
+  sparse_attend: {supported: true, note: "MLA attention restricted to the selected tokens (positions outside the selection masked); drawn for indexed MLA"}
+  output_gate: {supported: false, note: "a sigmoid gate on the attention output (g_proj) is drawn only by the reviewed GLM route; indexed-MLA support does not cover it"}
+  reused_topk_selection: {supported: false, note: "cross-layer reuse of an earlier top-k selection is not modelled"}
+  block_indexer: {supported: false, note: "block-level indexer over compressed keys (QSA) is not modelled"}
+  block_topk_select: {supported: false, note: "block selection expanded to tokens is not modelled"}
+  kv_compressor: {supported: false, note: "KV compression groups (CSA/HCA) are not modelled"}
+  standalone_block: {supported: false, note: "a feed-forward or MoE block as its own layer (Nemotron-H E) has no composer; dense MLP blocks are drawn only in a specialised base diagram"}
+
+# Tensor-header evidence. Each rule reads one dimension of the tensors whose names match `tensor` in the decoder
+# layers of the listed kinds (empty: anywhere). `measure` states that the dimension is the fact itself; `equals`
+# relates it to an expression of facts (+, -, * and integers): it measures the one fact not yet measured, or else
+# checks the stated values for consistency. `required: true` means every applicable layer must carry the tensor:
+# its absence contradicts the layer kind itself. Rules name tensor conventions, never a model's values; each is
+# exercised by tests/test_evidence_6d3.py on more than one released checkpoint where one exists.
+tensor_evidence:
+  - {id: mla_kv_latent_norm, measure: mla_kv_lora_rank, tensor: 'self_attn\.kv_a_layernorm\.weight$', dim: 0,
+     kinds: [full_attention_mla, gated_dsa_mla, indexed_mla, indexed_mla_shared_index]}
+  - {id: mla_q_latent_norm, measure: mla_q_lora_rank, tensor: 'self_attn\.q_a_layernorm\.weight$', dim: 0,
+     kinds: [full_attention_mla, gated_dsa_mla, indexed_mla, indexed_mla_shared_index]}
+  - {id: mla_kv_down_projection, equals: 'mla_kv_lora_rank + mla_qk_rope_head_dim',
+     tensor: 'self_attn\.kv_a_proj_with_mqa\.weight$', dim: 0,
+     kinds: [full_attention_mla, gated_dsa_mla, indexed_mla, indexed_mla_shared_index]}
+  - {id: mla_kv_up_projection, equals: 'num_attention_heads * (mla_qk_nope_head_dim + mla_v_head_dim)',
+     tensor: 'self_attn\.kv_b_proj\.weight$', dim: 0,
+     kinds: [full_attention_mla, gated_dsa_mla, indexed_mla, indexed_mla_shared_index]}
+  - {id: mla_query_up_projection, equals: 'num_attention_heads * (mla_qk_nope_head_dim + mla_qk_rope_head_dim)',
+     tensor: 'self_attn\.q_b_proj\.weight$', dim: 0,
+     kinds: [full_attention_mla, gated_dsa_mla, indexed_mla, indexed_mla_shared_index]}
+  - {id: mla_output_projection, equals: 'num_attention_heads * mla_v_head_dim', tensor: 'self_attn\.o_proj\.weight$',
+     dim: 1, kinds: [full_attention_mla, gated_dsa_mla, indexed_mla, indexed_mla_shared_index]}
+  - {id: indexer_head_weights, measure: dsa_index_num_heads, tensor: 'self_attn\.indexer\.weights_proj\.weight$',
+     dim: 0, kinds: [gated_dsa_mla, indexed_mla], required: true}
+  - {id: indexer_key_projection, measure: dsa_index_head_dim, tensor: 'self_attn\.indexer\.wk\.weight$', dim: 0,
+     kinds: [gated_dsa_mla, indexed_mla], required: true}
+  - {id: indexer_query_projection, equals: 'dsa_index_num_heads * dsa_index_head_dim',
+     tensor: 'self_attn\.indexer\.wq_b\.weight$', dim: 0, kinds: [gated_dsa_mla, indexed_mla], required: true}
+  - {id: indexer_query_from_latent, equals: 'mla_q_lora_rank', tensor: 'self_attn\.indexer\.wq_b\.weight$', dim: 1,
+     kinds: [gated_dsa_mla, indexed_mla]}
+  - {id: gqa_query_projection, equals: 'num_attention_heads * head_dim', tensor: 'self_attn\.q_proj\.weight$', dim: 0,
+     kinds: [full_attention, sliding_attention]}
+  - {id: gqa_key_projection, equals: 'num_kv_heads * head_dim', tensor: 'self_attn\.k_proj\.weight$', dim: 0,
+     kinds: [full_attention, sliding_attention]}
+  - {id: gqa_query_norm, measure: head_dim, tensor: 'self_attn\.q_norm\.weight$', dim: 0,
+     kinds: [full_attention, sliding_attention]}
+  - {id: moe_router_rows, measure: moe_num_experts, tensor: 'mlp\.gate\.weight$', dim: 0, kinds: []}
+  - {id: moe_expert_width, measure: moe_expert_intermediate, tensor: 'mlp\.experts\.\d+\.gate_proj\.weight$',
+     dim: 0, kinds: []}
+  - {id: moe_shared_width, equals: 'moe_shared_experts * moe_expert_intermediate',
+     tensor: 'mlp\.shared_experts\.gate_proj\.weight$', dim: 0, kinds: []}
+  - {id: embedding_rows, measure: vocab_size, tensor: '(^|\.)embed_tokens\.weight$', dim: 0, kinds: []}
+  - {id: embedding_columns, measure: hidden_size, tensor: '(^|\.)embed_tokens\.weight$', dim: 1, kinds: []}
+
+# Compositions (Phase 6D.4): how a previously unseen checkpoint is admitted by structure instead of by model type.
+# A checkpoint matches a composition only when every decoder layer, the feed-forward blocks and the global tensors
+# carry exactly these tensors with exactly these shapes (fact expressions), its published facts have these values,
+# and every configuration key the extractor does not consume is either harmless or holds an allowed value. The
+# composition's `compiler` (reader/admission.py COMPOSED_COMPILERS) then runs the reviewed family checks.
+# `implementation` describes the execution path the pinned Transformers source must have, read statically: per role,
+# the modules its class builds in __init__ (`role:x` is another role's class, `*Suffix` a class name ending in it,
+# `[NAME]` a lookup in NAME) and the order its forward calls them. Unexpected modules are refused. `anchors` and
+# `cache` name role.call; line anchors come only from those validated forward calls, never from other call sites.
+# `properties` lists the structural properties that need evidence from at least the groups compose.py requires for
+# each (config, tensors, implementation, ledger, derivation). No model name or value appears here.
+compositions:
+  gqa_dense:
+    compiler: gqa
+    layer_kind: full_attention
+    published: {attention_type: GQA, decoder_type: Dense, activation: silu, tied_embeddings: false, qk_norm: [null, false]}
+    rope_keys: [rope_theta]
+    mixer:
+      input_layernorm.weight: [hidden_size]
+      self_attn.q_proj.weight: [num_attention_heads * head_dim, hidden_size]
+      self_attn.k_proj.weight: [num_kv_heads * head_dim, hidden_size]
+      self_attn.v_proj.weight: [num_kv_heads * head_dim, hidden_size]
+      self_attn.o_proj.weight: [hidden_size, num_attention_heads * head_dim]
+      post_attention_layernorm.weight: [hidden_size]
+    ffn:
+      mlp.gate_proj.weight: [ffn_intermediate, hidden_size]
+      mlp.up_proj.weight: [ffn_intermediate, hidden_size]
+      mlp.down_proj.weight: [hidden_size, ffn_intermediate]
+    globals:
+      embed_tokens.weight: [vocab_size, hidden_size]
+      norm.weight: [hidden_size]
+      lm_head.weight: [vocab_size, hidden_size]
+    config:
+      harmless: [attention_dropout, bos_token_id, eos_token_id, pad_token_id, initializer_range, rms_norm_eps,
+                 transformers_version, use_cache, torch_dtype, dtype]
+      values:
+        attention_bias: [false]
+        mlp_bias: [false]
+        use_sliding_window: [false]
+        pretraining_tp: [1]
+        max_window_layers: any_when_sliding_window_off
+    implementation:
+      causal_lm: {builds: {model: role:model, lm_head: Linear}, forward: [model, lm_head]}
+      model:
+        builds: {embed_tokens: Embedding, layers: role:decoder_layer, norm: "*RMSNorm", rotary_emb: "*RotaryEmbedding"}
+        forward: [embed_tokens, rotary_emb, norm]
+      decoder_layer:
+        builds: {self_attn: role:attention, mlp: role:mlp, input_layernorm: "*RMSNorm", post_attention_layernorm: "*RMSNorm"}
+        forward: [input_layernorm, self_attn, post_attention_layernorm, mlp]
+        residual_adds: 2
+      attention:
+        builds: {q_proj: Linear, k_proj: Linear, v_proj: Linear, o_proj: Linear}
+        forward: [q_proj, k_proj, v_proj, apply_rotary_pos_emb, cache.update, o_proj]
+      mlp:
+        builds: {gate_proj: Linear, up_proj: Linear, down_proj: Linear, act_fn: "[ACT2FN]"}
+        forward: [gate_proj, act_fn, up_proj, down_proj]
+    anchors: {gqa.q: attention.q_proj, gqa.k: attention.k_proj, gqa.v: attention.v_proj, gqa.o: attention.o_proj,
+              gqa.q_rope: attention.apply_rotary_pos_emb, gqa.k_rope: attention.apply_rotary_pos_emb,
+              gqa.cache: attention.cache.update, swiglu.gate: mlp.gate_proj, swiglu.up: mlp.up_proj,
+              swiglu.down: mlp.down_proj, swiglu.act: mlp.act_fn}
+    cache: {representation: kv, call: attention.cache.update, after: attention.apply_rotary_pos_emb}
+    properties: [dimensions, activation, normalization, norm_placement, residual, rope, attention_layout, cache,
+                 embedding_tying, biases]
+    facts: [hidden_size, num_attention_heads, num_kv_heads, head_dim, ffn_intermediate, vocab_size, num_layers]
+  gqa_dense_qk_norm:
+    compiler: gqa
+    layer_kind: full_attention
+    published: {attention_type: GQA, decoder_type: Dense, activation: silu, tied_embeddings: false, qk_norm: [true]}
+    rope_keys: [rope_theta]
+    mixer:
+      input_layernorm.weight: [hidden_size]
+      self_attn.q_proj.weight: [num_attention_heads * head_dim, hidden_size]
+      self_attn.k_proj.weight: [num_kv_heads * head_dim, hidden_size]
+      self_attn.v_proj.weight: [num_kv_heads * head_dim, hidden_size]
+      self_attn.o_proj.weight: [hidden_size, num_attention_heads * head_dim]
+      self_attn.q_norm.weight: [head_dim]
+      self_attn.k_norm.weight: [head_dim]
+      post_attention_layernorm.weight: [hidden_size]
+    ffn:
+      mlp.gate_proj.weight: [ffn_intermediate, hidden_size]
+      mlp.up_proj.weight: [ffn_intermediate, hidden_size]
+      mlp.down_proj.weight: [hidden_size, ffn_intermediate]
+    globals:
+      embed_tokens.weight: [vocab_size, hidden_size]
+      norm.weight: [hidden_size]
+      lm_head.weight: [vocab_size, hidden_size]
+    config:
+      harmless: [attention_dropout, bos_token_id, eos_token_id, pad_token_id, initializer_range, rms_norm_eps,
+                 transformers_version, use_cache, torch_dtype, dtype]
+      values:
+        attention_bias: [false]
+        mlp_bias: [false]
+        use_sliding_window: [false]
+        pretraining_tp: [1]
+        max_window_layers: any_when_sliding_window_off
+    implementation:
+      causal_lm: {builds: {model: role:model, lm_head: Linear}, forward: [model, lm_head]}
+      model:
+        builds: {embed_tokens: Embedding, layers: role:decoder_layer, norm: "*RMSNorm", rotary_emb: "*RotaryEmbedding"}
+        forward: [embed_tokens, rotary_emb, norm]
+      decoder_layer:
+        builds: {self_attn: role:attention, mlp: role:mlp, input_layernorm: "*RMSNorm", post_attention_layernorm: "*RMSNorm"}
+        forward: [input_layernorm, self_attn, post_attention_layernorm, mlp]
+        residual_adds: 2
+      attention:
+        builds: {q_proj: Linear, k_proj: Linear, v_proj: Linear, o_proj: Linear, q_norm: "*RMSNorm", k_norm: "*RMSNorm"}
+        forward: [q_proj, q_norm, k_proj, k_norm, v_proj, apply_rotary_pos_emb, cache.update, o_proj]
+      mlp:
+        builds: {gate_proj: Linear, up_proj: Linear, down_proj: Linear, act_fn: "[ACT2FN]"}
+        forward: [gate_proj, act_fn, up_proj, down_proj]
+    anchors: {gqa.q: attention.q_proj, gqa.k: attention.k_proj, gqa.v: attention.v_proj, gqa.o: attention.o_proj,
+              gqa.q_norm: attention.q_norm, gqa.k_norm: attention.k_norm,
+              gqa.q_rope: attention.apply_rotary_pos_emb, gqa.k_rope: attention.apply_rotary_pos_emb,
+              gqa.cache: attention.cache.update, swiglu.gate: mlp.gate_proj, swiglu.up: mlp.up_proj,
+              swiglu.down: mlp.down_proj, swiglu.act: mlp.act_fn}
+    cache: {representation: kv, call: attention.cache.update, after: attention.apply_rotary_pos_emb}
+    properties: [dimensions, activation, normalization, norm_placement, residual, rope, attention_layout, cache,
+                 embedding_tying, biases, qk_norm]
+    facts: [hidden_size, num_attention_heads, num_kv_heads, head_dim, ffn_intermediate, vocab_size, num_layers]

@@ -34,7 +34,7 @@ target-version = "py312"
 src = ["src", "reader"]
 line-length = 120
 # Test fixtures are real files kept byte-for-byte; never reformat them.
-extend-exclude = ["tests/fixtures/real"]
+extend-exclude = ["tests/fixtures/real", "tests/fixtures/candidates"]
 force-exclude = true
 
 [tool.ruff.lint]

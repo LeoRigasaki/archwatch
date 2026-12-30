@@ -29,7 +29,7 @@ def control(mid):
 
 def main():
     ids = sorted([*check.adapters.ROUTES, check.llama.MID])
-    check.adapters.release_policy.check_membership(ids)
+    check.adapters.release_policy.check_replay_membership(ids)
     results = {mid: control(mid) for mid in ids}
     print(json.dumps(results, indent=2, sort_keys=True))
 

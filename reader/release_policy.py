@@ -22,7 +22,9 @@ def excluded():
 
 def refuse_excluded(ids, where):
     """Fail closed: an excluded ID may not enter any catalog, candidate or release, whatever its revision."""
-    if found := sorted(set(ids) & set(excluded())):
+    # Hub repository IDs are case-insensitive, so "org/Name" and "org/name" are the same excluded checkpoint.
+    blocked = {mid.casefold() for mid in excluded()}
+    if found := sorted({mid for mid in ids if mid.casefold() in blocked}):
         raise ValueError(f"{where}: excluded by catalog policy (reader/release.json): {', '.join(found)}")
 
 
@@ -32,6 +34,15 @@ def check_membership(ids):
     refuse_excluded(ids, "Release")
     if len(ids) != len(set(ids)) or sorted(ids) != release()["models"]:
         raise ValueError("Reader membership changed")
+
+
+def approved_records():
+    """Individually reviewed inputs beyond the frozen 6B replay cohort."""
+    return [json.loads(p.read_bytes()) for p in sorted((POLICY.parent / "approved").glob("*.json"))]
+
+
+def check_replay_membership(ids):
+    check_membership([*ids, *(r["id"] for r in approved_records())])
 
 
 def approved(entry):
