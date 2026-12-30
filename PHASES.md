@@ -1,10 +1,10 @@
 # ArchWatch phases and research record
 
-**Current checkpoint — 5B and 5C integrated locally.** The approved homepage, model finder and clean routes are part of the release build on top of `b7c7028`. Deployment pending. Review the local build with `python tools/preview.py`. Automatic deployment stays disabled. Release manually only on request. Resume with the 6D.1 review and 6D.2 registry. Gemini experiments are parked.
+**Next — Claude starts 6D.1 again.** Implement 6D.1 through 6D.5 in order. Codex takes over at 6D.6 and owns 6E. Update this checkpoint at each handoff.
 
-**Research — Phase 6D.1 audit files are local pending CSV review.** Only discovery runs automatically; the 6B importer replays the 46 exactly and cannot admit a new checkpoint. Next is 6D.2, the mechanism registry. Phase 7A.4 is out of scope. Preserve V2.1, all 25 implementation holds and the existing approval rules for new adapters and publication. The publisher review remains open.
+**Selection is owner-led.** The owner supplies model names or official repository IDs based on their own gallery research and publisher preferences. No candidate CSV, popularity threshold, publisher survey or recommendation engine is required. V2.1 stays read-only. Preserve the 46-model baseline, 25 holds and approval rules. Human benchmarking remains out of scope.
 
-**Release state.** [PR #78](https://github.com/LeoRigasaki/archwatch/pull/78) merged at `7599ae8`. [Main verification](https://github.com/LeoRigasaki/archwatch/actions/runs/52574936392) passed the gated fetch and full browser and qualification checks. Core CI reported 698 passes and seven skips. Reader and Compare matched their pins. Production remains at `6589c7e`. The release path still uses the original inputs.
+**Release state.** Production runs `00414eb`. [Main verification](https://github.com/LeoRigasaki/archwatch/actions/runs/52622803228) passed. The deployment matched all 98 release files.
 
 **Housekeeping.** Removed ten merged local branches, four merged remote branches and both benchmark previews. [Vercel configuration](vercel.json) disables automatic Git deployments on every branch. Release manually only with explicit approval. Homepage and finder approved. No new models or provider calls in this change.
 
@@ -37,7 +37,7 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 | 4.7 | Recovered branch evidence (`f3e32c8`), retired development Gemini calls (`f607073`) and added sparse-indexer recognition (`0e20152`). | Daily discovery is read-only. Keep visitor assistance independent. |
 | 4.7.6 · parked | Claude Cloud returned GLM-4.7-Flash research. The private pilot merge displayed Claude as co-author. Local Gemini tests followed. | No provider selected for automatic research, commits or publication. |
 | 5A | [#74](https://github.com/LeoRigasaki/archwatch/pull/74) replaced the frozen Compare export. [#75](https://github.com/LeoRigasaki/archwatch/pull/75) shared drawing sources, model facts and layer runs and retired 29 snippet patches. | The [foundation review](docs/shared-diagram-foundation.md) recorded 537 tests, 8,808 DOM comparisons and 12 matching settled screenshots. Keep the approved Architecture tab unchanged. |
-| 5B–5C | Local release build based on `b7c7028`. Homepage hero and finder matched the approved screenshots at 1440 and 390 px. | 85 routes, 15 legacy model redirects and all 46 Reader/Compare models checked locally. Deployment pending. |
+| 5B–5C | Homepage, finder and sitemap deployed at `00414eb`. | Verified 85 routes, 15 legacy model redirects and all 46 models in Reader and Compare. |
 | 6A | [#77](https://github.com/LeoRigasaki/archwatch/pull/77) established the [46-model matrix](docs/architecture-coverage-46.csv) and [review decisions](docs/catalog-integrity-6a.md). | The [52-model baseline](docs/architecture-audit.md) is historical. |
 | 6B–6C | `7599ae8` consolidated [admission](docs/admission-6b1.md), vocabulary safeguards and [evidence collection](docs/collection-6c.md) for 46 checkpoints. | Keep the [counting rules](config/counting-conventions.yaml) and implementation holds in force. |
 | 7A.1–7A.3 | `7599ae8` includes 344 automated matches and 240/240 AI field matches across 30 checkpoints. | No human validation claimed. [Kimi-K3 evidence](reader/evidence/conflicts.yaml) shows stored A_log width 128 versus 96 in code. Kimi-K3.1-Pro routing remains held. |
@@ -60,7 +60,7 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 
 - [x] Keep the reference exporter for compatibility tests in `build/reference` only. The public build reuses its lesson and feed sources. Retire the old review page and model archive from public output.
 - [x] Run `tools/check_routes.py` and `tools/check_release.py` in Chrome. Test mobile navigation, pair reloads, legacy links and all released diagrams.
-- [ ] At the next approved deployment, verify host redirects, old bookmarks and the sitemap against the deployed origin. Local checks cover static files and rewrites only.
+- [x] Verified public bookmarks, legacy model redirects, comparison state and sitemap after deployment.
 
 ## Phase 5D — Maintenance
 
@@ -91,14 +91,14 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 
 ### 6B — Unified specification and admission
 
-- [ ] Review the gallery CSV against Model Selection V2.1. Record publisher familiarity and how the reviewer knows each publisher separately from approval. Defer V3 pending that review. Review family aliases and low-popularity exceptions individually. Keep discovery read-only.
+- [x] Retain V2.1 for optional discovery. Owner requests determine the onboarding queue.
 - [x] 6B.1 — [Audit all 46 routes](docs/admission-6b1.md), identify duplication and draft the [candidate schema](docs/candidate-v1.schema.yaml). Both reviewed page hashes matched. See the [per-model table](docs/admission-routes-46.csv).
 - [x] 6B.2 — [Llama pilot](docs/llama-import-6b2.md). Import one existing checkpoint in isolation, reject invalid dimensions and duplicate replacements, and compare YAML, candidate HTML and both approved pages byte for byte.
 - [x] 6B.3 — [Reusable adapter pilots](docs/adapters-6b3.md). Cover all four routes, including DeepSeek-V2-Lite inheritance, Qwen3 MoE, Gemma 4 local/global attention, Qwen3-Next and custom Kimi-K3 replay. Keep both behavioural holds.
 - [x] 6B.4 — [Full catalog replay](docs/catalog-replay-6b4.md). Migrated the remaining 40 starting with Qwen3.5-0.8B-Base. All 46 retain the same architecture index, colours, diagrams and page checksums. The 6A claim holds remain in force.
 - [x] 6B.5 — [Validation and safety gates](docs/validation-6b5.md). Verified each adapter with unchanged and altered inputs. Allow isolated subsets while enforcing exact full-release membership. Review any release switch separately.
 
-#### Saved idea — Discord requests (deferred, no implementation scheduled)
+#### Discord commands planned for 6E
 
 Keep V2.1 discovery read-only. A request from an authorized user in the designated channel could bypass ranking only. Resolve a model name or Hub ID to an official checkpoint, ask for clarification on ambiguous matches, then check duplicates, exclusions and eligibility. Run evidence collection and architecture validation through GitHub Actions. Hold unsupported mechanisms for research. Return a YAML-backed preview and validation report for review.
 
@@ -122,82 +122,47 @@ Possible transport is Discord interactions through a serverless endpoint to GitH
 - [x] Deduplicate the [selection report](docs/model-selection-v2.md) by revision. Pin config, implementation, model card, index and header checksums. Keep gated data private.
 - [x] Validate field-specific evidence, dimensions, active and stored totals, cache math and layer ordering. Fail closed on stale, missing or contradictory evidence. Prove offline replay from a clean checkout.
 
-### 6D — Novel mechanisms and automated research
+### 6D — From an owner request to a tested model
 
-Order follows the 6D.1 audit: registry first, because every later stage needs one vocabulary; known families before new mechanisms, because three of four unseen checkpoints failed admission for reasons unrelated to architecture; DeepSeek-V3.2 sparse attention as the first new mechanism. Design: automated research. Explicit approval stays required for new executable adapters, catalog membership and publication.
+The previous audit was exploratory. Start fresh against the current build. Neither of the local 6D.1 CSVs nor the old audit scripts are inputs. Use DeepSeek-V3.2 as the running acceptance case. Keep new candidates outside production and never execute downloaded publisher code.
 
-#### 6D.1 — Architecture and unsupported-model audit · complete, awaiting review
+#### 6D.1 — Claude · Reproduce the onboarding gap
 
-- [x] Trace discovery to Reader and Compare; classify what is automated, hardcoded and model-specific.
-- [x] Mechanism matrix for all 46 (CSV, tools/mechanism_audit.py); 25 candidates classified A–F with pinned sources (CSV).
-- [x] Admission tested on four unseen checkpoints; sparse attention researched from paper, shipped code and Transformers.
-- Done when independently reviewed; no release, catalog or published value changes.
+- [ ] Accept a model name or Hub ID locally. Resolve the official publisher and pin the revision. Ask for clarification on ambiguity. Deduplicate by ID and revision and respect exclusions.
+- [ ] Trace the actual analysis, admission and rendering paths. Reproduce the DeepSeek-V3.2 adapter refusal and distinguish unchecked claims from failed checks. Use an existing supported model as a control.
+- [ ] Add reproducible regression tests and record exact blockers here. No new publisher research or candidate list.
 
-#### 6D.2 — Reusable mechanism registry
+#### 6D.2 — Claude · Shared mechanism registry
 
-- **Objective.** One registry entry per mechanism from which discovery tokens, extractor and verifier kinds, cache rules, holds, candidate-v1 operations, renderer primitives and tags are derived.
-- **Reuse.** `selection.fingerprint` tokens, `verify` kind map, `calc.cache_model` rules, `candidate_import.MECHANISMS`, graph library, `hybrid-blocks.yaml`, `implementations.yaml`, `conflicts.yaml`.
-- **Implement.** Registry schema and loader; entries for all mechanisms in the matrix; aliases for current names; holds keyed by unsupported operation instead of `model_type`; fixes for the discovery defects (YaRN, vision tower, `nearest`, serialization noise in `config_identity`).
-- **Depends on.** 6D.1 review.
-- **Edge cases.** Mechanisms with no tensor trace (weightless norms, windows); shared or reused layers; multiple cache representations; renamed families (`qwen4_exp` vs `qwen4_moe`).
-- **Acceptance.** The 46 replay byte-identically; the matrix regenerates with no lost rows; every derived vocabulary equals its current hand-kept form or the difference is listed and approved.
-- **Tests.** Registry schema; alias equivalence for each vocabulary; discovery regression for YaRN and vision; counterexamples for every entry.
-- **Done.** No mechanism name is defined outside the registry except as a recorded alias.
+- [ ] Map aliases, evidence requirements, supported operations, memory rules and diagram capabilities in one registry. Preserve explicit holds through aliases. Distinguish harmless defaults from unknown structural fields.
+- [ ] Exercise YaRN, vision towers, dimensions, self-matches and Qwen4 aliases. Replay all 46 with unchanged outputs, colours and holds.
 
-#### 6D.3 — Automated architecture research
+#### 6D.3 — Claude · Evidence collection
 
-- **Objective.** Turn a pinned evidence bundle into classified operations and implementation anchors without owner research, or a precise hold.
-- **Reuse.** `pipeline.analyze`, `collect_evidence.py`, `codescan`, `hybrid_oracle`, `implementation_conflicts`, the 6D.2 registry.
-- **Implement.** Evidence bundle builder for any checkpoint; classifier against the registry; deterministic implementation locator (classes, allocations, forward steps) with line anchors; hold reason codes; optional provider interface stub with recorded-response replay, disabled.
-- **Depends on.** 6D.2.
-- **Edge cases.** Gated repositories, `params.json` only, shipped code versus library code, code and tensor disagreement, prompt injection in cards and code comments.
-- **Acceptance.** For the audit cohort: classes A–C classified without holds beyond real gaps; every class D and E candidate held with the right reason; zero unsupported operations accepted.
-- **Tests.** Fixture bundles per class; injection strings in card and code fixtures; network failure and partial bundle cases.
-- **Done.** A queued candidate reaches "classified" or a coded hold unattended, offline-replayable from its bundle.
+- [ ] Extend 6C to follow official README report links and identify implementation files including inference/model.py. Collect pinned config, card, code, paper locations and tensor headers with hashes. Record provenance for every claim.
+- [ ] Test missing, gated, conflicting and stale evidence. Reproduce offline without downloading weights. An empty review queue alone cannot establish verified behaviour.
 
-#### 6D.4 — Structured specification generation
+#### 6D.4 — Claude · Compose known architectures
 
-- **Objective.** Compose candidate-v1 manifests from registry operations instead of `model_type` adapters.
-- **Reuse.** candidate-v1 schema, `candidate_import.validate`, `specgen`, `compile_record` family logic as the equivalence oracle.
-- **Implement.** Generic composer; operations for gated attention, QK-norm, sandwich norms, RoPE variants, MTP and vision scope; then sparse selection (`indexer`, `topk_select`, `sparse_attend`) from the sparse research; tolerant config handling (explicit noise list, optional facts).
-- **Depends on.** 6D.2, 6D.3.
-- **Edge cases.** Hybrid schedules, shared indexers, cross-layer KV reuse, packed quantization, vocabulary padding.
-- **Acceptance.** Composed manifests for the 46 equal the replay manifests or differ only by added, verified facts; Kimi-K2-Instruct-0905, Kimi-Linear-48B-A3B-Instruct and llm-jp-4.2-8b produce valid manifests; DeepSeek-V3.2 produces a valid sparse manifest.
-- **Tests.** Equivalence over the 46; class A–C composition; sparse counterexamples.
-- **Done.** No new `model_type` table entry is needed for a known mechanism.
+- [ ] Generate a versioned specification and deterministic YAML from verified operations. Reuse the existing importer, diagrams and cache accounting. Produce an isolated Reader and Compare preview with a stable unused colour.
+- [ ] Prove a known architecture works beyond the replay list. For unknown components return a precise missing operation and retain verified facts. Test duplicate IDs, unsafe fields and changes to existing model outputs.
 
-#### 6D.5 — Independent automated validation
+#### 6D.5 — Claude · Lightning Indexer and independent validation
 
-- **Objective.** Re-derive every manifest claim from evidence with code that shares nothing with the composer.
-- **Reuse.** 7A benchmark and AI comparison, `hybrid_oracle`, vocabulary check, conflicts registry, counting rules.
-- **Implement.** Per-operation oracles from registry tensor contracts; cache equations per representation (including the DSA indexer cache); hold on any disagreement.
-- **Depends on.** 6D.4.
-- **Edge cases.** Weightless parameters, shared layers, scales, MTP, multimodal scope.
-- **Acceptance.** All 46 pass; every audit counterexample is rejected; Kimi-K3.1-Pro stays held without checkpoint code.
-- **Tests.** Mutation tests per operation; cross-checks with `weights.count`.
-- **Done.** A manifest is "verified" only when the independent oracle agrees on every field it claims.
+- [ ] Implement indexed MLA for DeepSeek-V3.2. Draw query and key projections, normalization, scoring, causal selection up to 2,048 tokens and the path back into attention. Account for key and scale caches, prefill, decode and residuals.
+- [ ] Independently check all 61 layers, separate MTP, and reconcile 13,959,424 indexer parameters per layer. Test missing scales, wrong edges, short contexts and shared versus independent indexers. Do not assume other families have identical semantics.
+- [ ] Hand Codex the schema, pinned fixture references, reproduction commands, isolated preview and failing examples. Verify Reader, Compare, colours, release pins and all existing holds. No production admission.
 
-#### 6D.6 — Isolated end-to-end candidate testing
+#### 6D.6 — Codex · Gemini research and repeatability
 
-- **Objective.** Run stages 1–8 of the design in CI for new checkpoints, in an isolated build, without touching the release.
-- **Reuse.** `check_candidate_import.py`, `release.py` in a temporary tree, browser checks.
-- **Implement.** CI job producing a candidate report and preview per checkpoint; hold reports; diagram compatibility checks.
-- **Depends on.** 6D.5.
-- **Edge cases.** Rate limits, partial failures, duplicate and previously rejected candidates.
-- **Acceptance.** First targets reach "ready for review": Kimi-Linear-48B-A3B-Instruct, Kimi-K2-Instruct-0905, then DeepSeek-V3.2. Every other audited candidate is held with its reason. Release checksums unchanged.
-- **Tests.** End-to-end on fixtures offline; one live read-only run.
-- **Done.** A new checkpoint reaches a reviewable preview or a coded hold with no manual research.
+- [ ] Run the [Gemini lab](#gemini-lab) protocol blind to the 6D.5 answers. Compare repeated structured drafts with the independently tested graph. Measure missing operations, unsupported claims and repair success.
+- [ ] Permit only validated data and known drawing operations. Isolate proposals for genuinely new components. Test malformed responses, timeouts and quota failures. Known mechanisms must work without Gemini.
 
-### 6E — Controlled admission of new models
+### 6E — Codex · Discord to GitHub Actions
 
-- **Objective.** Admit approved candidates from 6D.6 into the catalog.
-- **Reuse.** `release.json`, fingerprint exceptions, `release.py`, page checksums, Compare.
-- **Implement.** Approval record per candidate; membership and checksum update procedure.
-- **Depends on.** 6D.6 and explicit owner approval per candidate.
-- **Edge cases.** Colour assignment for additions, replacements, deep links, holds that appear after approval.
-- **Acceptance.** Isolated build compares all existing records unchanged and the unsupported-model rejection test passes.
-- **Tests.** Membership, colour stability, browser regression for every addition.
-- **Done.** Approved models published; no automatic merge, membership change or deployment.
+- [ ] Implement the Discord commands above. Authenticate requests, dispatch immediately, deduplicate retries and report progress. Keep scheduled discovery optional.
+- [ ] Resolve and pin the requested checkpoint, collect evidence, compose known components and invoke research only for gaps. Validate YAML, assign colour, build both views and run regression checks in isolation.
+- [ ] Return a preview or actionable blocker to Discord. On approval open a revision-bound PR and send its link. Revalidate changes before merge. No automatic merge or deployment.
 
 ## Phase 7 — Independent evaluation and MCP
 
