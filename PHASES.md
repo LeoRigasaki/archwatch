@@ -1,10 +1,10 @@
 # ArchWatch phases and research record
 
-**Current checkpoint — 47 approved models.** The owner approved DeepSeek-V3.2 at `a7e62ac04ecb2c0a54d736dc46601c5606cf10a6` as model 47. Phase 6D.5 is complete. Phase 6D.6 continues in the offline research lab. No Gemini output participates in the release.
+**Current checkpoint — 47 approved models.** The owner approved DeepSeek-V3.2 at `a7e62ac04ecb2c0a54d736dc46601c5606cf10a6` as model 47. Phase 6D.5 is complete. Phase 6D.6 is testing blind drafts in an isolated lab. No Gemini output participates in the release.
 
 **Model selection is the owner's.** The owner chooses which real models ArchWatch investigates and adds, guided by their Sebastian Raschka gallery CSV (`LLM Architecture Gallery models - Popularity.csv`, 146 rows, SHA-256 `bc784b40aaa1c2005b0513ccd8423388664da1276cf3746d2778046c272522f6`, supplied separately) and their publisher preferences. Agents never select real checkpoints on their own, whether for testing, research, previews or admission. Regression tests use synthetic fixtures (`tests/synthetic_models.py`) and existing approved models. A new real-world experiment needs a model the owner named explicitly. Check the exact checkpoint against the CSV before building, and leave ambiguous variants pending. A listed publisher alone gives no approval; if the CSV is unavailable, pause new model builds. Temporary experiments do not leave evidence behind: when an experiment ends, its fixtures, caches and previews are removed, and only a short record stays here. DeepSeek-V3.2 is row 24. V2.1 stays read-only. Preserve the 46-model baseline, 25 holds and approval rules. Human benchmarking remains out of scope.
 
-**Release state.** The 47-model build passed Reader and Compare checks at 1440, 390 and 320 px and all 86 local routes. The previous live revision was `00414eb`. Verify production against the release commit after the manual deployment.
+**Release state.** The 47-model build passed Reader and Compare checks at 1440, 390 and 320 px and all 86 local routes. Released `d48acce` to https://archwatch.vercel.app. All 98 live files matched the local build byte for byte. Chrome opened the homepage, finder, DeepSeek-V3.2 and Compare without page errors.
 
 **Housekeeping.** Removed ten merged local branches, four merged remote branches and both benchmark previews. [Vercel configuration](vercel.json) disables automatic Git deployments on every branch. Release manually only with explicit approval. Homepage and finder approved. No new models or provider calls in this change.
 
@@ -406,9 +406,9 @@ Keep the automated rejection tests in force. Require zero unsupported admissions
 
 ## Gemini lab
 
-### DeepSeek-V3.2 — offline validation started
+### DeepSeek-V3.2 — blind extraction trials
 
-The 47-model preview now explains that the current position is eligible alongside earlier positions. The example uses the same rule. Test cleanup merged the duplicate contradictory-head setup and preview isolation check, and retained the original duplicate-alias regression plus nested YAML cases.
+The 47-model release explains that the current position is eligible alongside earlier positions. The example uses the same rule. Test cleanup merged the duplicate contradictory-head setup and preview isolation check, and retained the original duplicate-alias regression plus nested YAML cases.
 
 `tools/gemini_draft.py` defines the closed research-v1 schema. It checks checkpoint identity, integer config claims, ordered dependencies, citation bounds and state names against pinned local sources. Results are research-only. IDs follow supplied topological order. Schema acceptance does not verify execution, edges, dimensions or completeness.
 
@@ -418,7 +418,27 @@ Offline replay of the previous draft preserved 38 nodes and 17 integer claims. E
 .venv/bin/python tools/gemini_draft.py tests/fixtures/candidates/*DeepSeek-V3.2@* build/gemini6d2/legacy-v1.json
 ```
 
-Next, implement semantic scoring against the isolated reference graph and bounded repairs. Verify free-tier availability before three new blind runs. No hosted calls or release integration in this step.
+**6D.6 progress.** Gemini 3.6 Flash received only public pinned code, the model card, config and technical report. The API rejected the original schema as too complex. We streamlined the request and kept strict offline validation. Three attempts used the same request SHA-256 `1214268482835e813ec61232c601e9bc8967b9d9fb06a05b58516b84f28a7f9d`. Recreate its digest with `python tools/gemini_packet.py <pinned-paper.pdf>`. Score completed responses with `python tools/gemini_review.py tests/fixtures/candidates/*DeepSeek-V3.2@* build/lab66/[123].json` after building the release and caching the pinned code. Both tools run offline.
+
+1. 119.5 s. Rejected. Found the indexer, 53 nodes and 24 matching configuration integers. Wrong schema version, omitted revision and incorrect freqs_cis declaration. Correcting those metadata fields on a scratch copy passed the structural checks. All 20 attention citation regions overlapped and all 22 reference paths were reachable. That still missed a wrong shared-expert citation (802 instead of 801) and the missing query-scale input to the weight calculation at line 479.
+2. Timed out after 240 s. No draft.
+3. Read timeout after 240.7 s. No draft.
+
+**Flash Lite repeatability.** After one HTTP 503, Gemini 3.5 Flash Lite returned three structurally valid drafts with the same request digest `f7f23f267aec419f272b4d0135e285f05f3d440e37dcd4322fa356bb6dcf8b11`. The schema constrained the version and checkpoint. This differs from the 3.6 trial. The lab sent public evidence only, without the approved graph. The live trials used requests. The committed runner uses the standard library for the same payload.
+
+| Seconds | Nodes | Matching config integers | Attention citation overlaps / 20 | Dependency paths found / 22 |
+|---|---|---|---|---|
+| 29.0 | 45 | 20 | 3 | 1 |
+| 29.4 | 45 | 19 | 8 | 4 |
+| 30.1 | 41 | 21 | 10 | 6 |
+
+All three remain research-only. Short source ranges overlapping reviewed lines and graph reachability are diagnostics. They cannot prove correct operations. Some citations point to construction rather than execution. No draft qualified for publication.
+
+To repeat manually with GEMINI_API_KEY in the environment, run `python tools/gemini_trials.py <pinned-paper.pdf> --send` (up to three hosted requests). Score the saved drafts offline with `python tools/gemini_review.py tests/fixtures/candidates/*DeepSeek-V3.2@* build/lab66/lite-<run>/*.json`. Quota, timeout and HTTP failures stop the batch.
+
+Next, check operation-specific inputs and call sites, test bounded corrections on real failures and compare repaired results across runs. The offline patch helper limits edits to four flagged nodes and revalidates structure. Never publish a draft based on citation overlap alone.
+
+**Historical pilot.**
 
 Gemini 3.6 Flash with high thinking, a report PDF and pinned code found the Lightning Indexer without a name hint. Its structured draft matched 17 configuration integers and described 38 nodes and 51 edges. Missing query scaling, residual connections and decode behaviour prevent admission. Repair attempts timed out or returned 503. Local evidence is under ignored `build/gemini6d2/` (draft.yaml and REVIEW.md). No automatic calls.
 
