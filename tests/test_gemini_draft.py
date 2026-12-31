@@ -109,6 +109,167 @@ def test_provider_failure_stops_without_a_draft(monkeypatch):
         connection.getresponse.return_value.status = status
         if status is None:
             connection.getresponse.side_effect = TimeoutError
-        meta, text = gemini_trials.trial(b"{}", "test")
+        meta, text = gemini_trials._send(b"{}", "test")
         assert meta["error"] == reason and text is None
     assert connection.close.call_count == 3
+
+
+def test_stage_semantics_and_bounded_correction(monkeypatch):
+    import hashlib
+
+    import gemini_semantics as checks
+
+    source = 'self.register_buffer("k_cache", value)\n' + "\n" * 900
+    monkeypatch.setattr(checks, "SOURCE", hashlib.sha256(source.encode()).hexdigest())
+
+    def node(key, line, op, inputs, stage):
+        return dict(
+            id=key,
+            start_line=line,
+            end_line=line,
+            operation=op,
+            component="attention",
+            inputs=inputs,
+            stages=[stage],
+            output_shape="B S 32 128",
+        )
+
+    draft = dict(
+        nodes=[
+            node("q", 460, "query", [], "prefill"),
+            node("k", 483, "top-64", [], "prefill"),
+            node("m", 586, "mask", ["k"], "decode"),
+        ],
+        state=[dict(name="k_cache", dtype="float32", source_line=2)],
+    )
+    config = dict(index_topk=2048, index_n_heads=64, index_head_dim=128)
+    result = checks.probe(draft, source, config)
+    assert {"q", "k", "m", "buffer:k_cache"} <= result["flags"].keys()
+    assert "selection->prefill_mask" in result["unresolved"]
+    fixed, changes = checks.corrections(draft, source, config)
+    assert len(changes) == 2 and fixed["state"][0]["source_line"] == 1
+    assert draft["nodes"][2]["stages"] == ["decode"]
+    assert "selection->prefill_mask" not in checks.probe(fixed, source, config)["unresolved"]
+    with pytest.raises(ValueError):
+        checks.probe(draft, source + "changed", config)
+
+
+def test_pinned_scale_dependency_is_repaired_only_for_unique_producer(monkeypatch):
+    import hashlib
+
+    import gemini_semantics as checks
+
+    source = "\n" * 558 + "end_pos = start_pos + seqlen\nqr = self.q_norm(self.wq_a(x))"
+    monkeypatch.setattr(checks, "SOURCE", hashlib.sha256(source.encode()).hexdigest())
+
+    def node(key, op, first, last):
+        return dict(
+            id=key,
+            component="Indexer",
+            operation=op,
+            start_line=first,
+            end_line=last,
+            stages=["decode"],
+            inputs=[],
+            output_shape="B S D",
+        )
+
+    draft = dict(
+        state=[],
+        nodes=[
+            node("norm", "query RMSNorm", 559, 559),
+            node("q", "FP8 quantize", 474, 474),
+            node("w", "scale weights", 478, 479),
+        ],
+    )
+    fixed, edits = checks.corrections(draft, source, {})
+    assert edits == ["citation:norm", "dependency:w"]
+    assert fixed["nodes"][0]["start_line"] == 560
+    assert fixed["nodes"][-1]["inputs"] == ["q"]
+    assert "query_quant->weights" not in checks.probe(fixed, source, {})["unresolved"]
+    draft["nodes"].insert(1, node("q2", "FP8 quantize", 474, 474))
+    ambiguous, _ = checks.corrections(draft, source, {})
+    assert not ambiguous["nodes"][-1]["inputs"]
+
+
+def test_reservations_persist_and_keep_personal_quota(tmp_path):
+    import gemini_trials as t
+
+    lite, flash, hydrogen = t.MODELS
+    now = 1800000000
+    t.reserve(tmp_path, flash, "a", 14, now)
+    with pytest.raises(ValueError, match="daily reserve"):
+        t.reserve(tmp_path, flash, "b", 0, now + 90)
+    t.reserve(tmp_path, hydrogen, "a", 8, now)
+    t.reserve(tmp_path, hydrogen, "a", 8, now + 1)
+    with pytest.raises(ValueError, match="minute"):
+        t.reserve(tmp_path, hydrogen, "b", 8, now + 2)
+    with pytest.raises(ValueError, match="experiment"):
+        t.reserve(tmp_path, hydrogen, "a", 8, now + 61)
+    t.reserve(tmp_path, hydrogen, "a", 0, now + 86402)
+    t.reserve(tmp_path, lite, "a", 499, now)
+    with pytest.raises(ValueError, match="daily reserve"):
+        t.reserve(tmp_path, lite, "b", 500, now + 1)
+
+
+@pytest.mark.parametrize("status", [429, 503])
+def test_manual_runner_cache_and_no_retry(tmp_path, monkeypatch, status):
+    from unittest.mock import Mock
+
+    import gemini_trials as t
+
+    monkeypatch.setattr(t, "ROOT", tmp_path)
+    monkeypatch.setattr(
+        t,
+        "packet",
+        lambda p: {
+            "generationConfig": {"responseJsonSchema": {"properties": {}}},
+            "contents": [{"parts": [{"text": "Research checkpoint test@pin independently."}]}],
+        },
+    )
+    send = Mock(return_value=({"status": status}, None))
+    monkeypatch.setattr(t, "_send", send)
+    monkeypatch.setenv("GEMINI_API_KEY", "fake")
+    argv = ["lab", "paper", "--runs", "2", "--fresh", "--send", "--confirm-free-tier", "--used-today", "4"]
+    monkeypatch.setattr(sys, "argv", argv)
+    t.main()
+    send.assert_called_once()
+    folder = next((tmp_path / "build/lab66").glob("gemini-*"))
+    import hashlib
+
+    digest = hashlib.sha256(send.call_args.args[0]).hexdigest()
+    (folder / "1.meta").write_text(json.dumps(dict(model=t.MODELS[0], request_sha256=digest, finish="STOP")))
+    (folder / "1.json").write_text("{}")
+    monkeypatch.delenv("GEMINI_API_KEY")
+    monkeypatch.setattr(sys, "argv", argv[:2])
+    with pytest.raises(SystemExit) as exit_info:
+        t.main()
+    assert exit_info.value.code is None
+    send.assert_called_once()
+
+
+def test_fused_key_requires_order_and_matching_stage(monkeypatch):
+    import hashlib
+
+    import gemini_semantics as checks
+
+    source = "\n" * 500
+    monkeypatch.setattr(checks, "SOURCE", hashlib.sha256(source.encode()).hexdigest())
+    node = dict(
+        id="fused",
+        component="Indexer",
+        operation="Project key via wk then LayerNorm",
+        start_line=466,
+        end_line=467,
+        inputs=[],
+        stages=["prefill"],
+        output_shape="B S D",
+    )
+    draft = dict(nodes=[node], state=[])
+    result = checks.probe(draft, source, {})
+    assert result["fused_nodes"] == ["fused"]
+    assert "index_key->key_norm:decode" in result["missing_stages"]
+    assert "index_key->key_norm:prefill" not in result["missing_stages"]
+    for text in ("LayerNorm then wk", "wk without LayerNorm"):
+        node["operation"] = text
+        assert not checks.probe(draft, source, {})["fused_nodes"]
