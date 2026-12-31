@@ -93,10 +93,15 @@ def serve(name, port):
     if not preview_dirs.owned(site.parent, name) or not (site / "index.html").exists():
         raise SystemExit(f"no preview named {name} (build it first)")
 
+    summary = site.parent / "preview.json"
+    route = json.loads(summary.read_text()).get("visit_route") if summary.is_file() else None
+
     class Handler(preview.Preview):
         def translate_path(self, path):  # clean URLs exactly as the release rewrites them, over this preview
             url = urlsplit(path).path
-            if not (site / url.lstrip("/")).is_file():
+            if route and url.rstrip("/").lower() == route:
+                path = "/visits.html"
+            elif not (site / url.lstrip("/")).is_file():
                 path = preview.rewrite(url)
             return super(preview.Preview, self).translate_path(path)
 
