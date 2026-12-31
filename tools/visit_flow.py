@@ -35,6 +35,7 @@ def graph(builder, obj, sources):
                 inputs=inputs,
                 module=n.attrs.get("cls"),
                 shape=n.attrs.get("shape"),
+                learned_query=bool(n.attrs.get("query")),  # attention over stored states with a learned query
                 sites=[[sources[Path(f).name], start, end] for f, start, end in n.attrs.get("sites", [])],
             )
         )

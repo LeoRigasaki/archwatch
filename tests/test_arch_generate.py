@@ -26,7 +26,9 @@ GENERATOR = [
         "arch_lower.py",
         "arch_generate.py",
         "arch_mtp.py",
-        "arch_contract.py",
+        "arch_semantics.py",
+        "arch_stack.py",
+        "arch_draft.py",
     )
 ]
 PACKETS = {p: ROOT / "build/6d6/packets" / f"{p}.yaml" for p in ("qwen4-35b-a3b", "deepseek-v3.2")}

@@ -26,6 +26,7 @@ from arch_ir import (
     signature,
 )
 
+LAYOUT = {"float", "half", "to", "view", "reshape", "expand", "unsqueeze", "squeeze", "transpose", "contiguous"}
 SHAPES = {"size", "shape", "dtype", "device", "ndim", "dim", "numel", "is_cuda", "element_size"}
 ACTIVATIONS = {"sigmoid", "silu", "relu", "gelu", "softplus", "tanh", "exp", "score_softmax"}
 MAX_DEPTH = 24
@@ -54,6 +55,28 @@ class Stack:
     templates: dict  # key -> {"nodes": [...], "input": param refs, "output": Ref}
     instances: dict  # key -> representative Instance
     scope: list
+
+
+def widens(arg):
+    """`k * t.shape[-1]` (or `t.shape[-1] * k`) with k a constant expression other than 1."""
+    if not isinstance(arg, ast.BinOp) or not isinstance(arg.op, ast.Mult):
+        return False
+    sides = [arg.left, arg.right]
+    width = [x for x in sides if re.fullmatch(r"[\w.]+\.shape\[-1\]", ast.unparse(x))]
+    other = [x for x in sides if x not in width]
+    return len(width) == 1 and len(other) == 1 and ast.unparse(other[0]) not in ("1",)
+
+
+def input_embeddings(inst):
+    """Transformers' default get_input_embeddings(): the nearest `embed_tokens` module under the model."""
+    queue = [inst]
+    while queue:
+        x = queue.pop(0)
+        hit = x.attrs.get("embed_tokens")
+        if isinstance(hit, (Instance, Leaf)):
+            return hit
+        queue.extend(v for v in x.attrs.values() if isinstance(v, Instance))
+    return None
 
 
 class Tracer:
@@ -225,6 +248,14 @@ class Tracer:
 
     def static(self, test, env):
         """Evaluate a condition from configuration and module state only; runtime tensors make it unknown."""
+        if (isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], (ast.Is, ast.IsNot))
+                and isinstance(test.left, ast.Name) and isinstance(test.comparators[0], ast.Constant)
+                and test.comparators[0].value is None):  # fmt: skip
+            value = env.get(test.left.id)
+            producer = next((n for n in reversed(self.sink) if isinstance(value, Ref) and n.id == value.node), None)
+            if producer is not None and not producer.guards and not self.guards:
+                # An operation that always runs produces a tensor, never None. Conditional producers stay dynamic.
+                return isinstance(test.ops[0], ast.IsNot)
         names = {n.id for n in ast.walk(test) if isinstance(n, ast.Name)}
         if any(self.refs(env.get(n)) or isinstance(env.get(n), Opaque) and n != "self" for n in names if n in env):
             return OPAQUE
@@ -286,10 +317,11 @@ class Tracer:
 
     def stack(self, s, env, seq):
         """A loop over modules: lower the body once per structural variant and expose the result as one value."""
-        keys = [signature(x) for x in seq]
+        keys = [signature(x) + self.branch_state(x) for x in seq]
         uniq = list(dict.fromkeys(keys))
         carried = [n for n in self.assigned(s.body) if n in env]
         st = Stack(f"stack{len(self.stacks)}", ast.unparse(s.iter), keys, {}, {}, list(self.scope))
+        st.members = list(seq)
         loop_vars = {n.id for n in ast.walk(s.target) if isinstance(n, ast.Name)}
         st.streams = []
         for n in ast.walk(ast.Module(body=s.body, type_ignores=[])):
@@ -327,6 +359,19 @@ class Tracer:
         for k in inputs:
             env[k] = ref
 
+    def branch_state(self, inst):
+        """Scalar attributes the module's own forward branches on (if/while/ternary tests). Two layers with the same
+        submodules but different values take different static paths, so they need separate templates."""
+        fn, _ = self.src.method(inst.cls, "forward")
+        if fn is None:
+            return ""
+        used = sorted({n.attr for t in ast.walk(fn) if isinstance(t, (ast.If, ast.IfExp, ast.While))
+                       for n in ast.walk(t.test)
+                       if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "self"})  # fmt: skip
+        state = [f"{k}={inst.attrs[k]!r}" for k in used
+                 if isinstance(inst.attrs.get(k), (bool, int, str)) and not isinstance(inst.attrs.get(k), Instance)]  # fmt: skip
+        return "|branch:" + ",".join(state) if state else ""
+
     def assigned(self, body):
         out = []
         for n in ast.walk(ast.Module(body=body, type_ignores=[])):
@@ -361,7 +406,10 @@ class Tracer:
         if isinstance(x, ast.Subscript):
             base = self._expr(x.value, env, s)
             if isinstance(base, Ref):
-                self._expr(x.slice, env, s)
+                idx = self._expr(x.slice, env, s)
+                if isinstance(idx, Ref):  # rows picked by a tensor of indices: a gather, not a view
+                    return self.emit("select", self.target_name(s) if s is not None else "select", x, [base, idx],
+                                     fn=ast.unparse(x))  # fmt: skip
                 return base
             if isinstance(base, Leaf) and base.kind == "param" and len(base.shape) >= 2:
                 return Leaf("param", base.shape[1:], base.cls, dict(base.attrs, stacked=base.shape[0]))
@@ -452,6 +500,15 @@ class Tracer:
     def call(self, x, env, s):
         f = x.func
         base, target, method = None, None, None
+        me = env.get("self")
+        if (isinstance(f, ast.Attribute) and f.attr == "forward" and ast.unparse(f.value) == "super()"
+                and isinstance(me, Instance) and isinstance(me.attrs.get("weight"), Leaf)
+                and self.src.method(me.cls, "forward")[1] == me.cls):  # fmt: skip
+            # the inherited forward of a weighted base outside the pinned files (nn.Embedding, nn.Linear) applies it
+            w = me.attrs["weight"]
+            tensors = [r for a in x.args for r in self.refs(self._expr(a, env, s))]
+            label = (me.path or "weight").split(".")[-1]
+            return self.emit(w.kind, label, x, tensors, shape=w.shape or None, cls=me.cls, module=me.path)
         if isinstance(f, ast.Attribute):
             base = self._expr(f.value, env, s)  # evaluated exactly once
             if isinstance(base, Instance):
@@ -468,6 +525,10 @@ class Tracer:
             v = self._expr(f, env, s)
             if isinstance(v, (Instance, Leaf)):
                 target = v
+        elif isinstance(f, ast.Call) and isinstance(f.func, ast.Attribute) and f.func.attr == "get_input_embeddings":
+            owner = self._expr(f.func.value, env, s)
+            if isinstance(owner, Instance) and self.src.method(owner.cls, "get_input_embeddings")[0] is None:
+                target = input_embeddings(owner)  # Transformers default: the base model's `embed_tokens` layer
         args = [self._expr(a, env, s) for a in x.args]
         kwargs = {k.arg: self._expr(k.value, env, s) for k in x.keywords if k.arg}
         for k in x.keywords:
@@ -480,7 +541,8 @@ class Tracer:
         static_env = {k: v for k, v in env.items() if not self.refs(v)}
         if isinstance(target, Leaf):
             return self.emit(target.kind, name, x, tensors, shape=target.shape or None, cls=target.cls,
-                             **{k: v for k, v in target.attrs.items() if k != "bias"})  # fmt: skip
+                             **{k: v for k, v in target.attrs.items() if k != "bias"},
+                             **({"bias": True} if target.attrs.get("bias") is True else {}))  # fmt: skip
         if isinstance(target, Instance):
             if target.leaf is not None:
                 ports = self.returns(target.cls)
@@ -524,6 +586,12 @@ class Tracer:
                 return Tuple_(Ref(ref.node, i) for i in range(len(tensors))) if len(tensors) > 1 else ref
             return OPAQUE
         base_refs = self.refs(base) if isinstance(base, (Ref, Tuple_)) else []
+        if isinstance(base, Leaf) and base.kind == "param" and name in LAYOUT:
+            # a learned tensor keeps its identity through casts and views (query tables, scales); after a view its
+            # stored shape no longer describes the operand
+            if name in ("float", "half", "to", "contiguous"):
+                return base
+            return Leaf("param", base.shape, base.cls, dict(base.attrs, reshaped=True))
         inputs = base_refs + tensors
         lname = name.lower()
         if name == "get" and isinstance(base, dict) and args:
@@ -552,17 +620,34 @@ class Tracer:
                 return ref
         if name in SIGNIFICANT and inputs:
             label = self.target_name(s)
-            weight = next((a for a in args if isinstance(a, Leaf) and a.kind == "param"), None)
+            weight = next((a for a in args if isinstance(a, Leaf) and a.kind == "param" and not a.attrs.get("reshaped")),
+                          None)  # fmt: skip
             return self.emit(SIGNIFICANT[name], label, x, inputs, fn=ast.unparse(f),
                              shape=weight.shape if weight is not None and weight.shape else None)  # fmt: skip
-        if ("attention" in lname or "attn" in lname) and len(inputs) >= 3:
-            return self.emit("attention", name, x, inputs, fn=ast.unparse(f))
+        learned = [a for a in args if isinstance(a, Leaf) and a.kind == "param"]
+        positions = sum(isinstance(a, (Ref, Leaf)) for a in args)  # operands by position (keys may equal values)
+        if (
+            ("attention" in lname or "attn" in lname)
+            and "mask" not in lname
+            and max(len(inputs) + len(learned), positions) >= 3
+        ):
+            # a learned query or key passed as a parameter counts as an operand (attention over stored states)
+            for k, v in kwargs.items():  # an operand passed by keyword keeps the code's name for its role
+                for r in self.refs(v):
+                    producer = next((m for m in self.sink if m.id == r.node), None)
+                    if producer is not None:
+                        producer.attrs.setdefault("role", k)
+            return self.emit("attention", name, x, inputs, fn=ast.unparse(f),
+                             query=learned[0].shape if learned and learned[0].shape else None)  # fmt: skip
         if name in JOINS and len({r.node for r in inputs}) > 1:
             # A mask or selector computed elsewhere changes which values survive: keep it as a node.
             ref = self.emit(JOINS[name], self.target_name(s), x, inputs, fn=ast.unparse(f))
             if name.endswith("_") and isinstance(f.value, ast.Name):
                 env[f.value.id] = ref
             return ref
+        if name in ("reshape", "view") and base_refs and x.args and widens(x.args[-1]):
+            # the last axis becomes an integer multiple of the input width: neighbouring rows are concatenated
+            return self.emit("reshape_concat", name, x, inputs, fn=ast.unparse(f), factor=ast.unparse(x.args[-1]))
         if name in GLUE or lname.startswith(("new_", "get_", "is_")):
             return inputs[0] if inputs else self.b.ev(x, static_env)
         if name[:1].isupper() and kwargs and not args and name not in self.src.classes:

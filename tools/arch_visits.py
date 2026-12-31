@@ -18,6 +18,7 @@ class Message:
     final: int
     index: int
     line: int
+    span: tuple = ()  # the method that builds the messages
 
 
 def modules(obj):
@@ -159,7 +160,14 @@ class Visits(ir.Builder):
                 if isinstance(h, History):
                     last = self.ev(x.args[1], env)
                     if len(x.args) == 3:
-                        return Message(h.outputs, last, self.ev(x.args[2], env), x.lineno)
+                        owner = env.get("self")
+                        fn = None
+                        if isinstance(owner, ir.Instance):
+                            module = owner.attrs.get(x.func.attr)  # a called sub-module runs its forward
+                            fn, _ = (self.src.method(module.cls, "forward") if isinstance(module, ir.Instance)
+                                     else self.src.method(owner.cls, x.func.attr))  # fmt: skip
+                        span = (fn.lineno, fn.end_lineno) if fn else ()
+                        return Message(h.outputs, last, self.ev(x.args[2], env), x.lineno, span)
                     self.final = dict(hidden=last, blocks=h.outputs, line=x.lineno)
                     return [last]
             layer = env.get(name)
@@ -213,6 +221,7 @@ class Visits(ir.Builder):
             mlp_blocks=(*h.outputs, hidden) if boundary else h.outputs,
             reads={k: v for k, v in reads.items() if layer.attrs.get(k.split(".")[-1]) is not None},
             line=line,
+            span=[fn.lineno, fn.end_lineno],  # the layer code that produces this visit's output
         )
         if pos and not rest and hidden != pos - 1:
             raise ValueError("broken visit chain")

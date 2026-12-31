@@ -23,6 +23,15 @@ class Opaque:
 
 
 OPAQUE = Opaque()
+
+
+class External(Opaque):
+    """A class or function imported from outside the pinned files: unknown, but its name is known."""
+
+    def __init__(self, name):
+        self.name = name
+
+
 UNKNOWN = Opaque()  # a runtime input whose value the static evaluator must not assume
 
 
@@ -262,28 +271,46 @@ class Source:
     def __init__(self, files):
         self.files = files  # {path: text}
         self.classes, self.functions, self.where, self.globals = {}, {}, {}, {}
+        self.imported = set()
         for path, text in files.items():
-            for node in ast.parse(text).body:
-                if isinstance(node, ast.ClassDef):
-                    self.classes.setdefault(node.name, node)
-                    self.where[node.name] = path
-                elif isinstance(node, ast.FunctionDef):
-                    self.functions.setdefault(node.name, node)
-                    self.where[node.name] = path
+            tree = ast.parse(text)
+            self.imported |= {a.asname or a.name.split(".")[-1] for n in ast.walk(tree)
+                              if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}  # fmt: skip
+            for node in tree.body:
+                if isinstance(node, (ast.ClassDef, ast.FunctionDef)):  # the first definition wins, with its file
+                    table = self.classes if isinstance(node, ast.ClassDef) else self.functions
+                    if node.name not in table:
+                        table[node.name] = node
+                        self.where[node.name] = path
                 elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
                     try:
                         self.globals.setdefault(node.targets[0].id, ast.literal_eval(node.value))
                     except ValueError:
                         pass
 
+    def mro(self, cls):
+        """Pinned classes in Python's C3 method resolution order (bases outside the pinned files are skipped)."""
+        if cls not in self.classes:
+            return []
+        bases = [b for b in (ast.unparse(x).split(".")[-1] for x in self.classes[cls].bases) if b in self.classes]
+        seqs = [self.mro(b) for b in bases] + [bases]
+        out = [cls]
+        while any(seqs):
+            for seq in seqs:
+                head = seq[0] if seq else None
+                if head and not any(head in s[1:] for s in seqs):
+                    break
+            else:
+                head = next(s[0] for s in seqs if s)  # inconsistent hierarchy: fall back to depth-first order
+            out.append(head)
+            seqs = [s[1:] if s and s[0] == head else s for s in seqs]
+        return out
+
     def method(self, cls, name):
-        while cls in self.classes:
-            node = self.classes[cls]
-            for item in node.body:
+        for c in self.mro(cls):
+            for item in self.classes[c].body:
                 if isinstance(item, ast.FunctionDef) and item.name == name:
-                    return item, cls
-            bases = [ast.unparse(b).split(".")[-1] for b in node.bases]
-            cls = next((b for b in bases if b in self.classes), None)
+                    return item, c
         return None, None
 
     def model_for(self, config_cls):
@@ -356,6 +383,10 @@ class Source:
             return "conv"
         if ".cos()" in text and ".sin()" in text:
             return "rope_tables"
+        if "vector_norm" in text and "clamp" in text:  # scale a vector down to a maximum norm
+            return "l2_clip"
+        if "torch.log(" in text and "position" in text:  # position-dependent logarithmic scale
+            return "log_scale"
         return "module"
 
 
@@ -386,13 +417,19 @@ class Builder:
                 return self.src.classes[x.id]
             if x.id in self.src.globals:
                 return self.src.globals[x.id]
+            if x.id in self.src.imported:
+                return External(x.id)
             return {"True": True, "False": False, "None": None}.get(x.id, OPAQUE)
         if isinstance(x, ast.Attribute):
             base = self._ev(x.value, env)
             if isinstance(base, Config):
                 return base.get(x.attr)
             if isinstance(base, Instance):
-                return base.attrs.get(x.attr, OPAQUE)
+                if x.attr in base.attrs:
+                    return base.attrs[x.attr]
+                return self.class_attr(base.cls, x.attr, env)
+            if isinstance(base, ast.ClassDef):
+                return self.class_attr(base.name, x.attr, env)
             if isinstance(base, dict):
                 return base.get(x.attr, OPAQUE)
             return OPAQUE
@@ -476,6 +513,14 @@ class Builder:
             return out
         if isinstance(x, ast.Call):
             return self.call(x, env)
+        return OPAQUE
+
+    def class_attr(self, cls, attr, env):
+        """A class-body assignment found along the pinned base classes (class-level attributes)."""
+        for c in self.src.mro(cls):
+            for item in self.src.classes[c].body:
+                if isinstance(item, ast.Assign) and any(isinstance(t, ast.Name) and t.id == attr for t in item.targets):
+                    return self.ev(item.value, {})
         return OPAQUE
 
     def pure(self, fn, args, kwargs, budget=None):
@@ -564,6 +609,17 @@ class Builder:
                 args.append(self._ev(a, env))
         if isinstance(env.get(func), ast.ClassDef):
             name = env[func].name
+        elif isinstance(env.get(func), External):
+            name = env[func].name
+        if (isinstance(x.func, ast.Attribute) and isinstance(x.func.value, ast.Name) and x.func.value.id == "self"
+                and isinstance(env.get("self"), Instance)):  # fmt: skip
+            fn, _ = self.src.method(env["self"].cls, x.func.attr)
+            if fn is not None and not any(isinstance(d, ast.Name) and d.id in ("property", "staticmethod")
+                                          for d in fn.decorator_list):  # fmt: skip
+                kw = {k.arg: self._ev(k.value, env) for k in x.keywords if k.arg}
+                built = self.pure(fn, [env["self"], *args], kw)  # a helper method that builds a module
+                if isinstance(built, (Leaf, Instance)):
+                    return built
         kwargs = {k.arg: self._ev(k.value, env) for k in x.keywords if k.arg}
         if name == "from_config" and args and isinstance(args[0], Config):
             cls = self.src.model_for(args[0].cls)
@@ -583,6 +639,15 @@ class Builder:
         if name == "range" and known(*args):
             span = range(*args)
             return span if len(span) <= 100000 else OPAQUE
+        if name == "enumerate" and isinstance(x.func, ast.Name) and args and isinstance(args[0], (list, tuple, range)):
+            return list(enumerate(args[0]))
+        if (
+            name == "zip"
+            and isinstance(x.func, ast.Name)
+            and args
+            and all(isinstance(a, (list, tuple, range)) for a in args)
+        ):
+            return list(zip(*args))
         if name in ("len",) and args and isinstance(args[0], (list, tuple, dict, str)):
             return len(args[0])
         if name in ("int", "float", "str", "bool") and len(args) == 1 and known(args[0]):
@@ -623,6 +688,29 @@ class Builder:
             return self.instantiate(name, args, kwargs, env.get("__path__", ""))
         if name in self.src.functions and isinstance(x.func, ast.Name) and known(*args, *kwargs.values()):
             return self.pure(self.src.functions[name], args, kwargs)
+        if name.endswith("ParallelLinear") or name == "ReplicatedLinear":  # tensor-parallel layers: logical shape
+            bias = kwargs.get("bias", True)
+            bias = dict(bias=bool(bias) if known(bias) else False)
+            if "head_size" in kwargs or name.startswith("QKV"):
+                names = ("hidden_size", "head_size", "total_num_heads", "total_num_kv_heads")
+                vals = dict(zip(names, args)) | {k: kwargs[k] for k in names if k in kwargs}
+                kv = vals.get("total_num_kv_heads", vals.get("total_num_heads"))
+                if known(*(vals.get(k) for k in names[:3]), kv):
+                    out = (vals["total_num_heads"] + 2 * kv) * vals["head_size"]
+                    return Leaf("projection", [out, vals["hidden_size"]], name, bias)
+                return OPAQUE
+            size_in = kwargs.get("input_size", args[0] if args else OPAQUE)
+            size_out = kwargs.get("output_sizes", kwargs.get("output_size", args[1] if len(args) > 1 else OPAQUE))
+            if isinstance(size_out, (list, tuple)) and known(*size_out):
+                size_out = sum(size_out)
+            if known(size_in, size_out):
+                return Leaf("projection", [size_out, size_in], name, bias)
+            return OPAQUE
+        if name.endswith("RMSNorm") and name not in self.src.classes and args:  # library norm classes
+            return Leaf("rmsnorm", [args[0]], name)
+        if name == "VocabParallelEmbedding" or name == "ParallelLMHead":
+            if len(args) >= 2 and known(args[0], args[1]):
+                return Leaf("lookup" if "Embedding" in name else "projection", [args[0], args[1]], name)
         if name.endswith("Linear") and len(args) >= 2:
             bias = kwargs.get("bias", args[2] if len(args) > 2 else True)
             return Leaf("projection", [args[1], args[0]], name, dict(bias=bool(bias) if known(bias) else False))
@@ -647,8 +735,16 @@ class Builder:
             )
         if func.startswith("ACT2FN") or name == "ACT2FN":
             return Leaf("activation", [], "activation")
+        if (
+            isinstance(x.func, ast.Subscript) and ast.unparse(x.func.value) == "ACT2CLS"
+        ):  # class registry: build with kwargs
+            key = self._ev(x.func.slice, env)
+            opts = {k: v for k, v in kwargs.items() if isinstance(v, (int, float, str, bool))}
+            return Leaf("activation", [], "activation", dict(fn=key, **opts))
         if isinstance(x.func, ast.Subscript) and ast.unparse(x.func.value) == "ACT2FN":
             return Leaf("activation", [], "activation", dict(fn=self._ev(x.func.slice, env)))
+        if isinstance(x.func, ast.Name) and name in self.src.imported:
+            return External(name)  # an imported class or factory: unknown internals, known name
         return OPAQUE
 
     def instantiate(self, cls, args, kwargs, path):
@@ -669,7 +765,10 @@ class Builder:
             env.setdefault(p, OPAQUE)
         self.run(fn.body, env, inst, cls)
         if self.src.is_primitive(cls, inst):
-            shape = next((v.shape for k, v in inst.attrs.items() if k == "weight" and isinstance(v, Leaf)), [])
+            shape = next((v.shape for k, v in inst.attrs.items() if k == "weight" and isinstance(v, Leaf)), None)
+            learned = [v for v in inst.attrs.values() if isinstance(v, Leaf) and v.kind == "param"]
+            if shape is None:  # a single learned tensor under another name (a scale) is the module's shape
+                shape = learned[0].shape if len(learned) == 1 else []
             inst.leaf = Leaf(self.src.leaf_kind(cls), shape, cls)
             inner = [
                 v for v in inst.attrs.values() if isinstance(v, Leaf) and v.kind in ("projection", "lookup", "conv")
@@ -684,6 +783,8 @@ class Builder:
         for s in body:
             if isinstance(s, ast.Assign):
                 value = self.ev(s.value, env)
+                if isinstance(value, Leaf) and value.kind != "param" and isinstance(s.targets[0], ast.Attribute):
+                    value.attrs.setdefault("defined", [s.lineno, s.end_lineno])  # where the module is built
                 for t in s.targets:
                     self.assign(t, value, env, inst)
             elif isinstance(s, ast.AnnAssign) and s.value is not None:
@@ -706,7 +807,23 @@ class Builder:
             elif isinstance(s, ast.Expr) and isinstance(s.value, ast.Call):
                 call = s.value
                 f = ast.unparse(call.func)
-                if f.startswith("super()") or f.endswith("super().__init__"):
+                explicit = (isinstance(call.func, ast.Attribute) and call.func.attr == "__init__"
+                            and isinstance(call.func.value, ast.Name) and call.func.value.id in self.src.classes
+                            and call.args and ast.unparse(call.args[0]) == "self")  # fmt: skip
+                if explicit:  # Base.__init__(self, ...): run the named base initialiser on this instance
+                    base = call.func.value.id
+                    fn, _ = self.src.method(base, "__init__")
+                    if fn:
+                        sub = {"self": inst, "__path__": env.get("__path__", "")}
+                        params = [a.arg for a in fn.args.args][1:]
+                        for n_, d in zip(params[len(params) - len(fn.args.defaults) :], fn.args.defaults):
+                            sub[n_] = self.ev(d, sub)
+                        sub.update(zip(params, [self.ev(a, env) for a in call.args[1:]]))
+                        sub.update({k.arg: self.ev(k.value, env) for k in call.keywords if k.arg})
+                        for p_ in params:
+                            sub.setdefault(p_, OPAQUE)
+                        self.run(fn.body, sub, inst, base)
+                elif f.startswith("super()") or f.endswith("super().__init__"):
                     base = next(
                         (ast.unparse(b).split(".")[-1] for b in self.src.classes[cls].bases
                          if ast.unparse(b).split(".")[-1] in self.src.classes),

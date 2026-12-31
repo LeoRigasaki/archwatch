@@ -22,8 +22,9 @@ ICONS = {
 }  # fmt: skip
 EXAMPLES = {"projection": "projection", "rmsnorm": "rmsnorm", "silu": "silu", "activation": "silu",
             "multiply": "multiply", "lookup": "lookup", "concat": "split"}  # fmt: skip
+CLASS_PREFIX = ""  # shared class-name prefix of the model being lowered; empty keeps existing labels
 FACTS = {}  # configuration facts of the model being lowered (set by the generator; read for example arguments)
-MODULE_OPS = {"projection", "lookup", "rmsnorm", "gated_rmsnorm", "layernorm", "conv"}
+MODULE_OPS = {"projection", "lookup", "rmsnorm", "gated_rmsnorm", "layernorm", "conv", "param"}
 HELPER_KINDS = [  # what a helper does, read from words in its name; the generic vocabulary of these operations
     (r"rotary|rope", "rope"), (r"conv", "conv"), (r"delta", "delta"), (r"select|topk|top_k", "select"),
     (r"group|compress|pool", "mean"), (r"rotate|hadamard", "rotate"),
@@ -358,7 +359,7 @@ def describe(n):
     shape = n.attrs.get("shape")
     if n.op in ("projection",) and shape and len(shape) >= 2 and all(isinstance(d, int) for d in shape[-2:]):
         lead = f"{fmt(shape[0])} × " if len(shape) == 3 else ""
-        return f"{lead}{fmt(shape[-1])} → {fmt(shape[-2])}"
+        return f"{lead}{fmt(shape[-1])} → {fmt(shape[-2])}" + (" + bias" if n.attrs.get("bias") is True else "")
     if n.op == "conv" and shape:
         groups = n.attrs.get("groups")
         dil = n.attrs.get("dilation")
@@ -491,6 +492,8 @@ def section(
             base = human(var or n.op)
         elif n.op == "helper":
             base = human(n.attrs.get("callee") or var)
+        elif n.op in ("module", "l2_clip", "log_scale") and n.attrs.get("cls") and CLASS_PREFIX:
+            base = human(n.attrs["cls"].removeprefix(CLASS_PREFIX))
         else:  # an operation is named by what it does; the variable it produces is the sub-label
             base = OP_WORDS.get(n.op, human(n.op))
         where = scope_word(n)

@@ -125,9 +125,15 @@ def test_saved_analysis_against_separate_frozen_pack(packet, tmp_path):
     _, sources, *_, draft = gen.load(packet)
     draft["state"][0]["shape"] = "[B, 1, K, 9]"
     assert ac.reconcile(doc, draft, next(iter(sources.values())))["missing_sites"]
-    with pytest.raises(ValueError, match="cross-pass"):
-        gen.main(packet, tmp_path / "bad.yaml")
-    assert not (tmp_path / "bad.yaml").exists()
+    out = gen.main(packet, tmp_path / "reader.yaml")  # cross-pass models now lower to Reader YAML
+    execution = out["models"][0]["graph"]["hybrid"]["execution"]
+    assert [r["visit"] for r in execution["restarts"]] == [18, 30]
+    assert [r["previous_blocks"] for r in execution["restarts"]] == [[11], [23]]
+    states = execution["cache_states"]
+    assert (
+        sum(r["per_token_bytes"] * len(r["slots"]) for r in states if r["kind"] == "kv" and r["window"] is None)
+        == (out["models"][0]["reader"]["cache"]["grow"])
+    )
 
 
 def test_counterfactual_visits(packet):

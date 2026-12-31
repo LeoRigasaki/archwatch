@@ -100,10 +100,6 @@ def main(packet_path, out_path, *, analysis=False):
             raise ValueError("unresolved module source: " + ", ".join(sorted(b.unresolved)))
         b.repath(inst)
         trace = visits.Visits(src, cfg).trace(stack)
-        if not analysis:
-            raise ValueError(
-                f"{len(trace['visits'])} visits resolved. Reader requires cross-pass residuals. Use --analysis for the intermediate graph."
-            )
         missing = {"headers", "cache_source", "mapping_source", "quantization"} - packet.keys()
         if missing:
             raise ValueError(f"missing pinned evidence: {sorted(missing)}")
@@ -126,8 +122,31 @@ def main(packet_path, out_path, *, analysis=False):
         )
         result["checkpoint"] = packet["checkpoint"]
         result["packet_sha256"] = hashlib.sha256(Path(packet_path).read_bytes()).hexdigest()
-        Path(out_path).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
-        return result
+        if analysis:
+            Path(out_path).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+            return result
+        import arch_draft
+        import arch_stack
+
+        drafter = arch_draft.build(packet, read, raw, result, urls, titles) if packet.get("drafter_sources") else None
+        entry, labels = arch_stack.build(packet, src, b, inst, stack, trace, result, raw, model_config, urls, titles,
+                                         draft, drafter)  # fmt: skip
+        known = yaml.safe_load(CATALOG.read_text())["shared"].get("kinds") or {}
+        rows = entry["graph"]["hybrid"]["layers"]
+        new_kinds = {k: arch_stack.short_kind(labels[k], k, known) for row in rows for k in row
+                     if k not in known and k in labels}  # fmt: skip
+        for key in {k for row in rows for k in row}:  # captions use the short label; headers keep the title
+            sec = entry["graph"]["hybrid"]["sections"][key]
+            sec["label"] = arch_stack.short_kind(sec["title"], key, known)
+        doc = dict(version=2, models=[entry], **({"kinds": new_kinds} if new_kinds else {}))
+        Path(out_path).write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=120))
+        provenance = dict(packet=str(packet_path), packet_sha256=result["packet_sha256"], root=root,
+                          parameters=result["parameters"], cache=result["cache"], draft_state=result["draft_state"],
+                          loop_config_origin=result["loop_config_origin"], visits=len(trace["visits"]),
+                          drafter=(drafter or {}).get("provenance"),
+                          draft=hashlib.sha256(json.dumps(draft, sort_keys=True).encode()).hexdigest() if draft else None)  # fmt: skip
+        provenance_path(out_path).write_text(json.dumps(provenance, indent=1, sort_keys=True, default=str) + "\n")
+        return dict(doc, generated=provenance)
     if analysis:
         raise ValueError("no sliced decoder stack found")
     tracer = tr.Tracer(b)
@@ -334,12 +353,9 @@ def main(packet_path, out_path, *, analysis=False):
             "is stored but not constructed by the pinned code.",
             "supports optional speculative decoding. Its separate draft cache is excluded from the main memory estimate.",
         )
-    for key, sec in sections.items():
-        if key == "indexed_mla":
-            sec["label"] = "MLA + DSA"
-    import arch_contract
+    import arch_semantics
 
-    arch_contract.refine(g, model_config, sources, " ".join(sources.values()))
+    arch_semantics.annotate(g, sources, model_config, inst)
     card = " ".join(documents).lower()
     profile_data = reader["profile"]
     profile_data["use"] = (

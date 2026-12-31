@@ -28,10 +28,32 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "tools/arch_examples.js"  # preview-only worked example for generated operations (op_step)
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tools"), str(ROOT / "reader")]
+# A plain circle, not any publisher's mark: used in previews only when the catalog has no icon for a publisher.
+PLACEHOLDER_ICON = ("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAy"
+                    "NCAyNCIgZmlsbD0iY3VycmVudENvbG9yIj48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSI3Ii8+PC9zdmc+")  # fmt: skip
 
 
-def checked_input(path):
-    """Score the frozen file, then require a separate deterministic reconstruction."""
+def reconstructed(path, packet):
+    """The file must be exactly what the generator writes for the pinned packet, provenance included."""
+    import arch_generate
+
+    raw = Path(path).read_bytes()
+    with tempfile.TemporaryDirectory() as td:
+        output = Path(td) / "replay.yaml"
+        regen = arch_generate.main(packet, output)
+        if raw != output.read_bytes():
+            raise ValueError("YAML differs from deterministic reconstruction")
+        provenance = json.loads(arch_generate.provenance_path(Path(path)).read_text())
+        for data in (regen["generated"], provenance):
+            data.pop("packet", None)
+        if json.loads(json.dumps(regen["generated"], default=str)) != provenance:
+            raise ValueError("provenance differs from reconstruction")
+    return raw
+
+
+def checked_input(path, packet=None):
+    """Score the frozen file, then require a separate deterministic reconstruction. A model without a scored
+    release target needs its pinned packet; its evaluation is reported separately (tools/arch_eval.py)."""
     import arch_checks
     import arch_generate
     import arch_score
@@ -40,7 +62,9 @@ def checked_input(path):
     model = yaml.safe_load(raw)["models"][0]
     key = model["id"].split("/")[-1].lower()
     if key not in arch_checks.PINS:
-        raise ValueError("No offline evaluation target")
+        if packet is None:
+            raise ValueError("No offline evaluation target; pass the pinned packet with --packet")
+        return reconstructed(path, packet)
     result = (arch_score.score_qwen if key.startswith("qwen") else arch_score.score_deepseek)(path)
     if result["blocking_not_passed"]:
         raise ValueError(result["blocking_not_passed"])
@@ -58,8 +82,8 @@ def checked_input(path):
     return raw
 
 
-def load_generated(path):
-    doc = yaml.safe_load(checked_input(path))
+def load_generated(path, packet=None):
+    doc = yaml.safe_load(checked_input(path, packet))
     if doc.get("version") != 2 or len(doc.get("models") or []) != 1 or set(doc) - {"version", "models", "kinds"}:
         raise ValueError(f"{path}: expected one generated version-2 entry")
     entry = doc["models"][0]
@@ -111,7 +135,7 @@ def release_gaps():
     return gaps, guarded
 
 
-def build(name, files, replace=False):
+def build(name, files, replace=False, packets=None, renderer=None):
     import preview_dirs
     import release
     import wave4
@@ -128,8 +152,8 @@ def build(name, files, replace=False):
         build_dir.mkdir()
         data, diagram = wave4.build.build(build_dir / "approved.html", extra=paths, production=True)
         ids, relabels = [], {}
-        for f in files:
-            entry, kinds = load_generated(f)
+        for i, f in enumerate(files):
+            entry, kinds = load_generated(f, (packets or [None] * len(files))[i])
             mid = entry["id"]
             if (mid in baseline) != replace:
                 raise ValueError(f"{mid}: " + ("not an approved model; it cannot replace one" if replace else
@@ -150,12 +174,20 @@ def build(name, files, replace=False):
             (out / "generated" / Path(f).name).write_bytes(Path(f).read_bytes())
             ids.append(mid)
         data["startModel"] = ids[0]
+        placeholders = []
+        for m in data["models"]:  # a publisher the catalog has no icon for gets a neutral preview-only glyph
+            key = web_release.ICONS.get(m["publisher"], m["publisher"].lower())
+            if m["id"] in ids and key not in data["icons"]:
+                data["icons"][key] = PLACEHOLDER_ICON
+                placeholders.append(m["publisher"])
         gaps, guarded = release_gaps()
         reviewed_source = wave4.build.diagram_source
 
+        additions = [EXAMPLES, *(renderer or [])]
+
         def with_preview_examples(name, *args, **kwargs):  # appended after graph.js, as hybrid.js adds its examples
             source = reviewed_source(name, *args, **kwargs)
-            return source + "\n" + EXAMPLES.read_text() if name == "graph" else source
+            return source + "".join("\n" + p.read_text() for p in additions) if name == "graph" else source
 
         with mock.patch.object(wave4.build, "validate_linear_attention", guarded), \
                 mock.patch.object(wave4.build, "diagram_source", with_preview_examples):  # fmt: skip
@@ -176,8 +208,8 @@ def build(name, files, replace=False):
                        k for k in set(built[m]) | set(baseline[m]) if built[m].get(k) != baseline[m].get(k))
                        if replace else None} for m in ids},
                    "approved_records_identical": True, "release_gaps": gaps,
-                   "approved_kind_labels_kept": relabels,
-                   "preview_renderer_additions": [str(EXAMPLES.relative_to(ROOT))]}  # fmt: skip
+                   "approved_kind_labels_kept": relabels, "publisher_icon_placeholders": placeholders,
+                   "preview_renderer_additions": [str(Path(p).resolve().relative_to(ROOT)) for p in additions]}  # fmt: skip
         (out / "preview.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
         return summary
 
@@ -187,8 +219,10 @@ def main(argv=None):
     parser.add_argument("files", nargs="+", type=Path)
     parser.add_argument("--name", required=True, help="preview name: build/previews/<name>")
     parser.add_argument("--replace", action="store_true", help="substitute approved entries of the same revision")
+    parser.add_argument("--packet", action="append", type=Path, help="pinned packet per file without a release target")
+    parser.add_argument("--renderer", action="append", type=Path, help="extra preview-only renderer module")
     args = parser.parse_args(argv)
-    print(json.dumps(build(args.name, args.files, args.replace), indent=1))
+    print(json.dumps(build(args.name, args.files, args.replace, args.packet, args.renderer), indent=1))
 
 
 if __name__ == "__main__":

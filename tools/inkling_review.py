@@ -63,6 +63,63 @@ def check_graph(nodes):
     return errors
 
 
+def check_previous(merged, nodes, trace):
+    """Each previous:<id> edge must match a traced cross-pass flow, judged by code location, not by names.
+
+    The trace gives, for every visit that receives messages, the line that builds them and the visits whose
+    outputs they carry; for every restart, the visit whose saved output is restored. A previous-pass edge is
+    accepted when its consumer cites the message line and its producer cites the code that runs at one of the
+    carried visits (the layer's forward or its call site), and those visits belong to an earlier pass."""
+    rows = trace["visits"]
+    errors = []
+
+    def covers(item, line):
+        return item["start_line"] <= line <= item["end_line"]
+
+    def runs_at(item, visit):
+        row = rows[visit]
+        a, b = row.get("span") or (row["line"], row["line"])
+        return covers(item, row["line"]) or a <= item["start_line"] and item["end_line"] <= b
+
+    receivers = [r for r in rows if "message" in r]
+    for n in merged:
+        for edge in n["inputs"]:
+            if not edge.startswith("previous:"):
+                continue
+            producer = nodes.get(edge.removeprefix("previous:"))
+            if producer is None:
+                continue
+            reasons = []
+            for r in receivers:
+                msg = r["message"]
+                carried = [b for b in msg["blocks"] if b != "embedding"] + [msg["final"]]
+                span = msg.get("span") or ()
+                inside = len(span) == 2 and span[0] <= n["start_line"] and n["end_line"] <= span[1]
+                if not covers(n, msg["line"]) and not inside:
+                    continue
+                earlier = [v for v in carried if rows[v]["ordinal"] < r["ordinal"] or rows[v]["layer"] != r["layer"]]
+                if any(runs_at(producer, v) for v in earlier):
+                    break
+                reasons.append(f"messages at line {msg['line']} carry visits {carried}; {producer['id']} "
+                               f"(lines {producer['start_line']}-{producer['end_line']}) runs at none of them")  # fmt: skip
+            else:
+                restarts = [r for r in receivers if r["message"]["index"] == 0]
+                saved = {r["hidden"] for r in restarts}
+                if not reasons:
+                    before = [v for v in saved if rows[v]["ordinal"] == 1 and all(
+                        x["layer"] != rows[v]["layer"] for x in rows if x["ordinal"] > 1)]  # fmt: skip
+                    reasons.append(
+                        f"no traced message is built in lines {n['start_line']}-{n['end_line']}"
+                        + (
+                            f"; restarts restore visit {sorted(before)} saved before the loop, not a prior pass"
+                            if before
+                            else ""
+                        )  # fmt: skip
+                    )
+                errors.append(f"previous-pass edge {edge} -> {n['id']}: " + "; ".join(reasons[:1]))
+    return errors
+
+
 def citations(items, lines):
     errors = []
     for n in items:
@@ -129,11 +186,7 @@ def review(folder, trace):
             if b != item["end_line"]:
                 repairs.append([item["source"], item["end_line"], b])
                 item["end_line"] = b
-    for n in merged:
-        for edge in n["inputs"]:
-            producer = nodes.get(edge.removeprefix("previous:"))
-            if edge.startswith("previous:") and producer and "pre_loop" in producer["id"]:
-                errors.append(f"check previous-pass producer {edge} -> {n['id']} against traced block history")
+    errors += check_previous(merged, nodes, trace)
     errors += citations([*merged, *patch["state"], patch["schedule"]], lines)
     errors += check_graph(merged)
     if not patch["state"]:

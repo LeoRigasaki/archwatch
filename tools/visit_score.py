@@ -126,8 +126,8 @@ def flow_checks(flow, schedule):
         def parents(n):
             return [r["node"] for r in n["inputs"] if r["node"] is not None]
 
-        def kind(name):
-            return [n for n in nodes.values() if n["kind"] == name]
+        def kind(name):  # token attention only: learned-query mixes over stored states are residual inputs
+            return [n for n in nodes.values() if n["kind"] == name and not n.get("learned_query")]
 
         seen = set()
         pending = set()
