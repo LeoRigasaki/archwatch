@@ -53,6 +53,9 @@ def discover(packet_path, generated_path):
     b = ir.Builder(src, ir.config_view(src, raw, root))
     inst = b.instantiate(root, [b.config], {}, "")
     spans = {}
+    if image := packet.get("image_processor"):
+        gen.read(image)
+        urls[image["path"]] = image["url"]
 
     def add(file, a, z, why):
         spans.setdefault(file, []).append((a, z, why))

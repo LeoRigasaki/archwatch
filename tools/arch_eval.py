@@ -29,8 +29,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "reader"), str(ROOT / "src")]
 PACK = ROOT / "build/6d6e4/evaluation/Inkling-2-Mini"
-PACK_DIGEST = "00e11b0766eb"  # prefix of sha256(MANIFEST.sha256), recorded when the pack was frozen
-PACKET = ROOT / "build/6d6e9/packet/packet.yaml"
+PACK_DIGEST = "00e11b0766eba7389e704be3c9a05261aafe4b423651ceaf519a3a71f6c7b71e"
+PACKET = ROOT / "build/6d6e9/packet/extended.yaml"
 GENERATED = ROOT / "build/6d6e9/generated/inkling-2-mini.yaml"
 ORIGINAL = ROOT / "build/6d6e4/retry/response.json"
 EXCHANGE = ROOT / "build/6d6e8/typed"
@@ -49,7 +49,7 @@ FUSIONS = [
 # ---------------------------------------------------------------------------------------------- pack
 def load_pack():
     manifest = (PACK / "MANIFEST.sha256").read_bytes()
-    if not hashlib.sha256(manifest).hexdigest().startswith(PACK_DIGEST):
+    if hashlib.sha256(manifest).hexdigest() != PACK_DIGEST:
         raise ValueError("evaluation pack manifest changed")
     for line in manifest.decode().splitlines():
         digest, name = line.split()
@@ -61,9 +61,9 @@ def load_pack():
 def layer_scope(text, sched):
     """The layers (or region) an expected operation applies to, from the pack's own wording."""
     n = sched["physical_layers"]
-    if text.startswith("all 24"):
+    if text.startswith(f"all {n}"):
         return set(range(n))
-    if text.startswith("layers 1-23"):
+    if text.startswith(f"layers 1-{n - 1}"):
         return set(range(1, n))
     if text.startswith("full-attention"):
         return set(sched["full_attention_layers"])
@@ -341,7 +341,12 @@ def windows(op):
 
 def match_operations(g, pack, strict=True):
     sched = pack["schedule"]
-    rev_ok = lambda url: not url or "c7965fa96761e91b547751dadd3c65fb6d50dbb3" in url or "2723d52ae706" in url  # noqa: E731
+
+    def rev_ok(url):
+        if not url:
+            return g.label != "generated"
+        return any("/" + rev + "/" in url for rev in pack["evidence_rules"]["pinned"].values())
+
     rows, used = {}, defaultdict(set)
     for op in pack["operations"]["operations"]:
         want = layer_scope(op["layers"], sched)
@@ -400,11 +405,16 @@ def check_paths(g, pack, rows):
     for path in pack["paths"]["required"]:
         steps = [s.split("|")[0].split("@")[0] for s in path]
         broken = []
+        reachable = rep.get(steps[0], [])
         for x, y in zip(steps, steps[1:]):
             if not rep.get(x) or not rep.get(y):
                 broken.append([x, y, "unmatched"])
-            elif not any(g.reach(a, b) or a == b for a in rep[x] for b in rep[y]):
-                broken.append([x, y, "no path"])
+                reachable = []
+            else:
+                reachable = [b for b in rep[y] if any(g.reach(a, b) or a == b for a in reachable)]
+                if not reachable:
+                    broken.append([x, y, "no continuous path"])
+                    break
         out.append(dict(path=path, ok=not broken, broken=broken))
     forbidden = []
     rope = [n for n, d in g.nodes.items() if d["types"] & {"rope", "rotary"} and d["scope"] - {"vision", "mtp"}]
@@ -730,7 +740,14 @@ def invariants_generated(g, pack, rows):
         all(rows[k]["status"] == "matched" for k in vis_ops),
         f"vision ops not matched: {[k for k in vis_ops if rows[k]['status'] != 'matched']}",
     )
-    decide("VIS-02", rows["vis.preprocess"]["status"] == "matched", rows["vis.preprocess"]["status"])
+    image = rows["vis.preprocess"]
+    expected_tile = next(
+        op["dims"]["tile_px"] for op in pack["operations"]["operations"] if op["id"] == "vis.preprocess"
+    )
+    tile_ok = image["status"] == "matched" and all(
+        g.nodes[n]["attrs"].get(axis) == expected_tile for n in image["matched"] for axis in ("height", "width")
+    )
+    decide("VIS-02", tile_ok, f"processor {image['status']}, expected square tile {expected_tile}")
     slots = {s for r in states for s in r["slots"]}
     per_slot = defaultdict(int)
     for r in states:
@@ -759,8 +776,13 @@ def invariants_generated(g, pack, rows):
         and bool(dsecs),
         "drafter summary and sections",
     )
-    pinned = all(n["url"] and ("c7965fa96761e91b547751dadd3c65fb6d50dbb3" in n["url"] or "2723d52ae706" in n["url"])
-                 and n["lines"][1] - n["lines"][0] < MAX_SPAN for n in g.nodes.values())  # fmt: skip
+    pins = pack["evidence_rules"]["pinned"].values()
+    pinned = all(
+        any("/" + rev + "/" in n["url"] for rev in pins)
+        and 0 <= n["lines"][1] - n["lines"][0] < MAX_SPAN
+        and n["url"].endswith("#L%d-L%d" % n["lines"])
+        for n in g.nodes.values()
+    )
     decide("EVID-01", pinned, "every node cites a pinned file within 60 lines")
     unc = " ".join(dr.get("uncertain", [])).lower()
     causal_marked = dr.get("causal") is None or "causal" in unc
@@ -1101,11 +1123,11 @@ def evaluate_generated(doc, pack, ops, spans, prov):
     return g, rows, inv, nums
 
 
-def negatives(doc, pack, ops, spans, prov, base_inv, base_nums):
+def negatives(doc, pack, ops, spans, prov, base_inv, base_nums, baseline, contract):
     out = []
     for mt in pack["negatives"]["mutations"]:
         d = mutate(doc, mt["id"])
-        _, _, inv, nums = evaluate_generated(d, pack, ops, spans, prov)
+        mg, mr, inv, nums = evaluate_generated(d, pack, ops, spans, prov)
         target = mt["must_fail"]
         if target == "numbers":
             failed = [k for k, v in nums.items() if not v["match"]]
@@ -1114,6 +1136,16 @@ def negatives(doc, pack, ops, spans, prov, base_inv, base_nums):
         else:
             ok, base_ok = inv[target]["result"] != "pass", base_inv[target]["result"] == "pass"
             reason = inv[target]["why"]
+        frozen_detected = ok and base_ok
+        if target in baseline:
+            base_ok = baseline[target]["adjudicated"] == "pass"
+            if target == "VIS-01":
+                reason = vision_gaps(mr, adjudicate(mg, mr, pack, ops))
+                ok = bool(reason)
+            elif target == "EVID-02":
+                reason = evid02_adjudication(mg, contract, inv)
+                ok = reason["adjudicated"] == "fail"
+        ok = ok and d != doc
         changed = sorted(k for k in inv if inv[k]["result"] != base_inv[k]["result"])
         out.append(
             dict(
@@ -1122,6 +1154,7 @@ def negatives(doc, pack, ops, spans, prov, base_inv, base_nums):
                 must_fail=target,
                 fails=ok,
                 baseline_passes=base_ok,
+                frozen_detected=frozen_detected,
                 right_reason=ok and base_ok,
                 reason=reason,
                 other_changes=[c for c in changed if c != target],
@@ -1139,7 +1172,7 @@ def adjudicate(g, rows, pack, ops_index):
     sched = pack["schedule"]
     for op in pack["operations"]["operations"]:
         r = rows[op["id"]]
-        if r["status"] == "matched":
+        if r["status"] in ("matched", "defect"):
             continue
         want = layer_scope(op["layers"], sched)
         best = None
@@ -1150,7 +1183,11 @@ def adjudicate(g, rows, pack, ops_index):
                 continue
             if any(c == n["id"] for c in sum((rr["matched"] for rr in rows.values()), [])):
                 continue  # already the frozen match of another operation
+            if any(key in op["dims"] and op["dims"][key] != value for key, value in n["dims"].items()):
+                continue
             a, b = n["lines"]
+            if not 0 < a <= b or b - a >= MAX_SPAN:
+                continue
             evidence = []
             for f, lo, hi in windows(op):
                 if f != n["file"]:
@@ -1165,7 +1202,12 @@ def adjudicate(g, rows, pack, ops_index):
                     if Path(site[0]).name == f and site[1] <= hi and site[2] >= lo:
                         evidence.append(f"window {lo}-{hi} holds call-path frame {site[1]}-{site[2]}")
                         break
-                if min(abs(a - hi), abs(lo - b)) == 1 and not (lo <= b and hi >= a):
+                if (
+                    min(abs(a - hi), abs(lo - b)) == 1
+                    and not (lo <= b and hi >= a)
+                    and code_types(ops_index, f, a, b).intersection(op["accepted_types"])
+                    and not code_types(ops_index, f, lo, hi).intersection(op["accepted_types"])
+                ):
                     evidence.append(f"citation {a}-{b} is next to window {lo}-{hi}")
             if evidence:
                 if best is None:
@@ -1178,24 +1220,97 @@ def adjudicate(g, rows, pack, ops_index):
     return out
 
 
-def evid02_adjudication(packet):
-    """The causality item the pack froze as medium confidence, checked against the pinned SGLang sources."""
-    import arch_draft
-    import arch_generate as gen
+def mask_contract(packet):
+    """Independently check explicit config, ternary and both runtime dispatch paths."""
+    values = []
+    selectors = {}
+    calls = {}
+    for entry in yaml.safe_load(packet.read_bytes())["drafter_sources"]:
+        data = (ROOT / entry["path"]).read_bytes()
+        if hashlib.sha256(data).hexdigest() != entry["sha256"]:
+            raise ValueError("changed draft evidence")
+        tree = ast.parse(data)
+        for item in ast.walk(tree):
+            if (
+                isinstance(item, ast.keyword)
+                and item.arg == "is_causal"
+                and isinstance(item.value, ast.Constant)
+                and type(item.value.value) is bool
+            ):
+                values.append((item.value.value, entry["url"], item.lineno))
+            if not isinstance(item, ast.FunctionDef):
+                continue
+            for n in ast.walk(item):
+                if (
+                    isinstance(n, ast.IfExp)
+                    and isinstance(n.test, ast.Name)
+                    and isinstance(n.body, ast.Attribute)
+                    and isinstance(n.orelse, ast.Attribute)
+                ):
+                    if (n.body.attr, n.orelse.attr) == ("DECODER", "ENCODER_ONLY") and any(
+                        isinstance(x, ast.Assign)
+                        and ast.unparse(x.targets[0]) == n.test.id
+                        and isinstance(x.value, ast.Call)
+                        and ast.unparse(x.value.func) == "getattr"
+                        and len(x.value.args) >= 2
+                        and isinstance(x.value.args[1], ast.Constant)
+                        and x.value.args[1].value == "is_causal"
+                        for x in ast.walk(item)
+                    ):
+                        selectors[item.name] = (entry["url"], n.lineno)
+                if (
+                    isinstance(n, ast.If)
+                    and isinstance(n.test, ast.Compare)
+                    and len(n.test.comparators) == 1
+                    and isinstance(n.test.comparators[0], ast.Constant)
+                ):
+                    for stmt in n.body:
+                        if (
+                            isinstance(stmt, ast.Return)
+                            and isinstance(stmt.value, ast.Tuple)
+                            and isinstance(stmt.value.elts[-1], ast.Call)
+                        ):
+                            calls.setdefault(ast.unparse(stmt.value.elts[-1].func), set()).add(
+                                n.test.comparators[0].value
+                            )
+    ((expected, url, line),) = values
+    ((selector, site),) = [
+        (name, location)
+        for name, location in selectors.items()
+        if {"sliding_attention", "full_attention"} <= calls.get(name, set())
+    ]
+    return dict(expected=expected, config=f"{url}#L{line}", dispatch=f"{site[0]}#L{site[1]}", selector=selector)
 
-    p, *_ = gen.load(PACKET)
-    raw = json.loads(Path(p["config"]["path"]).read_text())
-    r = arch_draft.build(p, None, raw, None, {}, {})
-    c = r["masking"]["causality"]
-    return dict(
-        frozen="fail",
-        adjudicated="pass" if c and c["explicit"] and c["causal"] is False else "fail",
-        evidence=dict(
-            config_builder=f"{Path(r['derived']['file']).name}:{r['derived']['lines'][0]}-{r['derived']['lines'][1]} sets is_causal=False",
-            attention_type=f"{Path(c['file']).name}:{c['lines'][0]}-{c['lines'][1]} maps explicit is_causal=False to ENCODER_ONLY for every draft layer",
-        ),
-        still_uncertain="whether taps 5, 23, 41 are inputs or outputs of those visits",
+
+def evid02_adjudication(g, contract, inv):
+    draft = g.meta["drafter"]
+    uncertain = " ".join(draft.get("uncertain", [])).lower()
+    src = draft.get("causal_source", {})
+    file, line = contract["dispatch"].rsplit("#L", 1)
+    lo, hi = src.get("lines", (0, 0))
+    ok = (
+        draft.get("causal") is contract["expected"]
+        and "tap" in uncertain
+        and draft.get("explicit_causality") is True
+        and src.get("file") == Path(file).name
+        and lo <= int(line) <= hi
+        and hi - lo < MAX_SPAN
     )
+    return dict(
+        frozen=inv["EVID-02"]["result"],
+        adjudicated="pass" if ok else "fail",
+        evidence=contract,
+        declared=draft.get("causal"),
+        still_uncertain=draft.get("uncertain", []),
+    )
+
+
+def vision_gaps(rows, adj):
+    return [
+        key
+        for key, r in rows.items()
+        if key.startswith("vis.") and key != "vis.preprocess" and r["status"] != "matched" and key not in adj
+    ]
 
 
 # ---------------------------------------------------------------------------------------------- outputs and main
@@ -1254,6 +1369,7 @@ def main(out_path):
     g, rows, inv, nums = evaluate_generated(doc, pack, ops, spans, prov)
     loose = match_operations(g, pack, strict=False)
     paths, forbidden = check_paths(g, pack, rows)
+    contract = mask_contract(PACKET)
     result = dict(
         pack=dict(manifest_prefix=PACK_DIGEST, files=sorted(p.name for p in PACK.glob("*.yaml"))),
         generated=dict(
@@ -1270,12 +1386,11 @@ def main(out_path):
             ports=check_ports(g, rows),
             numbers=nums,
             cache=cache_generated(g, pack),
-            adjudicated=dict(operations=adjudicate(g, rows, pack, ops), EVID_02=evid02_adjudication(PACKET)),
+            adjudicated=dict(operations=adjudicate(g, rows, pack, ops), EVID_02=evid02_adjudication(g, contract, inv)),
         ),
     )
     adj = result["generated"]["adjudicated"]
-    vis_ops = [k for k in rows if k.startswith("vis.") and k != "vis.preprocess"]
-    unresolved = [k for k in vis_ops if rows[k]["status"] != "matched" and k not in adj["operations"]]
+    unresolved = vision_gaps(rows, adj["operations"])
     adj["invariants"] = {
         "VIS-01": dict(
             frozen=inv["VIS-01"]["result"],
@@ -1288,7 +1403,7 @@ def main(out_path):
             why="draft-layer causality is fixed by the pinned SGLang configuration builder",
         ),
     }
-    result["generated"]["negatives"] = negatives(doc, pack, ops, spans, prov, inv, nums)
+    result["generated"]["negatives"] = negatives(doc, pack, ops, spans, prov, inv, nums, adj["invariants"], contract)
     g0, g_raw, g_rep, review = hydrogen_graphs(ops, spans, model_spans)
     for key, h, rv in (
         ("hydrogen_original", g0, None),
@@ -1316,7 +1431,7 @@ def main(out_path):
     adj_rows = copy.deepcopy(rows)
     for k, a_ in adj["operations"].items():
         adj_rows[k]["status"], adj_rows[k]["candidates"] = "matched", a_["nodes"]
-    adj_paths, _ = check_paths(g, pack, adj_rows)
+    adj_paths, adj_forbidden = check_paths(g, pack, adj_rows)
     adj["paths"] = dict(
         required=sum(p["ok"] for p in adj_paths), of=len(adj_paths), broken=[p for p in adj_paths if not p["ok"]]
     )
@@ -1324,8 +1439,17 @@ def main(out_path):
         [k for k in blocking if (adj["invariants"].get(k, {}).get("adjudicated") or gi[k]["result"]) != "pass"]
         + [k for k in result["generated"]["operations"]["blocking_missing"] if k not in adj["operations"]]
         + [f"path {p['path'][0]}→{p['path'][-1]}" for p in adj_paths if not p["ok"]]
-        + [f"forbidden {f['path']}" for f in forbidden if f["violated"]]
+        + [f"forbidden {f['path']}" for f in adj_forbidden if f["violated"]]
         + [f"number {k}" for k, v in nums.items() if not v["match"]]
+    )
+    generated = result["generated"]
+    generated["qualification_gaps"] = (
+        generated["blocking_defects_adjudicated"]
+        + [f"port {k}" for k, v in generated["ports"].items() if not v]
+        + [f"cache {k}" for k, v in generated["cache"].items() if not v["match"]]
+        + [n["id"] for n in generated["negatives"] if not n["right_reason"]]
+        + [k for k, v in adj["invariants"].items() if v["adjudicated"] != "pass"]
+        + [k for k in ("identical", "matches_saved") if not result["determinism"][k]]
     )
     Path(out_path).write_text(
         json.dumps(result, indent=1, default=lambda o: sorted(o) if isinstance(o, set) else str(o)) + "\n"
@@ -1346,8 +1470,12 @@ if __name__ == "__main__":
                 of=gen_["paths"]["of"],
                 negatives=sum(n["right_reason"] for n in gen_["negatives"]),
                 blocking=gen_["blocking_defects"],
+                qualification_gaps=gen_["qualification_gaps"],
                 determinism=r["determinism"]["identical"],
             ),
             indent=1,
         )
     )
+
+    if gen_["qualification_gaps"]:
+        raise SystemExit(1)

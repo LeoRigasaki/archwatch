@@ -546,6 +546,14 @@ def build(packet, src, b, inst, stack, trace, acct, raw, model_config, urls, tit
             sections[key]["overview"] = note
     g = dict(layers=rows, sections=sections, branches=[dict(residual="explicit") for _ in rows[0]])
     first = next(n for n in tracer.nodes if n.attrs.get("stack") in {st.id for st in segs})
+    if pre and packet.get("image_processor"):
+        import arch_image
+
+        entry = packet["image_processor"]
+        urls = {**urls, entry["path"]: entry["url"]}
+        titles = {**titles, entry["path"]: entry["title"]}
+        arch_image.connect(pre, entry, gen.read, b.config.get("vision_config"))
+        arch_image.classify_insertions(pre, {e["path"]: gen.read(e) for e in packet["sources"]})
     if pre:
         feeds = {r.node for r in first.inputs}
         sec = lo.section(lib, "input", "Input", "input" if "input" in graph.KINDS else "embedding", pre, None, claims,
@@ -666,6 +674,9 @@ def build(packet, src, b, inst, stack, trace, acct, raw, model_config, urls, tit
         spec_note="Generated from pinned code, configuration and tensor headers. Active counts every weight a token "
         "touches once (including embeddings, the padded head and vision); repeated passes are counted separately.",
     )
+    inputs = {e["path"]: e["sha256"] for e in packet["sources"]}
+    if processor := packet.get("image_processor"):
+        inputs[processor["path"]] = processor["sha256"]
     entry = dict(id=mid, revision=rev, reader=reader, diagram=dict(extra=True, dense=0, tags={}), architecture=arch,
-                 qualification=True, graph=dict(hybrid=g, inputs={e["path"]: e["sha256"] for e in packet["sources"]}))  # fmt: skip
+                 qualification=True, graph=dict(hybrid=g, inputs=inputs))  # fmt: skip
     return entry, labels

@@ -11,6 +11,7 @@ for p in (ROOT / "reader", ROOT / "src", ROOT / "tools"):
     sys.path.insert(0, str(p))
 
 import arch_draft  # noqa: E402
+import arch_image  # noqa: E402
 import arch_ir as ir  # noqa: E402
 import arch_semantics  # noqa: E402
 import inkling_review  # noqa: E402
@@ -101,7 +102,7 @@ EVAL = ROOT / "build/6d6e9/eval.json"
 
 @pytest.fixture(scope="module")
 def evaluation():
-    if not (ROOT / "build/6d6e9/packet/packet.yaml").exists() or not EVAL.exists():
+    if not (ROOT / "build/6d6e9/packet/extended.yaml").exists() or not EVAL.exists():
         pytest.skip("pinned 6D.6E.9 packet or evaluation output absent")
     return json.loads(EVAL.read_text())
 
@@ -112,4 +113,82 @@ def test_serialized_evaluation(evaluation):
     assert all(v["match"] for v in g["numbers"].values()) and all(v["match"] for v in g["cache"].values())
     assert all(n["fails"] for n in g["negatives"]), [n["id"] for n in g["negatives"] if not n["fails"]]
     assert not any(f["violated"] for f in g["forbidden"])
-    assert g["blocking_defects_adjudicated"] == ["path vis.preprocess→mm.scatter"]
+    assert not g["qualification_gaps"]
+    assert not g["blocking_defects_adjudicated"]
+    assert all(n["baseline_passes"] and n["right_reason"] for n in g["negatives"])
+    assert g["adjudicated"]["paths"]["required"] == g["adjudicated"]["paths"]["of"]
+    assert g["operation_rows"]["vis.preprocess"]["status"] == "matched"
+    assert g["operation_rows"]["vis.cls"]["status"] == "matched"
+
+
+def test_dynamic_image_transform():
+    src = """class Processor:
+    size={"height":12,"width":12}
+    do_normalize=True
+    do_rescale=True
+    image_mean=[0.3]
+    image_std=[0.7]
+    def _preprocess(self, image, size):
+        rows, cols=math.ceil(height/size.height), math.ceil(width/size.width)
+        image=self.pad(image, fill_value=-2)
+        image=self.rescale_and_normalize(image)
+        image=image.reshape(channels,rows,size.height,cols,size.width).permute(1,3,2,4,0)
+        return dict(data={"pixels":image.flatten(0,1),"shape":[1,rows,cols]})
+"""
+    keys, _, facts = arch_image.processor(src)
+    assert keys == {"pixels", "shape"}
+    assert (facts["height"], facts["width"], facts["fill"]) == (12, 12, -2)
+    with pytest.raises(ValueError, match="unsupported image transform"):
+        arch_image.processor(src.replace("self.pad(image", "self.pad(self.resize(image)"))
+    with pytest.raises(ValueError, match="unsupported tile grid"):
+        arch_image.processor(src.replace("math.ceil", "math.floor"))
+
+
+def test_mask_verdict_compares_candidate_and_dispatch():
+    from types import SimpleNamespace
+
+    import arch_eval
+
+    evidence = {"dispatch": "example/module.py#L8", "expected": True}
+    draft = dict(
+        explicit_causality=True,
+        causal=True,
+        uncertain=["tap unknown"],
+        causal_source=dict(file="module.py", lines=[7, 9]),
+    )
+    g = SimpleNamespace(meta={"drafter": draft})
+
+    def score():
+        return arch_eval.evid02_adjudication(g, evidence, {"EVID-02": {"result": "fail"}})["adjudicated"]
+
+    assert score() == "pass"
+    draft["causal"] = False
+    assert score() == "fail"
+    draft["causal"] = True
+    draft["causal_source"]["lines"] = [1, 2]
+    assert score() == "fail"
+
+
+def test_prepend_requires_a_gap_before_the_first_patch():
+    from types import SimpleNamespace
+
+    source = """def embed(patches, index):
+    prefix=(self.class_embedding+self.position).to(patches.dtype)
+    buffer=prefix.repeat(patches.shape[0]+batch,1)
+    buffer[index]=patches
+    return buffer
+
+def forward(counts):
+    ids=torch.arange(1, batch+1)
+    index=torch.arange(total)+torch.repeat_interleave(ids,counts)
+    return self.embed(features,index)
+"""
+
+    def lower(code):
+        node = SimpleNamespace(file="vision", op="scatter", lines=[4, 4], attrs={})
+        arch_image.classify_insertions([node], {"vision": code})
+        return node.op
+
+    assert lower(source) == "prepend"
+    with pytest.raises(ValueError, match="unsupported class token layout"):
+        lower(source.replace("arange(1,", "arange(0,"))

@@ -526,6 +526,7 @@ def section(
         text = claim["operation"] if claim else code_text(n)
         if claim and shared[id(claim)] > 1:  # several parts share one statement: say what this one does first
             text = code_text(n) + " " + text
+        text = n.attrs.get("description", text)
         if n.attrs.get("post"):
             text += " Code then applies " + "; ".join(f"`{e}`" for e in dict.fromkeys(n.attrs["post"])) + "."
         if n.guards:

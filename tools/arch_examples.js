@@ -4,6 +4,8 @@
 graphExamples.op_step=(c,a,item)=>{
   const op=a.op,d=item.entry.d||'',ex=(text,pair,answer,label='Input',min=-4,max=4,step=.25,start=2)=>c.out((d&&!/[.!?)]$/.test(d)?d+'.':d)+' Example: '+text,pair,answer,label,min,max,step,start);
   const unit=(text,f,head='Input',tail='Output')=>ex(text,x=>transformPair([x],[f(x)],head,tail),x=>c.f(x)+' → '+c.f(f(x),3));
+  if(op==='image_preprocess')return ex('with sample tiles 4 pixels wide, round up to cover the last partial tile.',x=>transformPair([x],[Math.ceil(x/4)],'Pixels','Tile columns'),x=>Math.ceil(x/4)+' columns · '+(Math.ceil(x/4)*4-x)+' padding pixels','Image width',1,16,1,7);
+  if(op==='prepend')return ex('reserve the first slot for a class token of value 2, then write the patches.',x=>transformPair([x,1],[2,x,1],'Patches','With class token'),x=>'[2, '+c.f(x)+', 1]');
   if(op==='groups')return ex('complete groups compete for slots. The open tail is added separately.',x=>transformPair([x],[Math.min(a.budget,Math.floor(x/a.size))*a.size+x%a.size],'Visible','Selected'),x=>Math.min(a.budget,Math.floor(x/a.size))+' groups + '+x%a.size+' tail tokens','Visible',a.budget*a.size-4,a.budget*a.size+12,1,a.budget*a.size+3);
   if(op==='write')return unit('add an update x with weight 0.75 to a raw stream value of 2.',x=>2+.75*x);
   if(op==='projection'||op==='helper')return unit('one output of a linear map with weight 2.',x=>2*x);
