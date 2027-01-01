@@ -1,0 +1,11 @@
+# Proving cases for the evidence-to-packet builder (tools/regeneration_matrix.py). Each ledger lists pinned
+# evidence; the draft is untrusted research text kept outside the ledger. Evidence lives under build/ and cache/.
+qwen4-35b-a3b:
+  ledger: tests/fixtures/ledgers/qwen4-35b-a3b.json
+  draft: build/lab66/qwen-correct-gemini-4-hydrogen-1798661808317033000/0.json
+deepseek-v3.2:
+  ledger: tests/fixtures/ledgers/deepseek-v3.2.json
+  draft: build/lab66/gemini-4-hydrogen-1798656158268641000/1.json
+inkling-2-mini:
+  ledger: tests/fixtures/ledgers/inkling-2-mini.json
+  draft: build/6d6e4/retry/response.json

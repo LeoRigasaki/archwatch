@@ -88,15 +88,25 @@ def bytes_of(dtype, default=2):
     return next((v for k, v in BYTES.items() if k in d), default)
 
 
-def main(packet_path, out_path, *, analysis=False):
-    """Isolate the lowering vocabulary across packets, including failed attempts."""
+def main(packet_path, out_path, *, analysis=False, manifest=None):
+    """Isolate the lowering vocabulary across packets, including failed attempts.
+
+    A packet built by tools/packet_builder.py sits beside its ``manifest.json``; it is verified first (digest,
+    checkpoint, every evidence file) and the output gets a lineage record (``<out>.lineage.json``)."""
+    import packet_builder
+
+    manifest = Path(manifest) if manifest else Path(packet_path).with_name("manifest.json")
+    bound = packet_builder.verify(packet_path, manifest)[1] if manifest.is_file() else None
     with lo.GENERATION_LOCK:
         names = ("SCOPE_TITLES", "FACTS", "ACRONYMS", "JOINED", "PHRASES", "CLASS_PREFIX")
         prior = {name: getattr(lo, name) for name in names}
         try:
             for name, value in prior.items():
                 setattr(lo, name, type(value)())
-            return _generate(packet_path, out_path, analysis=analysis)
+            result = _generate(packet_path, out_path, analysis=analysis)
+            if bound is not None and not analysis:
+                write_lineage(out_path, packet_path, manifest, bound)
+            return result
         finally:
             for name, value in prior.items():
                 setattr(lo, name, value)
@@ -448,6 +458,42 @@ def write_candidate(doc, out_path):
         (path / (guard.sha(raw) + ".json")).write_bytes(raw)
         raise ValueError("unregistered drawing operation; see isolated proposals")
     Path(out_path).write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=120))
+
+
+def lineage_path(out_path):
+    return Path(out_path).with_suffix(".lineage.json")
+
+
+def write_lineage(out_path, packet_path, manifest_path, manifest):
+    """Bind an output to the exact packet, manifest and evidence it was generated from."""
+    record = dict(
+        generator="arch_generate", checkpoint=manifest["checkpoint"], builder=manifest["builder"],
+        output_sha256=hashlib.sha256(Path(out_path).read_bytes()).hexdigest(),
+        packet_sha256=manifest["packet_sha256"], ledger_sha256=manifest["ledger_sha256"],
+        manifest_sha256=hashlib.sha256(Path(manifest_path).read_bytes()).hexdigest(),
+        evidence=manifest["files"], untrusted=manifest["untrusted"],
+    )  # fmt: skip
+    lineage_path(out_path).write_text(json.dumps(record, indent=1, sort_keys=True) + "\n")
+
+
+def verify_lineage(out_path, packet_path, manifest_path=None):
+    """Refuse a generated file whose lineage does not name this output, packet and manifest."""
+    import packet_builder
+
+    manifest_path = Path(manifest_path) if manifest_path else Path(packet_path).with_name("manifest.json")
+    _, manifest = packet_builder.verify(packet_path, manifest_path)
+    path = lineage_path(out_path)
+    if not path.is_file():
+        raise ValueError(f"{out_path}: no lineage record")
+    record = json.loads(path.read_text())
+    expected = dict(output_sha256=hashlib.sha256(Path(out_path).read_bytes()).hexdigest(),
+                    packet_sha256=manifest["packet_sha256"], checkpoint=manifest["checkpoint"],
+                    manifest_sha256=hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+                    evidence=manifest["files"])  # fmt: skip
+    wrong = sorted(k for k, v in expected.items() if record.get(k) != v)
+    if wrong:
+        raise ValueError(f"{out_path}: lineage does not match ({', '.join(wrong)})")
+    return record
 
 
 def provenance_path(out_path):

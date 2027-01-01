@@ -1,0 +1,94 @@
+{
+ "checkpoint": "Qwen/Qwen4-35B-A3B@c93e56b88723044caa5fb44d752795e41f7a0cc8",
+ "files": [
+  {
+   "local": "cache/Qwen__Qwen4-35B-A3B/c93e56b88723044caa5fb44d752795e41f7a0cc8/README.md",
+   "origin": "huggingface",
+   "path": "README.md",
+   "repository": "Qwen/Qwen4-35B-A3B",
+   "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+   "sha256": "eed00fb5a379276532f6441312e56ef0d80d1c51d429e72a1438cec40048db42",
+   "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/c93e56b88723044caa5fb44d752795e41f7a0cc8/README.md"
+  },
+  {
+   "local": "cache/Qwen__Qwen4-35B-A3B/c93e56b88723044caa5fb44d752795e41f7a0cc8/config.json",
+   "origin": "huggingface",
+   "path": "config.json",
+   "repository": "Qwen/Qwen4-35B-A3B",
+   "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+   "sha256": "14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba",
+   "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/c93e56b88723044caa5fb44d752795e41f7a0cc8/config.json"
+  },
+  {
+   "derived_from": [
+    "https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/c93e56b88723044caa5fb44d752795e41f7a0cc8/model.safetensors.index.json"
+   ],
+   "local": "build/lab66/qwen/tensors.json",
+   "origin": "derived",
+   "path": "derived/tensors.json",
+   "repository": "Qwen/Qwen4-35B-A3B",
+   "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+   "sha256": "c82688a7ff1ee9e6b09478030879d86381ed1f512b4af0795bb3d345d1787f44",
+   "url": null
+  },
+  {
+   "local": "cache/Qwen__Qwen4-35B-A3B/c93e56b88723044caa5fb44d752795e41f7a0cc8/model.safetensors.index.json",
+   "origin": "huggingface",
+   "path": "model.safetensors.index.json",
+   "repository": "Qwen/Qwen4-35B-A3B",
+   "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+   "sha256": "0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947",
+   "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/c93e56b88723044caa5fb44d752795e41f7a0cc8/model.safetensors.index.json"
+  },
+  {
+   "local": "build/lab66/qwen/conversion_mapping.py",
+   "origin": "github",
+   "path": "src/transformers/conversion_mapping.py",
+   "repository": "huggingface/transformers",
+   "revision": "ecff27cf19b4fbbd7a75167eb40c8a35e12bfff6",
+   "sha256": "c229a370d940c7d8c9bf69f25114d9949036f4d8b3ccbc23ec8271348bca0727",
+   "url": "https://github.com/huggingface/transformers/blob/ecff27cf19b4fbbd7a75167eb40c8a35e12bfff6/src/transformers/conversion_mapping.py"
+  },
+  {
+   "local": "build/lab66/qwen/candidate_generator.py",
+   "origin": "github",
+   "path": "src/transformers/generation/candidate_generator.py",
+   "repository": "huggingface/transformers",
+   "revision": "ecff27cf19b4fbbd7a75167eb40c8a35e12bfff6",
+   "sha256": "d31f907d454cf19881f8c8f79d764f943d1458ad62810fea192d55678797bf6a",
+   "url": "https://github.com/huggingface/transformers/blob/ecff27cf19b4fbbd7a75167eb40c8a35e12bfff6/src/transformers/generation/candidate_generator.py"
+  },
+  {
+   "local": "build/lab66/qwen/modeling_layers.py",
+   "origin": "github",
+   "path": "src/transformers/modeling_layers.py",
+   "repository": "huggingface/transformers",
+   "revision": "ecff27cf19b4fbbd7a75167eb40c8a35e12bfff6",
+   "sha256": "76f3a1a1a38d27e3871abcba96a3d6e0c2b2241e68b9ecec1352e7dc1655097b",
+   "url": "https://github.com/huggingface/transformers/blob/ecff27cf19b4fbbd7a75167eb40c8a35e12bfff6/src/transformers/modeling_layers.py"
+  },
+  {
+   "local": "build/lab66/qwen/configuration_qwen4_moe.py",
+   "origin": "github",
+   "path": "src/transformers/models/qwen4_moe/configuration_qwen4_moe.py",
+   "repository": "huggingface/transformers",
+   "revision": "ecff27cf19b4fbbd7a75167eb40c8a35e12bfff6",
+   "sha256": "5d714f2a1eed524da9b0d74daf425641733fb5028efb2868760b60660fd7334a",
+   "url": "https://github.com/huggingface/transformers/blob/ecff27cf19b4fbbd7a75167eb40c8a35e12bfff6/src/transformers/models/qwen4_moe/configuration_qwen4_moe.py"
+  },
+  {
+   "local": "build/lab66/qwen/model.py",
+   "origin": "github",
+   "path": "src/transformers/models/qwen4_moe/modeling_qwen4_moe.py",
+   "repository": "huggingface/transformers",
+   "revision": "ecff27cf19b4fbbd7a75167eb40c8a35e12bfff6",
+   "sha256": "c2db686744c4bec884daf5b17e626788e94b61a2a4828b2ac4f13bb6071d9432",
+   "url": "https://github.com/huggingface/transformers/blob/ecff27cf19b4fbbd7a75167eb40c8a35e12bfff6/src/transformers/models/qwen4_moe/modeling_qwen4_moe.py"
+  }
+ ],
+ "selection": {
+  "publisher": "Alibaba Qwen",
+  "selected_by": "owner"
+ },
+ "version": 1
+}

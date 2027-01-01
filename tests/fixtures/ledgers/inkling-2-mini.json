@@ -1,0 +1,217 @@
+{
+ "checkpoint": "thinkingmachines/Inkling-2-Mini@fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+ "files": [
+  {
+   "local": "build/6d6e8/inputs/code__activations.py",
+   "origin": "github",
+   "path": "src/transformers/activations.py",
+   "repository": "huggingface/transformers",
+   "revision": "c7965fa96761e91b547751dadd3c65fb6d50dbb3",
+   "sha256": "898ec4040e653ba829a6d7503b165b41355eca51eace036ac22c2e5e8f40e09b",
+   "url": "https://github.com/huggingface/transformers/blob/c7965fa96761e91b547751dadd3c65fb6d50dbb3/src/transformers/activations.py"
+  },
+  {
+   "local": "build/6d6e4/analysis/cache_utils.py",
+   "origin": "github",
+   "path": "src/transformers/cache_utils.py",
+   "repository": "huggingface/transformers",
+   "revision": "c7965fa96761e91b547751dadd3c65fb6d50dbb3",
+   "sha256": "ed21e5240a941689fb2258bc5e2204ef673cc999b79805cf9494c5bda233f272",
+   "url": "https://github.com/huggingface/transformers/blob/c7965fa96761e91b547751dadd3c65fb6d50dbb3/src/transformers/cache_utils.py"
+  },
+  {
+   "local": "build/6d6e4/analysis/conversion_mapping.py",
+   "origin": "github",
+   "path": "src/transformers/conversion_mapping.py",
+   "repository": "huggingface/transformers",
+   "revision": "c7965fa96761e91b547751dadd3c65fb6d50dbb3",
+   "sha256": "c229a370d940c7d8c9bf69f25114d9949036f4d8b3ccbc23ec8271348bca0727",
+   "url": "https://github.com/huggingface/transformers/blob/c7965fa96761e91b547751dadd3c65fb6d50dbb3/src/transformers/conversion_mapping.py"
+  },
+  {
+   "local": "build/6d6e4/analysis/configuration_inkling2.py",
+   "origin": "github",
+   "path": "src/transformers/models/inkling2/configuration_inkling2.py",
+   "repository": "huggingface/transformers",
+   "revision": "c7965fa96761e91b547751dadd3c65fb6d50dbb3",
+   "sha256": "fad88f56bead6f97fd4415a5701826b12ceb7cf3194352937018b966f7433cee",
+   "url": "https://github.com/huggingface/transformers/blob/c7965fa96761e91b547751dadd3c65fb6d50dbb3/src/transformers/models/inkling2/configuration_inkling2.py"
+  },
+  {
+   "local": "build/6d6e8/inputs/code__transformers_inkling2__image_processing_inkling2.py",
+   "origin": "github",
+   "path": "src/transformers/models/inkling2/image_processing_inkling2.py",
+   "repository": "huggingface/transformers",
+   "revision": "c7965fa96761e91b547751dadd3c65fb6d50dbb3",
+   "sha256": "8ff8684fbd347492d4e0a47dc911724058a29ae92e2ec46a8ce5016673311053",
+   "url": "https://github.com/huggingface/transformers/blob/c7965fa96761e91b547751dadd3c65fb6d50dbb3/src/transformers/models/inkling2/image_processing_inkling2.py"
+  },
+  {
+   "local": "build/6d6e4/analysis/modeling_inkling2.py",
+   "origin": "github",
+   "path": "src/transformers/models/inkling2/modeling_inkling2.py",
+   "repository": "huggingface/transformers",
+   "revision": "c7965fa96761e91b547751dadd3c65fb6d50dbb3",
+   "sha256": "19102fdb689d15f39ca186a827e1f0e50c900892520d99c7d0f7a09f6ba1dceb",
+   "url": "https://github.com/huggingface/transformers/blob/c7965fa96761e91b547751dadd3c65fb6d50dbb3/src/transformers/models/inkling2/modeling_inkling2.py"
+  },
+  {
+   "local": "build/6d6e8/inputs/code__transformers_inkling2__processing_inkling2.py",
+   "origin": "github",
+   "path": "src/transformers/models/inkling2/processing_inkling2.py",
+   "repository": "huggingface/transformers",
+   "revision": "c7965fa96761e91b547751dadd3c65fb6d50dbb3",
+   "sha256": "0d5394e9775494918087909ffbc04191badfea55d2d92469891641e3b430109f",
+   "url": "https://github.com/huggingface/transformers/blob/c7965fa96761e91b547751dadd3c65fb6d50dbb3/src/transformers/models/inkling2/processing_inkling2.py"
+  },
+  {
+   "local": "build/6d6e4/retry/configuration_inkling2_loop.py",
+   "origin": "github",
+   "path": "src/transformers/models/inkling2_loop/configuration_inkling2_loop.py",
+   "repository": "huggingface/transformers",
+   "revision": "c7965fa96761e91b547751dadd3c65fb6d50dbb3",
+   "sha256": "8a19527388c03075e604790e0aaf8c3cc94621d9f4e6071c1a30a7626c90c1cd",
+   "url": "https://github.com/huggingface/transformers/blob/c7965fa96761e91b547751dadd3c65fb6d50dbb3/src/transformers/models/inkling2_loop/configuration_inkling2_loop.py"
+  },
+  {
+   "local": "build/6d6e4/retry/modeling_inkling2_loop.py",
+   "origin": "github",
+   "path": "src/transformers/models/inkling2_loop/modeling_inkling2_loop.py",
+   "repository": "huggingface/transformers",
+   "revision": "c7965fa96761e91b547751dadd3c65fb6d50dbb3",
+   "sha256": "9a1dc7bf1ddeea84ed569ba2f13c10f5bbe005a5f983e4f7d97ea877b6b0107d",
+   "url": "https://github.com/huggingface/transformers/blob/c7965fa96761e91b547751dadd3c65fb6d50dbb3/src/transformers/models/inkling2_loop/modeling_inkling2_loop.py"
+  },
+  {
+   "local": "build/6d6e9/packet/sglang/kernels_ops_speculative_inkling2_mtp.py",
+   "origin": "github",
+   "path": "python/sglang/kernels/ops/speculative/inkling2_mtp.py",
+   "repository": "sgl-project/sglang",
+   "revision": "2723d52ae70610ab650f32620bcddf3a088fb090",
+   "sha256": "310d9ddb724e646b4fe67e917f1b0536811fc467bb5d6f177721ef26333d9873",
+   "url": "https://github.com/sgl-project/sglang/blob/2723d52ae70610ab650f32620bcddf3a088fb090/python/sglang/kernels/ops/speculative/inkling2_mtp.py"
+  },
+  {
+   "local": "build/6d6e9/packet/sglang/srt_configs_inkling2.py",
+   "origin": "github",
+   "path": "python/sglang/srt/configs/inkling2.py",
+   "repository": "sgl-project/sglang",
+   "revision": "2723d52ae70610ab650f32620bcddf3a088fb090",
+   "sha256": "c23b3bb6f85750af270fa7ecc5275f54fc5fc9d4814837d9b0d73820b353b80e",
+   "url": "https://github.com/sgl-project/sglang/blob/2723d52ae70610ab650f32620bcddf3a088fb090/python/sglang/srt/configs/inkling2.py"
+  },
+  {
+   "local": "build/6d6e9/packet/sglang/srt_models_dflash.py",
+   "origin": "github",
+   "path": "python/sglang/srt/models/dflash.py",
+   "repository": "sgl-project/sglang",
+   "revision": "2723d52ae70610ab650f32620bcddf3a088fb090",
+   "sha256": "e420666f9af0b54cfb46791097d4ec6c0a4c3624c513918b4b30f523a567f504",
+   "url": "https://github.com/sgl-project/sglang/blob/2723d52ae70610ab650f32620bcddf3a088fb090/python/sglang/srt/models/dflash.py"
+  },
+  {
+   "local": "build/6d6e9/packet/sglang/srt_models_dspark.py",
+   "origin": "github",
+   "path": "python/sglang/srt/models/dspark.py",
+   "repository": "sgl-project/sglang",
+   "revision": "2723d52ae70610ab650f32620bcddf3a088fb090",
+   "sha256": "d6f130d27e42add2d5ce68f19188d6358369860a4c28a6a7209439a3e117ea16",
+   "url": "https://github.com/sgl-project/sglang/blob/2723d52ae70610ab650f32620bcddf3a088fb090/python/sglang/srt/models/dspark.py"
+  },
+  {
+   "local": "build/6d6e9/packet/sglang/srt_models_inkling2_mtp.py",
+   "origin": "github",
+   "path": "python/sglang/srt/models/inkling2_mtp.py",
+   "repository": "sgl-project/sglang",
+   "revision": "2723d52ae70610ab650f32620bcddf3a088fb090",
+   "sha256": "26018952d91911669e1b7c29c1db7a03a65ec271e1977a3a97b4766bcdeaa000",
+   "url": "https://github.com/sgl-project/sglang/blob/2723d52ae70610ab650f32620bcddf3a088fb090/python/sglang/srt/models/inkling2_mtp.py"
+  },
+  {
+   "local": "build/6d6e9/packet/sglang/srt_speculative_dflash_utils.py",
+   "origin": "github",
+   "path": "python/sglang/srt/speculative/dflash_utils.py",
+   "repository": "sgl-project/sglang",
+   "revision": "2723d52ae70610ab650f32620bcddf3a088fb090",
+   "sha256": "00c662a42eaa16786246bcc877d72ffc0f119125741f927da2484b22903e8996",
+   "url": "https://github.com/sgl-project/sglang/blob/2723d52ae70610ab650f32620bcddf3a088fb090/python/sglang/srt/speculative/dflash_utils.py"
+  },
+  {
+   "local": "cache/thinkingmachines__Inkling-2-Mini/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9/README.md",
+   "origin": "huggingface",
+   "path": "README.md",
+   "repository": "thinkingmachines/Inkling-2-Mini",
+   "revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+   "sha256": "275cf5967a1633d7dfd1d0891fb117999870ec6e7ac4e08cafbd65f022d7c610",
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9/README.md"
+  },
+  {
+   "local": "cache/thinkingmachines__Inkling-2-Mini/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9/config.json",
+   "origin": "huggingface",
+   "path": "config.json",
+   "repository": "thinkingmachines/Inkling-2-Mini",
+   "revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+   "sha256": "a7a349601f0984c4abf999c480ef775d8567d21f5f84b4e8a3e035b44f288dc2",
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9/config.json"
+  },
+  {
+   "derived_from": [
+    "https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9/model.safetensors.index.json"
+   ],
+   "local": "cache/thinkingmachines__Inkling-2-Mini/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9/_tensors.json",
+   "origin": "derived",
+   "path": "derived/_tensors.json",
+   "repository": "thinkingmachines/Inkling-2-Mini",
+   "revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+   "sha256": "26e28efc42f9c4152a3e2090802da9aaa9c3e1613785600d57893dd2305cfe3d",
+   "url": null
+  },
+  {
+   "derived_from": [
+    "https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9/model-00001-of-00001.safetensors"
+   ],
+   "local": "build/6d6e4/analysis/model-00001-of-00001.safetensors.header.json",
+   "origin": "derived",
+   "path": "derived/model-00001-of-00001.safetensors.header.json",
+   "repository": "thinkingmachines/Inkling-2-Mini",
+   "revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+   "sha256": "4b1fa8297cb1a0f6484c707bef69e7f0f81d08325ccf2c5b25b86d528f64acf2",
+   "url": null
+  },
+  {
+   "derived_from": [
+    "https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9/mtp.safetensors"
+   ],
+   "local": "build/6d6e4/analysis/mtp.safetensors.header.json",
+   "origin": "derived",
+   "path": "derived/mtp.safetensors.header.json",
+   "repository": "thinkingmachines/Inkling-2-Mini",
+   "revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+   "sha256": "753b21c80ea24bce28d63e40a64e49fc27b4a9c59b855837b99e563868dc4bc1",
+   "url": null
+  },
+  {
+   "local": "build/6d6e4/analysis/hf_quant_config.json",
+   "origin": "huggingface",
+   "path": "hf_quant_config.json",
+   "repository": "thinkingmachines/Inkling-2-Mini",
+   "revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+   "sha256": "7c656207d3ce37879c7be209a036b0dde43bf01f78159bff06880b868ed57143",
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9/hf_quant_config.json"
+  },
+  {
+   "local": "cache/thinkingmachines__Inkling-2-Mini/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9/model.safetensors.index.json",
+   "origin": "huggingface",
+   "path": "model.safetensors.index.json",
+   "repository": "thinkingmachines/Inkling-2-Mini",
+   "revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+   "sha256": "c1631065b7b00787993522dddc66a68b3abee869192977fb3dcb796e63bc5838",
+   "url": "https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9/model.safetensors.index.json"
+  }
+ ],
+ "selection": {
+  "publisher": "Thinking Machines Lab",
+  "selected_by": "owner"
+ },
+ "version": 1
+}
