@@ -1,12 +1,12 @@
 # ArchWatch phases and research record
 
-**Current checkpoint — 49 reviewed models.** The owner requested release of Qwen4-35B-A3B and Inkling 2 Mini alongside DeepSeek-V3.2. Only exact reviewed snapshots and revisions are approved. The general architecture holds remain. The offline build needs no Gemini requests.
+**Current checkpoint — 49 reviewed models.** Release `66dd8f3` is on `main` and live with Qwen4-35B-A3B and Inkling 2 Mini alongside DeepSeek-V3.2. Only exact reviewed snapshots and revisions are approved. The general architecture holds remain. The offline build needs no Gemini requests.
 
 **Model selection is the owner's.** The owner chooses which real models ArchWatch investigates and adds, guided by their Sebastian Raschka gallery CSV (`LLM Architecture Gallery models - Popularity.csv`, 146 rows, SHA-256 `bc784b40aaa1c2005b0513ccd8423388664da1276cf3746d2778046c272522f6`, supplied separately) and their publisher preferences. Agents never select real checkpoints on their own, whether for testing, research, previews or admission. Regression tests use synthetic fixtures (`tests/synthetic_models.py`) and existing approved models. A new real-world experiment needs a model the owner named explicitly. Check the exact checkpoint against the CSV before building, and leave ambiguous variants pending. A listed publisher alone gives no approval; if the CSV is unavailable, pause new model builds. Temporary experiments do not leave evidence behind: when an experiment ends, its fixtures, caches and previews are removed, and only a short record stays here. DeepSeek-V3.2 is row 24. V2.1 stays read-only. Preserve the 46-model baseline, 25 holds and approval rules. Human benchmarking remains out of scope.
 
-**Release state.** 49 models passed local browser checks at 1440, 390 and 320 px across 88 routes. All 47 prior Reader and Compare records match. Verify the public deployment against reader/integrated/checksums.sha256. Previous production revision d48acce remains the rollback target.
+**Release state.** 49 models passed local browser checks at 1440, 390 and 320 px across 88 routes. All 47 prior Reader and Compare records match. The full offline suite, lint and formatting passed. All 98 public files matched the local release after promotion to [ArchWatch](https://archwatch.vercel.app). Reader and Compare matched [the reviewed checksums](reader/integrated/checksums.sha256) again at merge. Previous production revision `d48acce` remains the rollback target.
 
-**Housekeeping.** Retired the superseded local lab tools and their tests. Git deployment stays disabled. The next roadmap work is 5D cleanup and 6E automation.
+**Housekeeping.** Retired the superseded local lab tools and their tests. Git deployment stays disabled. Next, reconcile the clean-checkout instructions in 5D and finish the 6D.6 failure tests before 6E automation.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -33,7 +33,7 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 | Phase | Result | What remains separate |
 |---|---|---|
 | 4.5 and Waves 1–4 | Built and qualified the 52-model catalog with pinned evidence and [Reader CI](docs/reader-ci.md). | Discovery cannot admit a model. |
-| 6D.6E release | Promoted reviewed snapshots after local qualification at 637eb8f. Reader handles explicit residuals, repeated passes and gated reads and writes. Publisher favicon from thinkingmachines.ai. | Independent qualification of new checkpoints and automation remain separate. |
+| 6D.6E release | Shipped `66dd8f3` after local qualification at `637eb8f`. Reader handles explicit residuals, repeated passes and gated reads and writes. Publisher favicon from thinkingmachines.ai. | Independent qualification of new checkpoints and automation remain separate. |
 | 4.6 | `6589c7e` established Reader at the root and Compare V4.1 at `/compare.html`. | The older reference archive has separate publication holds. |
 | 4.7 | Recovered branch evidence (`f3e32c8`), retired development Gemini calls (`f607073`) and added sparse-indexer recognition (`0e20152`). | Daily discovery is read-only. Keep visitor assistance independent. |
 | 4.7.6 · parked | Claude Cloud returned GLM-4.7-Flash research. The private pilot merge displayed Claude as co-author. Local Gemini tests followed. | No provider selected for automatic research, commits or publication. |
