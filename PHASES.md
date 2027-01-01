@@ -6,7 +6,7 @@
 
 **Release state.** 49 models passed local browser checks at 1440, 390 and 320 px across 88 routes. All 47 prior Reader and Compare records match. The full offline suite, lint and formatting passed. All 98 public files matched the local release after promotion to [ArchWatch](https://archwatch.vercel.app). Reader and Compare matched [the reviewed checksums](reader/integrated/checksums.sha256) again at merge. Previous production revision `d48acce` remains the rollback target.
 
-**Housekeeping.** Codex merged Phase 5D (`42449de`, see [5D](#phase-5d--maintenance)) and 6D.6 offline hardening (`4138055`) into `main` at `4138055`. Phase 6E.0 automation prerequisites, the 6E.0.1 hardening and the 6E.0.2 provenance trust root from Codex's reviews are complete on `feat/6e0-automation-prerequisites` (see [6E.0](#6e0--automation-prerequisites), [6E.0.1](#6e01--evidence-and-authorization-hardening) and [6E.0.2](#6e02--evidence-provenance-trust-root)): a shared quota ledger, fail-closed authorization with a typed policy, the evidence-to-packet builder with mandatory lineage, and the remaining audit findings. Automated research stays disabled until the owner completes the listed prerequisites. Git deployment stays disabled. No release change.
+**Housekeeping.** Phase 5D (`42449de`) and 6D.6 offline hardening (`4138055`) are on `main`. The audited 6E.0 branch through `6005b30` was fast-forwarded into `main`, including the shared quota ledger, the evidence-to-packet builder and the [evidence provenance trust root](#6e02--evidence-provenance-trust-root). The merge registers the reviewed DeepSeek-V3.2, Qwen4-35B-A3B and Inkling 2 Mini evidence ledgers. Next is 6E.1 on a fresh branch. Git deployment and automated research remain disabled.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -34,6 +34,7 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 |---|---|---|
 | 4.5 and Waves 1–4 | Built and qualified the 52-model catalog with pinned evidence and [Reader CI](docs/reader-ci.md). | Discovery cannot admit a model. |
 | 6D.6 hardening | Replayed frozen trials, tested provider failures and isolated generated proposals and per-packet vocabulary. | Offline qualification only. New mechanisms still need review. |
+| 6E.0–6E.0.2 | Merged audited automation prerequisites and evidence verification through `6005b30`. | 6E.1 begins with authenticated Discord intake and preview-only handoff. |
 | 6D.6E release | Shipped `66dd8f3` after local qualification at `637eb8f`. Reader handles explicit residuals, repeated passes and gated reads and writes. Publisher favicon from thinkingmachines.ai. | Independent qualification of new checkpoints and automation remain separate. |
 | 4.6 | `6589c7e` established Reader at the root and Compare V4.1 at `/compare.html`. | The older reference archive has separate publication holds. |
 | 4.7 | Recovered branch evidence (`f3e32c8`), retired development Gemini calls (`f607073`) and added sparse-indexer recognition (`0e20152`). | Daily discovery is read-only. Keep visitor assistance independent. |
@@ -489,7 +490,7 @@ Branch `feat/6e0-automation-prerequisites` from `main` at `4138055`, where Codex
 3. Confirm the provider ceilings and billing in the console and record the dates.
 4. Decide separately whether to enable automated research.
 
-**Next — 6E.1.** Discord command intake and a GitHub Actions workflow that calls these building blocks in preview-only mode: an owner-selected checkpoint becomes a ledger, then a packet, then a preview and blocker report. Research stays disabled until the owner completes the prerequisites above and approves enabling it.
+**Next — 6E.1.** On a fresh branch from `main`, implement authenticated Discord command intake and a preview-only handoff to GitHub Actions. Test intake, duplicate delivery and dispatch with local fixtures and mocked services. Validate the owner-selected checkpoint and carry its identity through the handoff. Keep real Discord registration and workflow activation pending. Automated research requires the shared database, cache key, current billing verification and separate owner approval.
 
 ### 6E.0.1 — Evidence and authorization hardening
 
@@ -561,6 +562,8 @@ On the registered Inkling ledger it runs the full generation-to-preview path: a 
 - Local copies under `build/` and `cache/` are trusted only through their pinned digests.
 - The builder's role rules and the generator are trusted code.
 - Research drafts remain untrusted input, bound only by digest.
+
+**Independent requalification and merge.** Codex reproduced the URL and configuration substitutions against `6005b30`. Verification, generation and preview admission all refused them. Each registry digest matched its committed ledger. The clean checkout passed 1,255 tests with 112 skips. With local evidence and PostgreSQL required, 1,364 tests passed in the suite and three mocked transport tests passed on rerun after removing the audit's research-off environment override. All three YAMLs matched across eight regeneration runs each. The registered 49-model preview passed at 1440, 390 and 320 px, all eight checked freeze and evaluation manifests verified, and all 98 release files matched the prior `main` build with 88 routes checked. The branch was merged as a fast-forward.
 
 ### 6E — Codex · Discord to GitHub Actions
 
