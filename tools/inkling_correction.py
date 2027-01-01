@@ -5,11 +5,11 @@ import hashlib
 import json
 import os
 import re
-import time
 from collections import Counter
 from pathlib import Path
 
 import gemini_trials as trials
+import research_guard as guard
 from jsonschema import Draft202012Validator
 
 MODEL = "gemini-4-hydrogen"
@@ -65,7 +65,7 @@ def build(folder):
         if sha(data) != e["sha256"]:
             raise ValueError(f"changed input {label}")
         if label == "draft":
-            draft = json.loads(data)
+            draft = guard.strict(data)
             continue
         if label == "headers":
             groups = Counter(
@@ -116,17 +116,48 @@ def build(folder):
 
 
 def send(folder, used, digest, ledger):
-    body, _, _ = build(folder)
+    body, lines, prior = build(folder)
     if sha(body) != digest or body != (folder / "request.json").read_bytes():
         raise ValueError("request changed")
     key = os.environ["GEMINI_API_KEY"]
+    if not key.strip():
+        raise ValueError("missing credential")
+    if any((folder / name).exists() for name in ("response.json", "result.json", "FREEZE.sha256")):
+        raise FileExistsError("previous exchange exists")
     with (folder / "attempt.json").open("x") as out:
-        trials.reserve(ledger, MODEL, digest, used, time.time())
         json.dump(dict(model=MODEL, digest=digest, used_floor=used), out)
-    meta, response = trials._send(body, key, MODEL, timeout=600)
+
+    def validate(raw):
+        from inkling_review import check_graph, citations
+
+        patch = guard.strict(raw)
+        if not Draft202012Validator(SCHEMA).is_valid(patch) or patch["checkpoint"] != prior["checkpoint"]:
+            raise ValueError("invalid patch")
+        for rows, field in (
+            (prior["nodes"], "id"),
+            (patch["nodes"], "id"),
+            (patch["configuration"], "key"),
+            (patch["state"], "name"),
+        ):
+            if len({row[field] for row in rows}) != len(rows):
+                raise ValueError("ambiguous patch")
+        nodes = {n["id"]: n for n in prior["nodes"]}
+        changes = {n["id"]: n for n in patch["nodes"]}
+        remove = set(patch["remove"])
+        if not remove <= nodes.keys() or remove & changes.keys() or len(remove) != len(patch["remove"]):
+            raise ValueError("invalid removal")
+        nodes.update(changes)
+        merged = [v for k, v in nodes.items() if k not in remove]
+        for n in merged:
+            if not n["id"].strip() or n["id"].startswith("previous:") or len(set(n["inputs"])) != len(n["inputs"]):
+                raise ValueError("invalid node")
+        if not merged or check_graph(merged) or citations([*patch["nodes"], *patch["state"], patch["schedule"]], lines):
+            raise ValueError("invalid patch edges or citations")
+
+    meta, response = trials.attempt(ledger, body, key, MODEL, validate, used=used, timeout=600)
     print(meta, flush=True)
     if response:
-        raw = response.encode()
+        raw = response
         meta["response_sha256"] = sha(raw)
         (folder / "response.json").write_bytes(raw)
     (folder / "result.json").write_bytes(encode(meta))
@@ -139,6 +170,8 @@ def send(folder, used, digest, ledger):
     manifest.write_text("".join(f"{sha(f.read_bytes())}  {f.name}\n" for f in files))
     for f in [*files, manifest]:
         f.chmod(0o444)
+    if response is None:
+        raise SystemExit(1)
 
 
 def main():
@@ -146,10 +179,13 @@ def main():
     parser.add_argument("folder", type=Path)
     parser.add_argument("--send")
     parser.add_argument("--used", type=int)
+    parser.add_argument("--confirm-free-tier", action="store_true")
     a = parser.parse_args()
     Draft202012Validator.check_schema(SCHEMA)
     if a.send:
-        return send(a.folder, a.used, a.send, Path("build/lab66"))
+        if not a.confirm_free_tier or a.used is None:
+            parser.error("sending requires --confirm-free-tier and --used N")
+        return send(a.folder, a.used, a.send, trials.ROOT / "build/lab66")
     data, _, _ = build(a.folder)
     print(len(data), sha(data))
     with (a.folder / "request.json").open("xb") as fp:

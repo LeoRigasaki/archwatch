@@ -31,6 +31,7 @@ import arch_ir as ir  # noqa: E402
 import arch_lower as lo  # noqa: E402
 import arch_trace as tr  # noqa: E402
 import arch_visits as visits  # noqa: E402
+import research_guard as guard  # noqa: E402
 
 import graph  # noqa: E402
 from archwatch import extract  # noqa: E402
@@ -55,7 +56,10 @@ def load(packet_path):
     raw = json.loads(read(packet["config"]))
     model_config = json.loads(read(packet["model_config"])) if packet.get("model_config") else raw
     tensors = json.loads(read(packet["tensors"])) if packet.get("tensors") else None
-    draft = json.loads(read(packet["draft"])) if packet.get("draft") else None
+    draft = None
+    if packet.get("draft"):
+        source = sources[packet.get("draft_source", packet["sources"][0]["path"])]
+        draft = guard.validate(read(packet["draft"]), packet["checkpoint"], model_config, source)
     return packet, sources, urls, titles, raw, model_config, tensors, draft
 
 
@@ -85,6 +89,20 @@ def bytes_of(dtype, default=2):
 
 
 def main(packet_path, out_path, *, analysis=False):
+    """Isolate the lowering vocabulary across packets, including failed attempts."""
+    with lo.GENERATION_LOCK:
+        names = ("SCOPE_TITLES", "FACTS", "ACRONYMS", "JOINED", "PHRASES", "CLASS_PREFIX")
+        prior = {name: getattr(lo, name) for name in names}
+        try:
+            for name, value in prior.items():
+                setattr(lo, name, type(value)())
+            return _generate(packet_path, out_path, analysis=analysis)
+        finally:
+            for name, value in prior.items():
+                setattr(lo, name, value)
+
+
+def _generate(packet_path, out_path, *, analysis=False):
     packet, sources, urls, titles, raw, model_config, tensors, draft = load(packet_path)
     src = ir.Source(sources)
     documents = [read(e).decode() for e in packet.get("documents", [])]  # publisher cards: spelling only
@@ -139,7 +157,7 @@ def main(packet_path, out_path, *, analysis=False):
             sec = entry["graph"]["hybrid"]["sections"][key]
             sec["label"] = arch_stack.short_kind(sec["title"], key, known)
         doc = dict(version=2, models=[entry], **({"kinds": new_kinds} if new_kinds else {}))
-        Path(out_path).write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=120))
+        write_candidate(doc, out_path)
         provenance = dict(packet=str(packet_path), packet_sha256=result["packet_sha256"], root=root,
                           parameters=result["parameters"], cache=result["cache"], draft_state=result["draft_state"],
                           loop_config_origin=result["loop_config_origin"], visits=len(trace["visits"]),
@@ -398,9 +416,38 @@ def main(packet_path, out_path, *, analysis=False):
     known = yaml.safe_load(CATALOG.read_text())["shared"].get("kinds") or {}
     new_kinds = {k: sections[k]["label"] for row in layers for k in row if k not in known and k in sections}
     doc = dict(version=2, models=[entry], **({"kinds": new_kinds} if new_kinds else {}))
-    Path(out_path).write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=120))
+    write_candidate(doc, out_path)
     provenance_path(out_path).write_text(json.dumps(provenance, indent=1, default=str) + "\n")
     return dict(doc, generated=provenance)
+
+
+def write_candidate(doc, out_path):
+    """Unknown operations are data-only review proposals, never new rendering instructions."""
+    (model,) = doc["models"]
+    if model.get("qualification") is not True:
+        raise ValueError("missing qualification marker")
+    lib = graph.load_library()
+    proposals = []
+    for section in model["graph"]["hybrid"]["sections"].values():
+        for node in section["nodes"]:
+            example = node.get("example") or {}
+            handler = example.get("id")
+            checks = {"operation": (node.get("op"), lo.DRAWING_OPS), "icon": (node.get("ic"), lib["icons"])}
+            if handler == "op_step":
+                checks["example operation"] = (example["args"].get("op"), lo.EXAMPLE_OPS)
+            else:
+                checks["example"] = (handler, lib["examples"])
+            for field, (value, allowed) in checks.items():
+                if not isinstance(value, str) or value not in allowed:
+                    proposals.append(dict(field=field, value=value, node=node["id"], citation=node.get("cite")))
+    if proposals:
+        record = dict(status="review_required", checkpoint=model["id"] + "@" + model["revision"], proposals=proposals)
+        raw = json.dumps(record, sort_keys=True, indent=2).encode()
+        path = Path(out_path).parent / "proposals"
+        path.mkdir(exist_ok=True)
+        (path / (guard.sha(raw) + ".json")).write_bytes(raw)
+        raise ValueError("unregistered drawing operation; see isolated proposals")
+    Path(out_path).write_text(yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=120))
 
 
 def provenance_path(out_path):
@@ -644,7 +691,10 @@ def cache_model(stack, tracer, draft, claims, layer_kind):
             seq = [p for p in parts[1:] if not p.isdigit()]
             group = next((n.attrs.get("group") for k in keys for n in stack.templates[k]["nodes"]
                           if n.op == "cache" and n.lines[0] == ln and n.attrs.get("group")), None)  # fmt: skip
-            per = math.prod(ints) * bytes_of(s["dtype"])
+            dtype = s["dtype"].lower().removeprefix("torch.")
+            if dtype not in BYTES or not ints or min(ints) < 1 or len(seq) > 1:
+                raise ValueError("unresolved cache shape or dtype")
+            per = math.prod(ints) * BYTES[dtype]
             if seq:
                 rate = per / (group or 1) if any(re.search(r"group", p, re.I) for p in seq) else per
                 grow += count * rate

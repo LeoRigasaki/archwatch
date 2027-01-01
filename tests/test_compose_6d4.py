@@ -38,7 +38,11 @@ QWEN_06 = ("Qwen/Qwen3-0.6B-Base", "da87bfb608c14b7cf20ba1ce41287e8de496c0cd")
 @pytest.fixture(scope="module")
 def lab(tmp_path_factory):
     """A synthetic candidate root and download cache; folder lookups (importer round trips) see it too."""
+    import gemini_trials
+
     mp = pytest.MonkeyPatch()
+    mp.delenv("GEMINI_API_KEY", raising=False)
+    mp.setattr(gemini_trials, "HTTPSConnection", lambda *a, **k: pytest.fail("known composition invoked provider"))
     root = tmp_path_factory.mktemp("synthetic")
     mp.setattr(rc, "DOWNLOADS", root / "cache")
     mp.setattr(onboard, "FIXTURE_ROOTS", (root / "candidates", *onboard.FIXTURE_ROOTS))

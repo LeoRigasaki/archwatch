@@ -13,8 +13,9 @@ import re
 import time
 from pathlib import Path
 
+import research_guard as guard
 from gemini_packet import QWEN, lean, qwen_packet
-from gemini_trials import MODELS, ROOT, _send, cached, reserve
+from gemini_trials import MODELS, ROOT, attempt, cached, save
 
 # (pattern in a cited line, words that show the description covers it)
 COVERAGE = [
@@ -207,9 +208,13 @@ def main():
     args = parser.parse_args()
     folder = ROOT / "build/lab66/qwen"
     raw = args.draft.read_bytes()
-    draft = json.loads(raw)
     source = (folder / "model.py").read_text()
     config = json.loads((folder / "config.json").read_text())
+
+    def validate(data):
+        return guard.validate(data, QWEN, config, source)
+
+    draft = validate(raw)
     found = findings(draft, source, config)
     body = json.dumps(request(folder, raw, found)).encode()
     digest = hashlib.sha256(body).hexdigest()
@@ -219,7 +224,7 @@ def main():
         )
     )
     root = ROOT / "build/lab66"
-    hit = cached(root, args.model, digest)
+    hit = cached(root, args.model, digest, validate)
     if hit:
         print(hit)
         return
@@ -227,17 +232,18 @@ def main():
         return
     if not args.confirm_free_tier or args.used_today is None:
         parser.error("sending requires --send --confirm-free-tier --used-today N")
-    key = os.environ.get("GEMINI_API_KEY") or parser.error("missing GEMINI_API_KEY")
+    if args.timeout <= 0:
+        parser.error("timeout must be positive")
+    key = os.environ.get("GEMINI_API_KEY", "").strip() or parser.error("missing GEMINI_API_KEY")
     out = root / f"qwen-correct-{args.model}-{time.time_ns()}"
     out.mkdir(parents=True)
     (out / "findings.json").write_text(json.dumps({"draft": str(args.draft), "findings": found}, indent=1))
     (out / "request.sha256").write_text(digest + "\n")
-    reserve(root, args.model, digest, args.used_today, time.time())
-    meta, text = _send(body, key, args.model, timeout=args.timeout)
+    meta, text = attempt(root, body, key, args.model, validate, used=args.used_today, timeout=args.timeout)
     print(out.name, meta, flush=True)
-    (out / "0.meta").write_text(json.dumps(meta))
-    if text is not None:
-        (out / "0.json").write_text(text)
+    save(out, 0, meta, text)
+    if text is None:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

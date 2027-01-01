@@ -16,12 +16,12 @@ is patched, and nothing here touches the production catalog, evidence registries
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
-from unittest import mock
 
 import yaml
 
@@ -54,7 +54,6 @@ def checked_input(path, packet=None):
     """Score the frozen file, then require a separate deterministic reconstruction. A model without a scored
     release target needs its pinned packet; its evaluation is reported separately (tools/arch_eval.py)."""
     import arch_checks
-    import arch_generate
     import arch_score
 
     raw = Path(path).read_bytes()
@@ -67,18 +66,10 @@ def checked_input(path, packet=None):
     result = (arch_score.score_qwen if key.startswith("qwen") else arch_score.score_deepseek)(path)
     if result["blocking_not_passed"]:
         raise ValueError(result["blocking_not_passed"])
-    with tempfile.TemporaryDirectory() as td:
-        output = Path(td) / "replay.yaml"
-        packet = ROOT / "build/6d6/packets" / (key + ".yaml")
-        regen = arch_generate.main(packet, output)
-        if raw != output.read_bytes():
-            raise ValueError("YAML differs from deterministic reconstruction")
-        provenance = json.loads(arch_generate.provenance_path(Path(path)).read_text())
-        for data in (regen["generated"], provenance):
-            data.pop("packet", None)
-        if json.loads(json.dumps(regen["generated"], default=str)) != provenance:
-            raise ValueError("provenance differs from reconstruction")
-    return raw
+    packet = packet or ROOT / "build/6d6/packets" / (key + ".yaml")
+    if hashlib.sha256(Path(packet).read_bytes()).hexdigest() != arch_checks.PINS[key]:
+        raise ValueError("packet differs from scored evidence")
+    return reconstructed(path, packet)
 
 
 def load_generated(path, packet=None):
@@ -109,32 +100,23 @@ def compile_generated(entry, concepts, approved=None):
     return model, drawing
 
 
-def release_gaps():
-    """Run the release validator unchanged, except that a linear-attention model type with no reviewed
-    implementation contract (reader/validation.LINEAR_MIXERS) is recorded instead of refused. Such a type cannot be
-    released until a contract is reviewed; the record says what the release cache rule would have expected."""
-    import build as reader_build
-    import validation
+def complete_parameters(params, fields, packet, entry):
+    """Recover omitted numeric Reader fields from the pinned config, never from release values."""
+    import arch_generate
 
-    gaps = {}
-    original = reader_build.validate_linear_attention
-
-    def guarded(p, cache):
-        if "linear_attention" in p["layer_types"] and p.get("model_type") not in validation.LINEAR_MIXERS:
-            layers = p["layer_types"]
-            full = layers.count("full_attention")
-            gaps[p["model_type"]] = dict(
-                reason="no reviewed linear-attention implementation contract in reader/validation.py",
-                generated_cache=dict(grow=cache.get("grow"), fixed=cache.get("fixed")),
-                release_rule_growth=full * 2 * p["num_kv_heads"] * p["head_dim"] * 2,
-            )
-            return None
-        return original(p, cache)
-
-    return gaps, guarded
+    key = entry["id"].split("/")[-1].lower()
+    path = packet or ROOT / "build/6d6/packets" / (key + ".yaml")
+    evidence = yaml.safe_load(Path(path).read_text())
+    if evidence["checkpoint"] != entry["id"] + "@" + entry["revision"]:
+        raise ValueError("preview configuration revision mismatch")
+    config = json.loads(arch_generate.read(evidence["config"]))
+    decoder = config.get("text_config", config)
+    for name in sorted(set(fields) - params.keys()):
+        if type(decoder.get(name)) in (int, float):
+            params[name] = decoder[name]
 
 
-def build(name, files, replace=False, packets=None, renderer=None):
+def build(name, files, replace=False, packets=None):
     import preview_dirs
     import release
     import wave4
@@ -143,6 +125,8 @@ def build(name, files, replace=False, packets=None, renderer=None):
 
     from integrated.render import model_colours
 
+    if packets and len(packets) != len(files):
+        raise ValueError("provide one packet per file when using --packet")
     with preview_dirs.staged(name, kind="release", checkpoints=[str(f) for f in files]) as out:
         approved = out / "approved"
         paths = wave4.generate(SimpleNamespace(out=approved, hybrids_only=False), production=True)
@@ -154,6 +138,10 @@ def build(name, files, replace=False, packets=None, renderer=None):
         for i, f in enumerate(files):
             entry, kinds = load_generated(f, (packets or [None] * len(files))[i])
             mid = entry["id"]
+            if mid in ids:
+                raise ValueError("duplicate generated checkpoint")
+            if replace and mid in baseline and baseline[mid]["diagram_commit"] != entry["revision"]:
+                raise ValueError("replacement revision differs from approved checkpoint")
             if (mid in baseline) != replace:
                 raise ValueError(f"{mid}: " + ("not an approved model; it cannot replace one" if replace else
                                                "already approved; use --replace to compare with it"))  # fmt: skip
@@ -165,6 +153,9 @@ def build(name, files, replace=False, packets=None, renderer=None):
             at = next((i for i, m in enumerate(data["models"]) if m["id"] == mid), None)
             model, drawing = compile_generated(entry, diagram["tags"], data["models"][at] if replace else None)
             if replace:
+                complete_parameters(
+                    drawing["p"], diagram["models"][at]["p"].keys(), packets[i] if packets else None, entry
+                )
                 data["models"][at], diagram["models"][at] = model, drawing
             else:
                 data["models"].append(model)
@@ -179,18 +170,7 @@ def build(name, files, replace=False, packets=None, renderer=None):
             if m["id"] in ids and key not in data["icons"]:
                 data["icons"][key] = PLACEHOLDER_ICON
                 placeholders.append(m["publisher"])
-        gaps, guarded = release_gaps()
-        reviewed_source = wave4.build.diagram_source
-
-        additions = [p for p in renderer or [] if p.name != "arch_stack.js"]
-
-        def with_preview_examples(name, *args, **kwargs):  # appended after graph.js, as hybrid.js adds its examples
-            source = reviewed_source(name, *args, **kwargs)
-            return source + "".join("\n" + p.read_text() for p in additions) if name == "graph" else source
-
-        with mock.patch.object(wave4.build, "validate_linear_attention", guarded), \
-                mock.patch.object(wave4.build, "diagram_source", with_preview_examples):  # fmt: skip
-            (build_dir / "index.html").write_text(wave4.build.render(data, diagram, site=True))
+        (build_dir / "index.html").write_text(wave4.build.render(data, diagram, site=True))
         (build_dir / "compare.html").write_text(wave4.compare(wave4.build.reader_library(data, diagram)))
         built = {m["id"]: m for m in reader_models(build_dir / "index.html")}
         untouched = set(baseline) - set(ids)
@@ -206,9 +186,9 @@ def build(name, files, replace=False, packets=None, renderer=None):
                    "generated": {m: {"colour": colours[m], "fields_differing_from_release": sorted(
                        k for k in set(built[m]) | set(baseline[m]) if built[m].get(k) != baseline[m].get(k))
                        if replace else None} for m in ids},
-                   "approved_records_identical": True, "release_gaps": gaps,
+                   "approved_records_identical": True, "release_gaps": {},
                    "approved_kind_labels_kept": relabels, "publisher_icon_placeholders": placeholders,
-                   "preview_renderer_additions": [str(Path(p).resolve().relative_to(ROOT)) for p in additions]}  # fmt: skip
+                   "preview_renderer_additions": []}  # fmt: skip
         (out / "preview.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
         return summary
 
@@ -219,9 +199,8 @@ def main(argv=None):
     parser.add_argument("--name", required=True, help="preview name: build/previews/<name>")
     parser.add_argument("--replace", action="store_true", help="substitute approved entries of the same revision")
     parser.add_argument("--packet", action="append", type=Path, help="pinned packet per file without a release target")
-    parser.add_argument("--renderer", action="append", type=Path, help="extra preview-only renderer module")
     args = parser.parse_args(argv)
-    print(json.dumps(build(args.name, args.files, args.replace, args.packet, args.renderer), indent=1))
+    print(json.dumps(build(args.name, args.files, args.replace, args.packet), indent=1))
 
 
 if __name__ == "__main__":

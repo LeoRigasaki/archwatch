@@ -84,10 +84,11 @@ def review(raw, pin, config, source, spans, edges):
     """Keep rejected responses out of the valid runs, but explain every independent failure."""
     from gemini_draft import SCHEMA
     from jsonschema import Draft202012Validator, ValidationError
+    from research_guard import strict
 
     try:
-        draft = json.loads(raw, object_pairs_hook=unique)
-    except (ValueError, UnicodeError):
+        draft = strict(raw)
+    except (ValueError, RecursionError):
         return {"status": "rejected", "issues": ["malformed JSON or duplicate key"]}
     errors = list(Draft202012Validator(SCHEMA).iter_errors(draft))
     issues = [f"{e.json_path}: {e.validator}" for e in errors]

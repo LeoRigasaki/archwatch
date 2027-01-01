@@ -6,7 +6,7 @@
 
 **Release state.** 49 models passed local browser checks at 1440, 390 and 320 px across 88 routes. All 47 prior Reader and Compare records match. The full offline suite, lint and formatting passed. All 98 public files matched the local release after promotion to [ArchWatch](https://archwatch.vercel.app). Reader and Compare matched [the reviewed checksums](reader/integrated/checksums.sha256) again at merge. Previous production revision `d48acce` remains the rollback target.
 
-**Housekeeping.** Phase 5D maintenance is complete on branch `chore/5d-maintenance` (see [5D](#phase-5d--maintenance)): a clean checkout of `8591caa` reproduces all 98 public files byte for byte, the superseded visit explorer and `requirements.txt` are removed, and the README counts are reconciled. Git deployment stays disabled. Next, finish the 6D.6 failure tests before 6E automation.
+**Housekeeping.** Phase 5D maintenance is complete on branch `chore/5d-maintenance` (see [5D](#phase-5d--maintenance)): a clean checkout of `8591caa` reproduces all 98 public files byte for byte, the superseded visit explorer and `requirements.txt` are removed, and the README counts are reconciled. Git deployment stays disabled. 6D.6 offline hardening is complete on `feat/6d6-automation-hardening`, based on 5D commit `42449de`. Review the stacked changes before starting 6E. No release change.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -33,6 +33,7 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 | Phase | Result | What remains separate |
 |---|---|---|
 | 4.5 and Waves 1–4 | Built and qualified the 52-model catalog with pinned evidence and [Reader CI](docs/reader-ci.md). | Discovery cannot admit a model. |
+| 6D.6 hardening | Replayed frozen trials, tested provider failures and isolated generated proposals and per-packet vocabulary. | Offline qualification only. New mechanisms still need review. |
 | 6D.6E release | Shipped `66dd8f3` after local qualification at `637eb8f`. Reader handles explicit residuals, repeated passes and gated reads and writes. Publisher favicon from thinkingmachines.ai. | Independent qualification of new checkpoints and automation remain separate. |
 | 4.6 | `6589c7e` established Reader at the root and Compare V4.1 at `/compare.html`. | The older reference archive has separate publication holds. |
 | 4.7 | Recovered branch evidence (`f3e32c8`), retired development Gemini calls (`f607073`) and added sparse-indexer recognition (`0e20152`). | Daily discovery is read-only. Keep visitor assistance independent. |
@@ -88,7 +89,7 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 
 **Kept after review.** Every `src/archwatch` module and all five declared dependencies have consumers. `tools/summarize_prototype.py` has no caller but produces the tracked `docs/progress-snapshot.json` and `results/README.md`, so it stays as their provenance. Low-traffic tools (`count_rule_compare`, `check_benchmark_controls`, `check_catalog_change`, `qualification_reextract`, `selection_main_runner`, `check_arch_preview`) are documented reproduction or audit commands. `docs/history/` and the imported-prototype documents are dated records and were not rewritten.
 
-**Remaining issues.** No workflow passes `DISCORD_WEBHOOK_URL`; whether the GitHub secret of that name still exists and should be deleted is an external change for the owner. `tools/arch_preview.py` still ignores a `--renderer tools/arch_stack.js` argument for compatibility with old commands. The 6D.6 failure tests remain open.
+**Remaining issues.** No workflow passes `DISCORD_WEBHOOK_URL`; whether the GitHub secret of that name still exists and should be deleted is an external change for the owner. 6D.6 removed the obsolete renderer argument and added failure tests.
 
 ## Phase 5E — Mobile performance
 
@@ -394,8 +395,16 @@ The 6D.1/6D.2 tests now assert the implemented state.
 
 #### 6D.6 — Codex · Gemini research and repeatability
 
-- [ ] Run the [Gemini lab](#gemini-lab) protocol blind to the 6D.5 answers. Compare repeated structured drafts with the independently tested graph. Measure missing operations, unsupported claims and repair success.
-- [ ] Permit only validated data and known drawing operations. Isolate proposals for genuinely new components. Test malformed responses, timeouts and quota failures. Known mechanisms must work without Gemini.
+- [x] Run the [Gemini lab](#gemini-lab) protocol blind to the 6D.5 answers. Compare repeated structured drafts with the independently tested graph. Measure missing operations, unsupported claims and repair success.
+- [x] Permit only validated data and known drawing operations. Isolate proposals for genuinely new components. Test malformed responses, timeouts and quota failures. Known mechanisms must work without Gemini.
+
+**Offline qualification.** Replayed the prior blind DeepSeek trials without sending new requests. Lite left 8–12 of 14 operations unconfirmed. Flash reached 14/14 and improved from 16/20 to 20/20 stage checks after three local repairs. Hydrogen reached 14/14 and 20/20 with the documented fusion allowance. See the Gemini lab record below for claim review and limitations. These are historical samples, not fresh provider measurements.
+
+Run `.venv/bin/python -m pytest -q tests/test_research_guard.py tests/test_gemini_draft.py tests/test_compose_6d4.py tests/test_arch_generate.py`. Offline fixtures exercise malformed envelopes and drafts, transport failures, concurrent quota reservations, persisted cooldowns and invalid cache entries. A cached reply requires a matching digest and revalidation. Older unsealed captures remain available for offline analysis. A free-tier acknowledgement cannot verify provider billing.
+
+Generation isolates each packet's vocabulary. Unknown drawing operations go to review proposals. Preview uses the bundled renderer and verifies supplied packets. Replaying the three saved packets separately reproduced the YAML byte for byte. Qwen matched 75/75 and DeepSeek 36/36 anchors. Inkling retained 54/70 strict operations and 9/15 strict paths, with the existing adjudications and 30 negative cases. Structural validation alone does not establish factual correctness. Keep the checkpoint review and publication holds in place.
+
+**Combined preview.** Use `tools/arch_preview.py --replace` with a `--packet` per YAML in file order. The preview fills missing numeric fields required by the approved Reader schema from the matching pinned configuration. It never copies released values or disables cache validation. DeepSeek, Qwen and Inkling reconstructed together in the 49-model preview with the other 46 records and colours unchanged. Local Chrome checks covered all three at 1440, 390 and 320 px, including expanded diagrams and Compare. Generated profiles and diagrams remain preview data.
 
 ### 6E — Codex · Discord to GitHub Actions
 
@@ -556,7 +565,7 @@ b=build/6d6e9
 .venv/bin/python tools/arch_generate.py "$b/packet/extended.yaml" "$b/generated/inkling-2-mini.yaml"
 .venv/bin/python tools/arch_evidence.py "$b/packet/extended.yaml" "$b/generated/inkling-2-mini.yaml" "$b/evidence.json"
 .venv/bin/python tools/arch_eval.py "$b/eval.json"
-.venv/bin/python tools/arch_preview.py --name inkling-reader --packet "$b/packet/extended.yaml" "$b/generated/inkling-2-mini.yaml"
+.venv/bin/python tools/arch_preview.py --name inkling-reader --replace --packet "$b/packet/extended.yaml" "$b/generated/inkling-2-mini.yaml"
 .venv/bin/python tools/preview_release.py --serve inkling-reader --port 8795
 ```
 
@@ -594,7 +603,7 @@ Two hash seeds reproduced the saved YAML (d068214f…). Six manifests verified. 
 
 1. Run `tools/arch_generate.py build/6d6/packets/<key>.yaml build/6d6/generated/<key>.yaml` for qwen4-35b-a3b and deepseek-v3.2.
 2. Run `tools/arch_score.py qwen <yaml>` or `tools/arch_score.py deepseek <yaml>`.
-3. Run `tools/arch_preview.py --name arch-qwen4 <yaml>` or `tools/arch_preview.py --name arch-deepseek --replace <yaml>`.
+3. Run `tools/arch_preview.py --name arch-qwen4 --replace <yaml>` or `tools/arch_preview.py --name arch-deepseek --replace <yaml>`.
 4. Serve each with `tools/preview_release.py --serve <name> --port <port>` using 8791 and 8792 respectively. Run `tools/check_arch_preview.py` and the focused tests under tests/test_arch_generate.py, test_lab_eval.py, test_lab_preview.py, test_qwen_lab.py and test_gemini_draft.py.
 
 **Historical pilot.**

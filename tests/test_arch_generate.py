@@ -18,6 +18,7 @@ import arch_trace as tr  # noqa: E402
 GENERATOR = [
     ROOT / "tools" / f
     for f in (
+        "research_guard.py",
         "arch_ir.py",
         "arch_visits.py",
         "arch_account.py",

@@ -222,17 +222,22 @@ def test_manual_runner_cache_and_no_retry(tmp_path, monkeypatch, status):
     monkeypatch.setattr(
         t,
         "packet",
-        lambda p: {
-            "generationConfig": {"responseJsonSchema": {"properties": {}}},
-            "contents": [{"parts": [{"text": "Research checkpoint test@pin independently."}]}],
-        },
+        lambda p, **kwargs: (
+            {
+                "generationConfig": {"responseJsonSchema": {"properties": {}}},
+                "contents": [{"parts": [{"text": "Research checkpoint test@pin independently."}]}],
+            },
+            ("test@pin", {"d": 1}, "source"),
+        ),
     )
     send = Mock(return_value=({"status": status}, None))
     monkeypatch.setattr(t, "_send", send)
     monkeypatch.setenv("GEMINI_API_KEY", "fake")
     argv = ["lab", "paper", "--runs", "2", "--fresh", "--send", "--confirm-free-tier", "--used-today", "4"]
     monkeypatch.setattr(sys, "argv", argv)
-    t.main()
+    with pytest.raises(SystemExit) as stopped:
+        t.main()
+    assert stopped.value.code == 1
     send.assert_called_once()
     folder = next((tmp_path / "build/lab66").glob("gemini-*"))
     import hashlib
@@ -244,7 +249,7 @@ def test_manual_runner_cache_and_no_retry(tmp_path, monkeypatch, status):
     monkeypatch.setattr(sys, "argv", argv[:2])
     with pytest.raises(SystemExit) as exit_info:
         t.main()
-    assert exit_info.value.code is None
+    assert exit_info.value.code == 2  # unsealed, malformed cache cannot qualify
     send.assert_called_once()
 
 

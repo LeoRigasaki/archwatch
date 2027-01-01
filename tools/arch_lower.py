@@ -8,6 +8,7 @@ code facts. Layout is computed from dependency depth. No model, family or checkp
 
 import ast
 import re
+import threading
 from collections import Counter
 
 from arch_ir import Instance, Leaf, Ref
@@ -22,6 +23,7 @@ ICONS = {
 }  # fmt: skip
 EXAMPLES = {"projection": "projection", "rmsnorm": "rmsnorm", "silu": "silu", "activation": "silu",
             "multiply": "multiply", "lookup": "lookup", "concat": "split"}  # fmt: skip
+GENERATION_LOCK = threading.Lock()
 CLASS_PREFIX = ""  # shared class-name prefix of the model being lowered; empty keeps existing labels
 FACTS = {}  # configuration facts of the model being lowered (set by the generator; read for example arguments)
 MODULE_OPS = {"projection", "lookup", "rmsnorm", "gated_rmsnorm", "layernorm", "conv", "param"}
@@ -100,6 +102,27 @@ OP_WORDS = {"topk": "Top-k", "score_softmax": "Softmax", "matmul": "Matmul", "su
             "cache": "Cache write", "hash": "Hash", "cumsum": "Running sum", "concat": "Concat", "repeat": "Repeat",
             "replace": "Replace", "attention": "Attention", "rope_tables": "RoPE tables", "layers": "Layer stack",
             "call": "Call", "select": "Select", "power": "Power"}  # fmt: skip
+# Vocabulary of trace primitives accepted by the generic node renderer. Extend only with
+# reviewed lowering code. Free text from drafts cannot register a primitive or a handler.
+DRAWING_OPS = (
+    frozenset(OP_WORDS)
+    | MODULE_OPS
+    | {
+        "helper",
+        "draft",
+        "rope",
+        "loop_control",
+        "l2_clip",
+        "scatter",
+        "split",
+        "log_scale",
+        "tanh",
+        "reshape_concat",
+        "image_preprocess",
+        "prepend",
+    }
+)
+EXAMPLE_OPS = DRAWING_OPS | {kind for _, kind in HELPER_KINDS} | {"groups", "write"}
 MAX_COLS = 9  # the widest section the Reader draws legibly (approved sections use at most 9 columns)
 
 
