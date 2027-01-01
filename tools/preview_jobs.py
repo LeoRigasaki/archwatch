@@ -28,10 +28,10 @@ Everything after that happens here, in workers that share one job store:
   after sending is uncertain; a failure before any byte was sent (``NotSent``) is a confirmed failure. Confirmed
   failures retry up to ``max_attempts``; uncertain outcomes are never re-dispatched automatically.
 * **Reconciliation.** Dispatched and uncertain jobs without a run are matched to workflow runs by the run name the
-  workflow sets from the opaque job ID (``preview-job <job_id>``). A run found makes the job ``running``; a run's
+  workflow sets from the opaque job ID and attempt (``preview-job <job_id> attempt <n>``). A run found makes the job ``running``; a run's
   conclusion finishes it. Without a run within ``uncertain_window_seconds`` the job becomes ``needs_operator``:
   GitHub cannot tell us whether it was accepted, so only an audited operator action (``release``) dispatches again.
-* **Actions inputs** carry only the opaque job ID. The workflow loads the verified request from the store
+* **Actions inputs** carry only the opaque job ID and the dispatch attempt. The workflow loads the verified request from the store
   (``run-job``), validates it against trusted configuration and, in 6E.2, performs a fixture-backed preview check.
 * **Requester updates.** Follow-ups go to the requester's own interaction webhook, ephemeral and mention-free,
   reporting job ID, state and a reason code only. Tokens expire after 15 minutes; an expired or refused token is
@@ -42,7 +42,7 @@ interaction tokens or access tokens.
 
 Usage:
     python tools/preview_jobs.py worker [--once] | reconcile | notify | status JOB | release JOB --actor NAME REASON
-    python tools/preview_jobs.py run-job --job-id JOB      # what the inactive workflow template runs
+    python tools/preview_jobs.py run-job --job-id JOB --attempt N   # what the inactive workflow template runs
     python tools/preview_jobs.py demo                      # local end-to-end run with mocked Discord and GitHub
 """
 
@@ -70,6 +70,9 @@ for p in (ROOT / "reader", ROOT / "src", ROOT / "tools"):
 
 LOG = logging.getLogger("archwatch.preview_jobs")
 ACTIVE = ("queued", "dispatching", "dispatched", "uncertain", "running")
+# Equivalent requests are grouped while a job is active *or* waits for an operator: an unresolved dispatch outcome
+# must not be side-stepped by a fresh /add for the same target (6E.2 audit fix).
+GUARDED = (*ACTIVE, "needs_operator")
 TERMINAL = ("complete", "blocked", "failed", "needs_operator")
 REPORTED = ("running", "complete", "blocked", "failed", "needs_operator")
 JOB_ID = re.compile(r"job-[0-9a-f]{32}")
@@ -134,16 +137,23 @@ SCHEMA = [
         lease_token TEXT, lease_owner TEXT, lease_expires DOUBLE PRECISION, sent_at DOUBLE PRECISION,
         run_id BIGINT, run_url TEXT, reason TEXT, result_json TEXT,
         notify_app TEXT, notify_token TEXT, token_expires DOUBLE PRECISION, notified_state TEXT,
-        created DOUBLE PRECISION NOT NULL, updated DOUBLE PRECISION NOT NULL)""",
-    """CREATE UNIQUE INDEX IF NOT EXISTS preview_jobs_active_equivalent ON preview_jobs(equivalence_key)
-        WHERE state IN ('queued','dispatching','dispatched','uncertain','running')""",
+        created DOUBLE PRECISION NOT NULL, updated DOUBLE PRECISION NOT NULL, result_attempt INTEGER)""",
+    # Every request ID ever accepted, with its content digest and the job it belongs to, including requests grouped
+    # with an existing equivalent job. Redelivery resolves here, whatever state the job is in.
+    """CREATE TABLE IF NOT EXISTS preview_job_requests(request_id TEXT PRIMARY KEY, request_sha256 TEXT NOT NULL,
+        job_id TEXT NOT NULL, grouped INTEGER NOT NULL, created DOUBLE PRECISION NOT NULL)""",
+    "DROP INDEX IF EXISTS preview_jobs_active_equivalent",  # 2902e99: covered only the active states
+    """CREATE UNIQUE INDEX IF NOT EXISTS preview_jobs_guarded_equivalent ON preview_jobs(equivalence_key)
+        WHERE state IN ('queued','dispatching','dispatched','uncertain','running','needs_operator')""",
     "CREATE INDEX IF NOT EXISTS preview_jobs_state ON preview_jobs(state, created)",
     """CREATE TABLE IF NOT EXISTS preview_job_events(ts DOUBLE PRECISION NOT NULL, job_id TEXT NOT NULL,
         event TEXT NOT NULL, detail TEXT NOT NULL)""",
 ]
 COLUMNS = ("job_id", "request_id", "equivalence_key", "request_json", "request_sha256", "requester", "state", "attempts",
            "max_attempts", "lease_token", "lease_owner", "lease_expires", "sent_at", "run_id", "run_url", "reason",
-           "result_json", "notify_app", "notify_token", "token_expires", "notified_state", "created", "updated")  # fmt: skip
+           "result_json", "notify_app", "notify_token", "token_expires", "notified_state", "created", "updated",
+           "result_attempt")  # fmt: skip
+MIGRATIONS = ["ALTER TABLE preview_jobs ADD COLUMN result_attempt INTEGER"]  # stores created at 2902e99
 
 
 class JobStore:
@@ -182,6 +192,10 @@ class JobStore:
                 raise StoreUnavailable(type(error).__name__) from error
             raise
 
+    def _remember(self, cur, request_id, identity, job_id, grouped, now):
+        cur.execute(self._q("INSERT INTO preview_job_requests VALUES(?,?,?,?,?)"),
+                    (request_id, identity, job_id, int(grouped), now))  # fmt: skip
+
     # -- submission --------------------------------------------------------------------------------------------
     def submit(self, request, identity, *, max_attempts, notify_app=None, notify_token=None, token_expires=None,
                now=None):  # fmt: skip
@@ -192,15 +206,24 @@ class JobStore:
         key = equivalence_key(request)
 
         def go(cur):
+            cur.execute(self._q("SELECT request_sha256, job_id FROM preview_job_requests WHERE request_id=?"),
+                        (request["request_id"],))  # fmt: skip
+            known = cur.fetchone()
+            if known:  # redelivery: the original job, even if it finished or the request was grouped with another
+                if known[0] != identity:
+                    raise Conflict("request ID reused for a different request")
+                return "duplicate", self._row(cur, known[1])
             existing = self._row(cur, job_id)
-            if existing:
+            if existing:  # a job created before the request table existed
                 if existing["request_sha256"] != identity:
                     raise Conflict("request ID reused for a different request")
+                self._remember(cur, request["request_id"], identity, job_id, False, now)
                 return "duplicate", existing
             cur.execute(self._q(f"SELECT job_id FROM preview_jobs WHERE equivalence_key=? AND state IN "
-                                f"({','.join('?' * len(ACTIVE))})"), (key, *ACTIVE))  # fmt: skip
+                                f"({','.join('?' * len(GUARDED))})"), (key, *GUARDED))  # fmt: skip
             other = cur.fetchone()
             if other:
+                self._remember(cur, request["request_id"], identity, other[0], True, now)
                 self._event(cur, now, other[0], "equivalent_request", request_id=request["request_id"])
                 return "equivalent", self._row(cur, other[0])
             values = dict(job_id=job_id, request_id=request["request_id"], equivalence_key=key,
@@ -209,9 +232,10 @@ class JobStore:
                           max_attempts=max_attempts, lease_token=None, lease_owner=None, lease_expires=None,
                           sent_at=None, run_id=None, run_url=None, reason=None, result_json=None,
                           notify_app=notify_app, notify_token=notify_token, token_expires=token_expires,
-                          notified_state="queued", created=now, updated=now)  # fmt: skip
+                          notified_state="queued", created=now, updated=now, result_attempt=None)  # fmt: skip
             cur.execute(self._q(f"INSERT INTO preview_jobs({', '.join(COLUMNS)}) VALUES({','.join('?' * len(COLUMNS))})"),
                         tuple(values[c] for c in COLUMNS))  # fmt: skip
+            self._remember(cur, request["request_id"], identity, job_id, False, now)
             self._event(cur, now, job_id, "queued", resolution=request["resolution"]["status"])
             return "created", values
 
@@ -222,6 +246,8 @@ class JobStore:
         cur.execute(self._q("SELECT job_id, sent_at, attempts, max_attempts FROM preview_jobs WHERE state='dispatching' "
                             "AND lease_expires<?"), (now,))  # fmt: skip
         for job_id, sent_at, attempts, max_attempts in cur.fetchall():
+            if self._finish_pending(cur, job_id, now, "lease_expired_after_result"):
+                continue
             if sent_at is not None:  # GitHub may have accepted it: never back to the queue
                 state, reason = "uncertain", "lease_expired_after_send"
             elif attempts >= max_attempts:
@@ -275,6 +301,12 @@ class JobStore:
         def go(cur):
             job = self._leased(cur, job_id, token, now)
             clear = dict(lease_token=None, lease_owner=None, lease_expires=None)
+            if job["result_json"] and job["result_attempt"] == job["attempts"]:
+                # The workflow already reported for this attempt (it ran before GitHub's response reached us): the
+                # run provably exists, so whatever the response says, the recorded result stands.
+                self._set(cur, job_id, now, run_id=run_id or job["run_id"], run_url=run_url or job["run_url"], **clear)
+                state = self._finish_pending(cur, job_id, now, f"result_before_ack_{outcome}")
+                return state
             if outcome == "accepted":
                 state = "running" if run_id else "dispatched"
                 self._set(cur, job_id, now, state=state, run_id=run_id, run_url=run_url, reason=reason or None, **clear)
@@ -287,6 +319,50 @@ class JobStore:
             else:
                 raise ValueError(f"unknown dispatch outcome {outcome}")
             self._event(cur, now, job_id, state, outcome=outcome, reason=reason, run_id=run_id)
+            return state
+
+        return self._run(go)
+
+    def _finish_pending(self, cur, job_id, now, event):
+        """Apply a result recorded while the dispatch was still leased. Returns the new state, or None."""
+        job = self._row(cur, job_id)
+        if not (job and job["result_json"] and job["result_attempt"] == job["attempts"]):
+            return None
+        state = json.loads(job["result_json"])["state"]
+        self._set(cur, job_id, now, state=state, reason=json.loads(job["result_json"])["outcome"], lease_token=None,
+                  lease_owner=None, lease_expires=None)  # fmt: skip
+        self._event(cur, now, job_id, state, reason=event, attempt=job["attempts"])
+        return state
+
+    def record_result(self, job_id, attempt, state, result, now=None):
+        """A workflow run's result, bound to its job and dispatch attempt, safe in either order with the dispatch
+        response: recorded while the dispatch is still leased, it is applied when the worker records GitHub's
+        answer (or the lease expires); recorded afterwards, it finishes the job at once. A result for an older
+        attempt, or a second result for the same attempt, is refused and never overwrites."""
+        now = time.time() if now is None else now
+        if state not in ("complete", "blocked"):
+            raise ValueError("invalid_result_state")
+
+        def go(cur):
+            job = self._row(cur, job_id)
+            if job is None:
+                raise ValueError("unknown_job")
+            if type(attempt) is not int or attempt != job["attempts"] or attempt < 1:
+                self._event(cur, now, job_id, "result_refused", reason="stale_attempt", attempt=attempt
+                            if type(attempt) is int else None)  # fmt: skip
+                raise ValueError("stale_attempt")
+            if job["result_json"]:
+                raise ValueError("result_recorded")
+            payload = json.dumps(dict(result, state=state, attempt=attempt), sort_keys=True)
+            if job["state"] == "dispatching":
+                self._set(cur, job_id, now, result_json=payload, result_attempt=attempt)
+                self._event(cur, now, job_id, "result_pending_ack", attempt=attempt, outcome=result["outcome"])
+                return "dispatching"
+            if job["state"] not in ("dispatched", "uncertain", "running", "needs_operator"):
+                raise ValueError(f"result_not_expected_{job['state']}")
+            self._set(cur, job_id, now, state=state, reason=result["outcome"], result_json=payload,
+                      result_attempt=attempt)  # fmt: skip
+            self._event(cur, now, job_id, state, reason=result["outcome"], attempt=attempt)
             return state
 
         return self._run(go)
@@ -378,8 +454,15 @@ class SQLiteJobStore(JobStore):
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with self._tx() as cur:
+                cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='preview_jobs'")
+                existed = cur.fetchone() is not None
                 for statement in SCHEMA:
                     cur.execute(statement.replace("DOUBLE PRECISION", "REAL").replace("BIGINT", "INTEGER"))
+                if existed:
+                    cur.execute("PRAGMA table_info(preview_jobs)")
+                    if "result_attempt" not in {r[1] for r in cur.fetchall()}:
+                        for statement in MIGRATIONS:
+                            cur.execute(statement)
         except (OSError, sqlite3.Error) as error:
             raise StoreUnavailable(type(error).__name__) from error
 
@@ -420,6 +503,8 @@ class PostgresJobStore(JobStore):
         with self._tx() as cur:
             for statement in SCHEMA:
                 cur.execute(statement)
+            for statement in MIGRATIONS:
+                cur.execute(statement.replace("ADD COLUMN", "ADD COLUMN IF NOT EXISTS"))
 
     def _tx(self):
         store = self
@@ -477,13 +562,16 @@ class ActionsAdapter:
         return {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
                 "Authorization": f"Bearer {token}"}  # fmt: skip
 
-    def dispatch(self, job_id):
-        """Returns (outcome, run_id, run_url, reason). Inputs hold only the opaque job ID."""
-        if not JOB_ID.fullmatch(job_id):
+    def dispatch(self, job_id, attempt):
+        """Returns (outcome, run_id, run_url, reason). Inputs hold only the opaque job ID and the attempt number,
+        which binds the run's result to this dispatch attempt."""
+        if not JOB_ID.fullmatch(job_id) or type(attempt) is not int or attempt < 1:
             return "not_sent", None, None, "invalid_job_id"
         if self.transport is None:
             return "not_sent", None, None, "dispatch_disabled"
-        body = json.dumps({"ref": self.ref, "inputs": {"job_id": job_id}}, sort_keys=True).encode()
+        body = json.dumps(
+            {"ref": self.ref, "inputs": {"job_id": job_id, "attempt": str(attempt)}}, sort_keys=True
+        ).encode()
         try:
             status, payload = self.transport("POST", f"{self.base}/workflows/{self.workflow}/dispatches",
                                              self._headers(), body)  # fmt: skip
@@ -528,7 +616,7 @@ def dispatch_once(store, adapter, worker, jobs_config, now=None):
     if job is None:
         return None
     store.mark_sent(job["job_id"], token, now=now)
-    outcome, run_id, run_url, reason = adapter.dispatch(job["job_id"])
+    outcome, run_id, run_url, reason = adapter.dispatch(job["job_id"], job["attempts"])
     try:
         state = store.record_dispatch(job["job_id"], token, outcome, run_id=run_id, run_url=run_url, reason=reason,
                                       now=None if now is None else now + 1)  # fmt: skip
@@ -537,6 +625,11 @@ def dispatch_once(store, adapter, worker, jobs_config, now=None):
         return "stale"
     _log("dispatch", job_id=job["job_id"], outcome=outcome, reason=reason, state=state)
     return state
+
+
+def run_name(prefix, job_id, attempt):
+    """The template's run-name: job and dispatch attempt, so a released job's second run is not a duplicate."""
+    return f"{prefix} {job_id} attempt {attempt}"
 
 
 def reconcile(store, adapter, jobs_config, now=None):
@@ -558,7 +651,7 @@ def reconcile(store, adapter, jobs_config, now=None):
         for job in unmatched:
             if runs is None:
                 break
-            title = f"{prefix} {job['job_id']}"
+            title = run_name(prefix, job["job_id"], job["attempts"])
             found = [r for r in runs if r[1] == title]
             if len(found) > 1:
                 store.transition(job["job_id"], ("dispatched", "uncertain"), "needs_operator", reason="several_runs",
@@ -589,12 +682,15 @@ def reconcile(store, adapter, jobs_config, now=None):
     return changed
 
 
-def execute_job(store, job_id, intake_config, sources=None, now=None):
-    """What the workflow runs: load the verified request by opaque ID and check it (fixture-backed in 6E.2)."""
+def execute_job(store, job_id, attempt, intake_config, sources=None, now=None):
+    """What the workflow runs: load the verified request by opaque ID and check it (fixture-backed in 6E.2). The
+    result is recorded for ``attempt``, the dispatch attempt that started this run."""
     import discord_intake
 
-    if not JOB_ID.fullmatch(job_id or ""):
+    if not isinstance(job_id, str) or not JOB_ID.fullmatch(job_id):
         raise ValueError("invalid_job_id")
+    if type(attempt) is not int or attempt < 1:
+        raise ValueError("invalid_attempt")
     job = store.get(job_id)
     if job is None:
         raise ValueError("unknown_job")
@@ -613,10 +709,9 @@ def execute_job(store, job_id, intake_config, sources=None, now=None):
         state, result = "blocked", dict(outcome="verified_revision_not_found")
     else:
         state, result = "blocked", dict(outcome="resolution_pending_requires_hub_resolution")
-    done = store.transition(job_id, ("dispatched", "uncertain", "running"), state, reason=result["outcome"],
-                            result_json=json.dumps(result, sort_keys=True), now=now)  # fmt: skip
-    _log("job_result", job_id=job_id, state=state if done else "unchanged", reason=result["outcome"])
-    return state if done else job["state"]
+    recorded = store.record_result(job_id, attempt, state, result, now=now)
+    _log("job_result", job_id=job_id, attempt=attempt, state=recorded, reason=result["outcome"])
+    return state if recorded == "dispatching" else recorded
 
 
 # ---------------------------------------------------------------------------------------------- requester updates
@@ -716,7 +811,7 @@ def demo():
     while dispatch_once(store, adapter, "demo-worker", jobs_cfg):
         pass
     for job in store.jobs(*ACTIVE):
-        execute_job(store, job["job_id"], cfg)
+        execute_job(store, job["job_id"], job["attempts"], cfg)
     notify(store, discord, jobs_cfg)
     for job in store.jobs(*ACTIVE, *TERMINAL):
         print(f"{job['job_id']}: {job['state']} ({job['reason']})")
@@ -742,6 +837,7 @@ def main(argv=None):
     r.add_argument("reason")
     j = sub.add_parser("run-job")
     j.add_argument("--job-id", required=True)
+    j.add_argument("--attempt", type=int, required=True)
     args = parser.parse_args(argv)
     if args.command == "demo":
         return demo()
@@ -750,11 +846,11 @@ def main(argv=None):
     intake_cfg = discord_intake.load_config()
     if args.command == "run-job":
         try:
-            state = execute_job(store, args.job_id, intake_cfg)
+            state = execute_job(store, args.job_id, args.attempt, intake_cfg)
         except (ValueError, discord_intake.ConfigError) as error:
             print(f"job refused: {str(error)[:120]}", file=sys.stderr)
             raise SystemExit(2) from None
-        print(json.dumps(dict(job_id=args.job_id, state=state)))
+        print(json.dumps(dict(job_id=args.job_id, attempt=args.attempt, state=state)))
         return None
     if args.command == "status":
         job = store.get(args.job_id)

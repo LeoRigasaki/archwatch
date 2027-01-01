@@ -557,9 +557,10 @@ class Intake:
             return ("Not confirmed: the ArchWatch job store is unavailable, so this request could not be recorded. "
                     "Send /add again later.")  # fmt: skip
         status, job = result
-        if status == "duplicate":
-            _log("duplicate", request_id=rid, job_id=jid)
-            return f"Already queued as job {jid}; this delivery was a duplicate. Nothing new was queued."
+        if status == "duplicate":  # the original job, even if the request was grouped or the job has finished
+            _log("duplicate", request_id=rid, job_id=job["job_id"])
+            return (f"Already recorded as job {job['job_id']} ({job['state']}); this delivery was a duplicate. "
+                    "Nothing new was queued.")  # fmt: skip
         if status == "equivalent":
             _log("equivalent", request_id=rid, job_id=job["job_id"])
             return (f"An equivalent preview is already active as job {job['job_id']} ({job['state']}). "

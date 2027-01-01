@@ -370,7 +370,7 @@ def test_authorized_request_reaches_the_mocked_dispatch(tmp_path):
     )
     assert call["headers"]["Authorization"] == f"Bearer {ACTIONS_TOKEN}" and call["body"]["ref"] == "main"
     jid = pj.job_id_for(di.request_id(APP, "555555555555555555"))
-    assert call["body"]["inputs"] == {"job_id": jid}  # only the opaque job ID leaves ArchWatch
+    assert call["body"]["inputs"] == {"job_id": jid, "attempt": "1"}  # only the opaque job ID and attempt leave
     request = json.loads(it.jobs.get(jid)["request_json"])
     di.validate_request(request, config())
     assert request["selector"] == selector  # preserved byte for byte in the job store
@@ -478,12 +478,17 @@ def test_inactive_workflow_template():
     its run for correlation and loads the request from the job store."""
     template = ROOT / "docs/templates/preview-intake.yml"
     data = yaml.safe_load(template.read_text())
-    assert set(data[True]) == {"workflow_dispatch"} and set(data[True]["workflow_dispatch"]["inputs"]) == {"job_id"}
-    assert data["run-name"] == JOBS_CONFIG["run_name_prefix"] + " ${{ inputs.job_id }}"
+    assert set(data[True]) == {"workflow_dispatch"} and set(data[True]["workflow_dispatch"]["inputs"]) == {
+        "job_id",
+        "attempt",
+    }
+    assert data["run-name"] == pj.run_name(
+        JOBS_CONFIG["run_name_prefix"], "${{ inputs.job_id }}", "${{ inputs.attempt }}"
+    )
     assert data["permissions"] == {"contents": "read"}
     steps = [st for j in data["jobs"].values() for st in j["steps"]]
     runs = " ".join(str(st.get("run", "")) for st in steps)
-    assert 'preview_jobs.py run-job --job-id "$JOB_ID"' in runs and "${{" not in runs  # inputs only via env
+    assert 'preview_jobs.py run-job --job-id "$JOB_ID" --attempt "$ATTEMPT"' in runs and "${{" not in runs
     assert "selector" not in template.read_text().split("jobs:")[1]
     assert not (ROOT / ".github/workflows/preview-intake.yml").exists()
 

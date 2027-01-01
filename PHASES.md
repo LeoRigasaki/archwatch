@@ -661,6 +661,29 @@ Branch `feat/6e2-durable-preview-jobs` from `main` at `c2bff11`. Design, states,
 - Lint, format and `git diff --check` pass.
 - The release build from this branch and from `origin/main` (`c2bff11`) is byte-identical: 98 files, Reader `3677565414dd…`, Compare `568159b10ecc…`. No workflow, catalog, hold, ledger registry or checksum change.
 
+**6E.2 audit fixes (after `2902e99`).** Codex reproduced three job-state defects. Each is fixed and covered by regressions that failed on `2902e99`.
+
+1. **Grouped request identity.**
+   - *Before:* interaction B, grouped with A's active job, created a second job when redelivered after A finished.
+   - *After:* `preview_job_requests` records every accepted request ID, digest and job atomically, grouped requests included. Redelivery resolves to the original job in any state, after a restart too. Conflicting content is still refused, and `/status` stays requester-only.
+2. **Guard through `needs_operator`.**
+   - *Before:* a fresh equivalent `/add` after a job reached `needs_operator` created and dispatched a second job.
+   - *After:* the equivalence index and lookup cover `needs_operator`, so an equivalent request returns the existing blocker and nothing becomes dispatchable. The audited `release` path is unchanged. Stores created at `2902e99` get the wider index on reopening.
+3. **Result before the dispatch response.**
+   - *Before:* a workflow that finished inside the mocked dispatch call had its result discarded (`dispatching` at the time), and reconciliation later failed the job as `run_succeeded_without_result`.
+   - *After:* results are bound to job and dispatch attempt (Actions inputs `job_id` and `attempt`; run names include the attempt). A result recorded while the dispatch is still leased is applied when the worker records any outcome or the lease expires, so a late acknowledgement preserves complete or blocked. Stale-attempt and repeated results are refused.
+
+**Audit-fix verification.**
+
+- `tests/test_preview_jobs_fixes.py`: 27 passed on SQLite and on the temporary PostgreSQL cluster under `ARCHWATCH_REQUIRE_SHARED_QUOTA=1`. They cover both event orders (200, 204, timeout and 503 acknowledgements after a finished run), blocked results, stale attempts, lease expiry with a pending result, concurrent equivalent submitters in 6 spawned processes, reopened stores and the migration from the old index. All 25 that existed before the fix failed on `2902e99`.
+- `tests/test_preview_jobs.py`: 41 passed. `tests/test_discord_intake.py`: 81 passed.
+- Lint, format and `git diff --check` pass.
+- The commit hook ran the broad offline suite once. No architecture, release or browser path changed.
+
+Notification deduplication and expired-token cleanup stay deferred, live follow-ups stay inactive, and `/status` is the progress interface.
+
+**Next.** Hub resolution, evidence collection, preview generation and the manual approval flow (`/add` → verified preview → manual approval), as their own assignment.
+
 **Limitations.** The job run is a fixture-backed validation only. Operator review is required when GitHub cannot confirm a run. Workers are serialized on one advisory lock. There is no cancellation, and no bot message after token expiry. No live transports.
 
 **Next — 6E.3.** Inside the job: Hub resolution of pending selectors (`onboard.resolve`), evidence collection into a ledger, packet building and preview builds reported through the job store. Research stays behind the 6E.0 gates, and activation remains a separate owner decision.

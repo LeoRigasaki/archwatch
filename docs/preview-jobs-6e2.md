@@ -21,7 +21,8 @@ GitHub runs:
 
 - Runs for a workflow are listed with `event` and `created` filters, and each carries `display_title`, `status` and
   `conclusion`.
-- `run-name` may reference `inputs`. The template sets `run-name: preview-job ${{ inputs.job_id }}`.
+- `run-name` may reference `inputs`. The template sets `run-name: preview-job ${{ inputs.job_id }} attempt
+  ${{ inputs.attempt }}`.
 
 Discord:
 
@@ -58,14 +59,18 @@ Measured offline:
 - **Shared:** `PostgresJobStore` (`ARCHWATCH_JOBS_DSN`). Each transaction holds
   `pg_advisory_xact_lock(hashtext('archwatch-preview-jobs'))`, so workers on every host are serialized.
 
-The job tables (`preview_jobs`, `preview_job_events`) are separate from quota accounting.
+The job tables (`preview_jobs`, `preview_job_requests`, `preview_job_events`) are separate from quota accounting.
 
 - **Identity.** `job_id = job-` followed by 32 hex characters of SHA-256 over the request ID, which is itself derived
-  from the application and interaction IDs. A redelivered interaction is the same job. Reusing a request ID for
-  different content raises `Conflict`.
-- **Equivalence.** A partial unique index allows one *active* job per key: checkpoint and revision, or the
-  normalised unresolved selector. An equivalent request returns the existing job and records an audit event. Once
-  the job is terminal, a new request creates a new job.
+  from the application and interaction IDs. `preview_job_requests` records every accepted request ID with its
+  content digest and its job, in the same transaction as the job or the grouping. That includes requests grouped
+  with an existing equivalent job. A redelivered interaction therefore resolves to its original job in any state,
+  after a restart too. Reusing a request ID for different content raises `Conflict`.
+- **Equivalence.** A partial unique index allows one *guarded* job per key: checkpoint and revision, or the
+  normalised unresolved selector. Guarded means active (queued, dispatching, dispatched, uncertain, running) or
+  `needs_operator`. An equivalent request returns the existing job and its state, including an operator blocker,
+  and records an audit event. Once the job is complete, blocked or failed, a new request creates a new job. Stores
+  created at `2902e99` get the wider index when they are reopened.
 - **Exact data.** The full request document (exact selector, resolution, bound interaction) is stored. The
   interaction token is stored only for follow-ups, with its expiry, and is purged when it expires, when Discord
   refuses it, or after the terminal report.
@@ -110,16 +115,30 @@ twice on its own.
 
 ## Actions handoff
 
-`ActionsAdapter` targets only the destination in `config/discord_intake.yaml`, and its inputs are `{"job_id": …}`.
+`ActionsAdapter` targets only the destination in `config/discord_intake.yaml`, and its inputs are
+`{"job_id": …, "attempt": "<n>"}`.
 Selectors, interaction tokens and request data never reach Actions inputs or logs. `docs/templates/preview-intake.yml`
 remains an inactive template (outside `.github/workflows`). It names the run for correlation and runs
-`preview_jobs.py run-job --job-id "$JOB_ID"`, which:
+`preview_jobs.py run-job --job-id "$JOB_ID" --attempt "$ATTEMPT"`, which:
 
 1. loads the request from the store;
 2. validates it against the trusted configuration;
 3. checks that its digest and job ID match the stored identity;
 4. in 6E.2, performs a fixture-backed check: a verified catalogued or registered revision completes as
    `preview_request_validated`, while a pending selector is `blocked` (`resolution_pending_requires_hub_resolution`).
+
+**Result and dispatch, in either order.** `record_result(job, attempt, state, result)` binds a result to its
+dispatch attempt.
+
+- **The run finishes first.** If the job is still `dispatching` (the workflow finished before the worker recorded
+  GitHub's response), the result is stored as pending for that attempt. When the worker records any dispatch outcome
+  (accepted, 204, 5xx or timeout), or the lease expires, the pending result is applied and the job becomes complete
+  or blocked. The run provably exists, so nothing is discarded or re-dispatched.
+- **The dispatch response arrives first.** The result finishes the job at once.
+- **Stale or repeated results.** A result for an older attempt is refused (`stale_attempt`), and so is a second
+  result for the same attempt (`result_recorded`). Neither overwrites anything.
+- **Correlation.** Run names include the attempt, so the stale run of an operator-released job never makes the new
+  run look duplicated.
 
 ## Requester updates
 
@@ -146,6 +165,8 @@ uv run python tools/preview_jobs.py release JOB --actor NAME "checked GitHub: no
 
 ## Verification (at commit)
 
+- `tests/test_preview_jobs_fixes.py`: 27 audit-fix regressions on SQLite and PostgreSQL. All 25 that existed before
+  the fix failed on `2902e99`.
 - `tests/test_preview_jobs.py`: 41 tests, including the PostgreSQL races. `tests/test_discord_intake.py`: 81 tests.
 - Full offline suite with local evidence and the shared-quota tests required: 1,489 passed.
 - Clean clone: 1,376 passed, 113 skipped, 0 failed, 0 errors.

@@ -159,7 +159,7 @@ def test_dispatch_outcomes(store, response, state, reason):
     assert pj.dispatch_once(store, adapter(t), "w", CFG, now=NOW) == state
     job = store.jobs(*pj.ACTIVE, *pj.TERMINAL)[0]
     assert (job["state"], job["reason"]) == (state, reason)
-    assert t.calls[0]["body"]["inputs"] == {"job_id": job["job_id"]}
+    assert t.calls[0]["body"]["inputs"] == {"job_id": job["job_id"], "attempt": "1"}
     if state == "running":
         assert job["run_id"] == 42
 
@@ -246,8 +246,10 @@ class GitHub:
         return 200, {"workflow_runs": [dict(id=i, display_title=r["title"], status=r["status"], conclusion=r["conclusion"],
                                             html_url=f"https://h/{i}") for i, r in self.runs.items()]}  # fmt: skip
 
-    def add_run(self, rid, job_id, status="in_progress", conclusion=None):
-        self.runs[rid] = dict(title=f"{CFG['run_name_prefix']} {job_id}", status=status, conclusion=conclusion)
+    def add_run(self, rid, job_id, status="in_progress", conclusion=None, attempt=1):
+        self.runs[rid] = dict(
+            title=pj.run_name(CFG["run_name_prefix"], job_id, attempt), status=status, conclusion=conclusion
+        )
 
 
 def test_reconciliation_correlates_accepted_and_uncertain_dispatches(store):
@@ -329,13 +331,13 @@ def test_run_job_loads_the_request_by_opaque_id_and_reports(store):
     _, pending = submit(store, iid="555555555555555602", selector="Completely Unknown Model")
     for _ in range(2):
         pj.dispatch_once(store, adapter(Recorder()), "w", CFG, now=NOW)
-    assert pj.execute_job(store, done["job_id"], config(), sources=SOURCES) == "complete"
-    assert pj.execute_job(store, pending["job_id"], config(), sources=SOURCES) == "blocked"
+    assert pj.execute_job(store, done["job_id"], 1, config(), sources=SOURCES) == "complete"
+    assert pj.execute_job(store, pending["job_id"], 1, config(), sources=SOURCES) == "blocked"
     assert json.loads(store.get(done["job_id"])["result_json"])["outcome"] == "preview_request_validated"
     assert store.get(pending["job_id"])["reason"] == "resolution_pending_requires_hub_resolution"
     for bad, error in (("job-" + "f" * 32, "unknown_job"), ("not-a-job", "invalid_job_id"), (None, "invalid_job_id")):
         with pytest.raises(ValueError, match=error):
-            pj.execute_job(store, bad, config(), sources=SOURCES)
+            pj.execute_job(store, bad, 1, config(), sources=SOURCES)
 
 
 def test_run_job_refuses_a_tampered_stored_request(store):
@@ -346,12 +348,12 @@ def test_run_job_refuses_a_tampered_stored_request(store):
     with sqlite3.connect(store.path) as db:
         db.execute("UPDATE preview_jobs SET request_json=? WHERE job_id=?", (json.dumps(request), job["job_id"]))
     with pytest.raises(ValueError, match="stored_request_mismatch"):
-        pj.execute_job(store, job["job_id"], config(), sources=SOURCES)
+        pj.execute_job(store, job["job_id"], 1, config(), sources=SOURCES)
     request["destination"]["ref"] = "attacker"
     with sqlite3.connect(store.path) as db:
         db.execute("UPDATE preview_jobs SET request_json=? WHERE job_id=?", (json.dumps(request), job["job_id"]))
     with pytest.raises(ValueError, match="destination"):
-        pj.execute_job(store, job["job_id"], config(), sources=SOURCES)
+        pj.execute_job(store, job["job_id"], 1, config(), sources=SOURCES)
 
 
 def test_run_job_cli_output_is_redacted(store, capsys, monkeypatch):
@@ -360,9 +362,9 @@ def test_run_job_cli_output_is_redacted(store, capsys, monkeypatch):
     monkeypatch.setattr(pj, "open_store", lambda *a, **k: store)
     trusted = config()
     monkeypatch.setattr(di, "load_config", lambda path=None: trusted)
-    pj.main(["run-job", "--job-id", job["job_id"]])
+    pj.main(["run-job", "--job-id", job["job_id"], "--attempt", "1"])
     with pytest.raises(SystemExit):
-        pj.main(["run-job", "--job-id", "job-" + "e" * 32])
+        pj.main(["run-job", "--job-id", "job-" + "e" * 32, "--attempt", "1"])
     out = capsys.readouterr()
     assert MARK not in out.out + out.err and json.loads(out.out)["state"] == "blocked"
 
@@ -384,7 +386,7 @@ def test_followups_report_each_state_once_redacted_and_ephemeral(store, caplog):
     d = Discord()
     assert pj.notify(store, d, CFG, now=NOW + 5) == [job["job_id"]]  # running
     assert pj.notify(store, d, CFG, now=NOW + 6) == []  # not repeated
-    pj.execute_job(store, job["job_id"], config(), sources=SOURCES)
+    pj.execute_job(store, job["job_id"], 1, config(), sources=SOURCES)
     pj.notify(store, d, CFG, now=NOW + 7)  # blocked
     assert len(d.calls) == 2
     assert "running" in d.calls[0]["body"]["content"] and "blocked" in d.calls[1]["body"]["content"]
