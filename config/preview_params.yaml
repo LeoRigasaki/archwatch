@@ -1,0 +1,36 @@
+# Reader diagram parameters that a generated preview may take from the pinned checkpoint configuration (Phase 6E.0).
+#
+# Each field names its meaning, its type and the configuration paths that carry it, in priority order. Nothing is
+# inferred from a field's name and no value is ever copied from an approved record. A value the generator computed
+# is kept; a configuration value that disagrees with it, two aliases that disagree, or a value of the wrong type is
+# refused. tools/preview_params.py applies this to new and replacement previews; Reader validation still runs after.
+version: 1
+fields:
+  indexer_compress_ratio:
+    meaning: tokens summarised by one compressed sparse-indexer key
+    type: int
+    sources: [text_config.indexer_compress_ratio, indexer_compress_ratio]
+  indexer_head_dim:
+    meaning: width of one sparse-indexer key head
+    type: int
+    sources: [text_config.indexer_head_dim, indexer_head_dim, index_head_dim]
+  indexer_kv_heads:
+    meaning: number of sparse-indexer key heads
+    type: int
+    sources: [text_config.indexer_kv_heads, indexer_kv_heads]
+  ngram_size:
+    meaning: token history length of the per-layer n-gram embedding
+    type: int
+    sources: [text_config.ngram_size, ngram_size]
+  ple_conv_kernel_size:
+    meaning: convolution width of the per-layer embedding history
+    type: int
+    sources: [text_config.ple_conv_kernel_size, ple_conv_kernel_size]
+  linear_conv_kernel:
+    meaning: short convolution width of a linear-attention mixer
+    type: int
+    sources: [text_config.linear_conv_kernel_dim, linear_conv_kernel_dim]
+  hyper_connection_multiplier:
+    meaning: residual streams kept by hyper-connections
+    type: int
+    sources: [text_config.hc_count, hc_count]

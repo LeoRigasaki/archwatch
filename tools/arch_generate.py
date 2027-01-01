@@ -169,6 +169,7 @@ def _generate(packet_path, out_path, *, analysis=False):
         doc = dict(version=2, models=[entry], **({"kinds": new_kinds} if new_kinds else {}))
         write_candidate(doc, out_path)
         provenance = dict(packet=str(packet_path), packet_sha256=result["packet_sha256"], root=root,
+                          cache_runtime=cache_runtime(src, root, urls, titles, result["cache"]),
                           parameters=result["parameters"], cache=result["cache"], draft_state=result["draft_state"],
                           loop_config_origin=result["loop_config_origin"], visits=len(trace["visits"]),
                           drafter=(drafter or {}).get("provenance"),
@@ -414,6 +415,7 @@ def _generate(packet_path, out_path, *, analysis=False):
         mtp=mtp,
         packet=str(packet_path),
         root=root,
+        cache_runtime=cache_runtime(src, root, urls, titles, cache),
         params_from_constructors=stored,
         params_from_headers=counts,
         stack=dict(variants=len(stack.templates), layers=n_layers),
@@ -701,6 +703,17 @@ def walk(inst, depth=0):
                 if isinstance(w, ir.Instance):
                     yield w
                     yield from walk(w, depth + 1)
+
+
+def cache_runtime(src, root, urls, titles, cache):
+    """Which implementation the cache figures describe (9E): the pinned source that builds the root module and its
+    cache state. Other runtimes (for example serving engines with different cache layouts) are not derived here and
+    are reported as unknown rather than described."""
+    path = src.where.get(root)
+    rows = (cache or {}).get("rows") if isinstance(cache, dict) else None
+    sources = sorted({r.get("source") for r in rows or [] if isinstance(r, dict) and r.get("source")})
+    return dict(implementation=titles.get(path, Path(path).name) if path else None, url=urls.get(path),
+                basis=sources or ["not recorded"], other_runtimes="unknown: not derived from pinned evidence")  # fmt: skip
 
 
 def cache_model(stack, tracer, draft, claims, layer_kind):

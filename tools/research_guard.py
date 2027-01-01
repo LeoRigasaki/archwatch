@@ -38,6 +38,8 @@ def parse(data):
     """Strict JSON for provider envelopes and research replies. No content judgement here."""
     if len(data) > MAX_REPLY:
         raise ValueError("oversized reply")
+    if (data[:3] == b"\xef\xbb\xbf") if isinstance(data, bytes) else data[:1] == "\ufeff":
+        raise ValueError("byte-order mark before JSON")  # not canonical provider output
 
     def number(value):
         n = float(value)

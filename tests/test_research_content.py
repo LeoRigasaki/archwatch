@@ -68,6 +68,12 @@ def test_envelope_parse_does_not_judge_content():
         guard.strict(envelope)
 
 
+@pytest.mark.parametrize("data", [b"\xef\xbb\xbf{}", "\ufeff{}"])
+def test_byte_order_mark_is_refused(data):
+    with pytest.raises(ValueError, match="byte-order mark"):
+        guard.parse(data)
+
+
 def test_schema_and_content_errors_are_distinct():
     base = dict(version="research-v1", checkpoint="m@r", configuration=[dict(key="w", value=3)], state=[], unknowns=[],
                 nodes=[dict(id="n", component="c", operation="op", inputs=[], output_shape="B", stages=["decode"],

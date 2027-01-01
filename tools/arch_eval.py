@@ -1114,6 +1114,20 @@ def mutate(doc, mid):
     return d
 
 
+SUPPLEMENTARY_VERSION = "supplementary-v1"  # 6E.0 additions; frozen criteria and their results are unchanged
+
+
+def supplementary_vision_rope(g, ops):
+    """9C: when the pinned vision implementation applies a rotary embedding, the generated vision scope must draw
+    one. The requirement comes from the static trace of the pinned code, never from the evaluation pack."""
+    files = {d["file"] for d in g.nodes.values() if "vision" in d["scope"]}
+    sites = sorted({(f, lo, hi) for f in files for lo, hi, op, kind, _ in ops.get(f, []) if "rope" in (op, kind)})
+    drawn = sorted(n for n, d in g.nodes.items() if "vision" in d["scope"] and d["types"] & {"rope", "rotary"})
+    return dict(id="SUPP-VIS-ROPE", version=SUPPLEMENTARY_VERSION, required=bool(sites),
+                code_sites=[f"{f}:{lo}-{hi}" for f, lo, hi in sites], drawn=drawn,
+                result="pass" if drawn or not sites else "fail")  # fmt: skip
+
+
 def evaluate_generated(doc, pack, ops, spans, prov):
     g = from_generated(doc, ops, spans, pack["schedule"])
     g.meta["provenance"] = prov
@@ -1404,6 +1418,13 @@ def main(out_path):
         ),
     }
     result["generated"]["negatives"] = negatives(doc, pack, ops, spans, prov, inv, nums, adj["invariants"], contract)
+    # Versioned supplementary checks, reported apart from the frozen results and never folded into their totals.
+    without_rope = mutate(copy.deepcopy(doc), "N25")
+    result["supplementary"] = dict(
+        version=SUPPLEMENTARY_VERSION,
+        generated=supplementary_vision_rope(g, ops),
+        vision_rope_removed=supplementary_vision_rope(evaluate_generated(without_rope, pack, ops, spans, prov)[0], ops),
+    )
     g0, g_raw, g_rep, review = hydrogen_graphs(ops, spans, model_spans)
     for key, h, rv in (
         ("hydrogen_original", g0, None),

@@ -1,0 +1,11 @@
+# Frozen DeepSeek-V3.2 Gemini research drafts (Phase 6D.6 lab, ignored build/lab66). Digests pin the exact bytes
+# scored in PHASES.md; tools/historical_gemini.py refuses any draft that no longer matches. Never resent.
+checkpoint: deepseek-ai/DeepSeek-V3.2@a7e62ac04ecb2c0a54d736dc46601c5606cf10a6
+fixture: tests/fixtures/candidates/deepseek-ai__DeepSeek-V3.2@a7e62ac04ecb2c0a54d736dc46601c5606cf10a6
+drafts:
+  - {label: Gemini 3.6 (schema trial), path: build/lab66/1.json, sha256: 50bf41e98a8c8e69bc3846f150be7ef6fb84aed605a25b159aa10109dac1f47a}
+  - {label: Gemini 3.8 Flash, path: build/lab66/gemini-3.8-flash-1798656158268628000/1.json, sha256: b3fb422360885825a1462bcdb575cb8fbb8a60444bcfcec44e1f08a0b343a1a8}
+  - {label: Gemini 4 Hydrogen, path: build/lab66/gemini-4-hydrogen-1798656158268641000/1.json, sha256: 269a6e002fb0674c3298d01336dbd289cfc9638ac85a61fb2f528b28df7d3085}
+  - {label: Gemini 3.5 Flash Lite run 1, path: build/lab66/lite-1798655287869224000/0.json, sha256: 991068834f395fa4be3744be8af5628bc15e3d60d1ea84536c4d2dd219369f96}
+  - {label: Gemini 3.5 Flash Lite run 2, path: build/lab66/lite-1798655287869224000/1.json, sha256: 7fe0a7d204595239141f6d28126014732dcb12d0f45620d884fdea8776571d80}
+  - {label: Gemini 3.5 Flash Lite run 3, path: build/lab66/lite-1798655287869224000/2.json, sha256: c037c12ff345d2477d8960d07c42643744270325c84d25c3ef4cebc1017e7484}

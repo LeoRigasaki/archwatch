@@ -62,14 +62,41 @@ def checked_input(path, packet=None):
     if key not in arch_checks.PINS:
         if packet is None:
             raise ValueError("No offline evaluation target; pass the pinned packet with --packet")
+        if Path(packet).with_name("manifest.json").is_file():
+            import arch_generate
+
+            arch_generate.verify_lineage(path, packet)
         return reconstructed(path, packet)
     result = (arch_score.score_qwen if key.startswith("qwen") else arch_score.score_deepseek)(path)
     if result["blocking_not_passed"]:
         raise ValueError(result["blocking_not_passed"])
-    packet = packet or ROOT / "build/6d6/packets" / (key + ".yaml")
-    if hashlib.sha256(Path(packet).read_bytes()).hexdigest() != arch_checks.PINS[key]:
+    scored = ROOT / "build/6d6/packets" / (key + ".yaml")
+    if hashlib.sha256(scored.read_bytes()).hexdigest() != arch_checks.PINS[key]:
+        raise ValueError("scored packet changed")
+    packet = packet or scored
+    if Path(packet).with_name("manifest.json").is_file():
+        # A builder packet: its lineage must verify and its evidence must be exactly the scored evidence.
+        import arch_generate
+
+        record = arch_generate.verify_lineage(path, packet)
+        pinned = {e["sha256"] for e in evidence_entries(yaml.safe_load(scored.read_text())) if e is not None}
+        if set(record["evidence"].values()) != pinned:
+            raise ValueError("builder packet evidence differs from the scored evidence")
+    elif hashlib.sha256(Path(packet).read_bytes()).hexdigest() != arch_checks.PINS[key]:
         raise ValueError("packet differs from scored evidence")
     return reconstructed(path, packet)
+
+
+def evidence_entries(packet):
+    """Every pinned evidence entry of a packet (the untrusted draft excluded)."""
+    for key, value in packet.items():
+        if key == "draft":
+            continue
+        items = value if isinstance(value, list) else list(value.values()) if isinstance(value, dict) and \
+            "sha256" not in value else [value]  # fmt: skip
+        for item in items:
+            if isinstance(item, dict) and "sha256" in item:
+                yield item
 
 
 def load_generated(path, packet=None):
@@ -101,19 +128,22 @@ def compile_generated(entry, concepts, approved=None):
 
 
 def complete_parameters(params, fields, packet, entry):
-    """Recover omitted numeric Reader fields from the pinned config, never from release values."""
+    """Fill Reader fields the generator left out from the pinned config through explicit mappings
+    (config/preview_params.yaml). ``fields`` are the names a replaced drawing carries: required, never their values."""
     import arch_generate
+    import preview_params
 
     key = entry["id"].split("/")[-1].lower()
     path = packet or ROOT / "build/6d6/packets" / (key + ".yaml")
     evidence = yaml.safe_load(Path(path).read_text())
     if evidence["checkpoint"] != entry["id"] + "@" + entry["revision"]:
         raise ValueError("preview configuration revision mismatch")
-    config = json.loads(arch_generate.read(evidence["config"]))
-    decoder = config.get("text_config", config)
-    for name in sorted(set(fields) - params.keys()):
-        if type(decoder.get(name)) in (int, float):
-            params[name] = decoder[name]
+    config = json.loads(arch_generate.read(evidence.get("model_config") or evidence["config"]))
+    resolved, provenance, unmapped = preview_params.resolve(params, config, required=fields)
+    params.update(resolved)
+    return dict(
+        fields={k: v for k, v in provenance.items() if v != "generated"}, approved_fields_not_generated=unmapped
+    )
 
 
 def build(name, files, replace=False, packets=None):
@@ -134,7 +164,7 @@ def build(name, files, replace=False, packets=None):
         build_dir = out / "build"
         build_dir.mkdir()
         data, diagram = wave4.build.build(build_dir / "approved.html", extra=paths, production=True)
-        ids, relabels = [], {}
+        ids, relabels, provenance = [], {}, {}
         for i, f in enumerate(files):
             entry, kinds = load_generated(f, (packets or [None] * len(files))[i])
             mid = entry["id"]
@@ -152,10 +182,9 @@ def build(name, files, replace=False, packets=None):
             relabels[mid] = kept
             at = next((i for i, m in enumerate(data["models"]) if m["id"] == mid), None)
             model, drawing = compile_generated(entry, diagram["tags"], data["models"][at] if replace else None)
+            required = diagram["models"][at]["p"].keys() if replace else ()
+            provenance[mid] = complete_parameters(drawing["p"], required, packets[i] if packets else None, entry)
             if replace:
-                complete_parameters(
-                    drawing["p"], diagram["models"][at]["p"].keys(), packets[i] if packets else None, entry
-                )
                 data["models"][at], diagram["models"][at] = model, drawing
             else:
                 data["models"].append(model)
@@ -188,7 +217,7 @@ def build(name, files, replace=False, packets=None):
                        if replace else None} for m in ids},
                    "approved_records_identical": True, "release_gaps": {},
                    "approved_kind_labels_kept": relabels, "publisher_icon_placeholders": placeholders,
-                   "preview_renderer_additions": []}  # fmt: skip
+                   "preview_renderer_additions": [], "parameter_provenance": provenance}  # fmt: skip
         (out / "preview.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
         return summary
 

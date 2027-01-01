@@ -6,7 +6,7 @@
 
 **Release state.** 49 models passed local browser checks at 1440, 390 and 320 px across 88 routes. All 47 prior Reader and Compare records match. The full offline suite, lint and formatting passed. All 98 public files matched the local release after promotion to [ArchWatch](https://archwatch.vercel.app). Reader and Compare matched [the reviewed checksums](reader/integrated/checksums.sha256) again at merge. Previous production revision `d48acce` remains the rollback target.
 
-**Housekeeping.** Phase 5D maintenance is complete on branch `chore/5d-maintenance` (see [5D](#phase-5d--maintenance)): a clean checkout of `8591caa` reproduces all 98 public files byte for byte, the superseded visit explorer and `requirements.txt` are removed, and the README counts are reconciled. Git deployment stays disabled. 6D.6 offline hardening is complete on `feat/6d6-automation-hardening`, based on 5D commit `42449de`. Review the stacked changes before starting 6E. No release change.
+**Housekeeping.** Codex merged Phase 5D (`42449de`, see [5D](#phase-5d--maintenance)) and 6D.6 offline hardening (`4138055`) into `main` at `4138055`. Phase 6E.0 automation prerequisites are complete on `feat/6e0-automation-prerequisites` (see [6E.0](#6e0--automation-prerequisites)): a shared quota ledger, fail-closed authorization, the evidence-to-packet builder and the remaining audit findings. Automated research stays disabled until the owner completes the listed prerequisites. Git deployment stays disabled. No release change.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -406,6 +406,91 @@ Generation isolates each packet's vocabulary. Unknown drawing operations go to r
 
 **Combined preview.** Use `tools/arch_preview.py --replace` with a `--packet` per YAML in file order. The preview fills missing numeric fields required by the approved Reader schema from the matching pinned configuration. It never copies released values or disables cache validation. DeepSeek, Qwen and Inkling reconstructed together in the 49-model preview with the other 46 records and colours unchanged. Local Chrome checks covered all three at 1440, 390 and 320 px, including expanded diagrams and Compare. Generated profiles and diagrams remain preview data.
 
+### 6E.0 — Automation prerequisites
+
+Branch `feat/6e0-automation-prerequisites` from `main` at `4138055`, where Codex merged 5D (`42449de`) and 6D.6 (`4138055`). Engineering foundation for 6E.1. It changes no release, catalog, hold, colour, frozen evidence, reference pack, evaluation criterion or checksum. It sends nothing to any provider or Discord. Automated research stays disabled. Design, trust boundaries, commands and owner provisioning are in [docs/automation-6e0.md](docs/automation-6e0.md).
+
+**Objectives and acceptance.**
+
+- Shared quota accounting with atomic reservations, in which no combination of runners can exceed the budget.
+- Authorization that fails closed.
+- A deterministic evidence-to-packet builder bound to its evidence.
+- Safe research content and bounded `Retry-After`.
+- Research attempts that recover without manual cleanup.
+- Generic preview parameters.
+- The audit's informational findings resolved.
+- A clean checkout that passes with no credentials.
+- The historical Gemini figures reproduced from frozen responses.
+- The three proving models regenerated deterministically.
+- The 49-model release unchanged.
+
+**Dispositions of the pre-merge audit.**
+
+| Finding | Resolution | Evidence |
+|---|---|---|
+| M1 local-only quota | `tools/quota.py`, `config/research.yaml`: SQLite (manual) and PostgreSQL (shared, per-project advisory lock) ledgers; RPM, TPM, RPD, personal reserve, project budget, duplicates, persistent cooldowns, configurable reset, expiring ceilings, emergency off, suspension, legacy import, audit without credentials. Automated mode requires policy, environment opt-in, current owner-verified billing and the shared ledger. | `tests/test_quota.py` 49 tests, including 8 fresh processes × 40 attempts reserving exactly 7 on SQLite and on a temporary PostgreSQL cluster |
+| M2 no packet builder | `tools/evidence_ledger.py`, `tools/packet_builder.py`, manifest binding and lineage in `arch_generate`, `tools/regeneration_matrix.py` | builder roles match the hand packets for all three models; Qwen4 `6e6621955546` and DeepSeek `962d73c1a885` byte-identical to the saved YAML; Inkling `0dbcafdf8cdc`, identical architecture, with repository-relative paths replacing the hand packet's absolute paths; 8/8 identical runs per model; `tests/test_packet_builder.py` 22 tests |
+| L1/L4 markup checks | `tools/research_content.py`: markup parsed in every string and key; field and reason reported; envelopes parsed for structure only; schema errors name their JSON path; a leading byte-order mark is refused | `tests/test_research_content.py` 33 tests; the audit's four accepted cases (BOM, whole-file citation, div handler, `javascript:` URL) are now refused for new research |
+| L2 unbounded Retry-After | `quota.retry_schedule`: seconds and HTTP dates; provider `Date` header against clock skew; range 60 s–1 day; beyond it, suspension until `quota.py resume` | 17 header values plus status and suspension cases in `tests/test_quota.py` |
+| L3 refused reservation blocked the folder | `tools/research_runner.py` attempt state machine for all three runners; refusals recorded and never blocking; completed and frozen exchanges immutable; interrupted attempts recovered and counted | `tests/test_quota.py`, `tests/test_inkling_correction.py`, `tests/test_research_guard.py` |
+| L5 name-matched preview parameters | `tools/preview_params.py` with `config/preview_params.yaml` (meaning, type, ordered sources) for add and replace; computed values kept; conflicts, aliases, types and unresolved mapped fields refused; unmapped approved fields reported, not guessed | `tests/test_automation_6e0.py`; Qwen4 fills the same five fields with provenance, DeepSeek additionally `indexer_head_dim` from `index_head_dim` |
+| 9A unkeyed cache digest | trust boundary documented; shared runs require an HMAC-SHA256 seal under `ARCHWATCH_CACHE_KEY` | cache tests in `tests/test_research_guard.py`, `tests/test_research_content.py` |
+| 9B citation policy | `CitationPolicy.new()` (≤60 lines, must cover code) for new replies; `historical()` for replay; frozen captures untouched | `tests/test_research_content.py` |
+| 9C vision RoPE not evaluated | `arch_eval` supplementary-v1 `SUPP-VIS-ROPE`, derived from the static trace of the pinned vision code and reported beside the frozen results | passes on the generated Inkling entry (`modeling_inkling2.py:1128-1137`, drawn) and fails with vision RoPE removed; frozen results unchanged |
+| 9D order-dependent onboarding test | root cause: `onboard.trace` dropped the identity stage when evidence was blocked, and the test accepted a directory that `test_real_formats` had partly downloaded; both fixed | new regression test; the test now requires complete evidence |
+| 9E DeepSeek runtime annotation | generated provenance names the pinned implementation the cache figures describe (`inference/model.py · a7e62ac`, registered buffers); other runtimes are reported unknown; production text not copied | `tests/test_automation_6e0.py` |
+
+**Test organization.** Markers: `evidence`, `release`, `research_replay`, `browser`, `live_provider`, `shared_quota`. `evidence_status.MissingEvidence` separates absent from changed evidence. Marked tests report absent evidence as a named skip plus a summary, or fail under `ARCHWATCH_REQUIRE_EVIDENCE=1`. The test session refuses non-loopback network access unless `ARCHWATCH_FETCH_EVIDENCE=1`.
+
+**Historical Gemini comparison** (`tools/historical_gemini.py`, frozen drafts pinned by digest in `tests/fixtures/historical/`). The figures above reproduce exactly:
+
+| Draft | Structure | Operations | Stage checks | After repair | Fused |
+|---|---|---|---|---|---|
+| Gemini 3.6 schema trial | rejected | — | — | — | — |
+| Gemini 3.8 Flash | rejected | 14/14 | 16/20 | 14/14, 20/20 after 3 repairs | — |
+| Gemini 4 Hydrogen | valid | 14/14 | 20/20 | — | `idx_k_proj_norm` |
+| Gemini 3.5 Flash Lite ×3 | valid | 2, 4 and 6/14 | 2, 2 and 4/20 | — | — |
+
+**Architecture regressions.**
+
+- Inkling frozen evaluation is unchanged: 54/70 operations, 24/26 invariants, 9/15 strict paths (15/15 adjudicated), 30/30 negatives for the intended reason, no qualification gaps.
+- Its determinism still matches the saved YAML (`d068214fa791`, hand packet).
+- Qwen4 and DeepSeek regenerate byte-identically from builder packets.
+
+**Preview and release.**
+
+- **49-model preview.** `tools/arch_preview.py --replace` with the three builder entries and packets. Lineage and evidence were verified against the scored packets. The other 46 records and all colours are identical. `check_release.py` passes on the preview for all 49 models at 1440/390/320.
+- **Generated entries.** `tools/check_preview_models.py` passes for the three at 1440/390/320:
+  - Overview, Limitations and Architecture show no overflow and no page errors.
+  - Diagrams expand and enlarge.
+  - Example panels open with details and sliders.
+  - 81/174/536 source links are all pinned.
+  - Memory estimate, Compare with its Memory view, and Finder all work.
+- **Production release.** The build is byte-identical to `origin/main`'s: 98 files, Reader `3677565414dd…` and Compare `568159b10ecc…` as pinned. `check_release.py` and 88 routes pass. No catalog, hold or checksum change.
+
+**Verification.**
+
+- **Clean clone, no credentials, remote network refused:** 1,218 passed, 107 skipped, 0 failed, 0 errors of 1,325 collected; nothing downloaded. 27 skips are named missing-evidence reports; the rest are existing local-only skips. The audit baseline was 13 failed and 21 errors.
+- **Full local evidence with `ARCHWATCH_REQUIRE_EVIDENCE=1` and `ARCHWATCH_REQUIRE_SHARED_QUOTA=1`:** 1,323 passed, 0 skipped, 0 failed before the two byte-order-mark tests were added. The commit hook's full run passed 1,325.
+- Lint, format and `git diff --check` pass. The six frozen manifests verify (`1cdc5891a248`, `2acbdc713811`, `bb6d75e8693f`, `b53cc372bd20`, `97eec048534d`, `00e11b0766eb`).
+
+**Limitations.**
+
+- The ledger counts only ArchWatch's own requests; other clients of the same provider project remain invisible.
+- The preview parameter mapping covers the fields seen so far and must grow explicitly.
+- Builder role rules are generic but proven on three real checkpoints and synthetic cases only; ambiguous evidence is refused or reported.
+- The DeepSeek memory view still shows one runtime: reviewed multi-runtime labels are not derived.
+- Evaluation packs remain per-model.
+
+**External prerequisites (owner).** None of these are done here:
+
+1. Provision a PostgreSQL database and store `ARCHWATCH_QUOTA_DSN`.
+2. Choose `ARCHWATCH_CACHE_KEY` if caches are shared.
+3. Confirm the provider ceilings and billing in the console and record the dates.
+4. Decide separately whether to enable automated research.
+
+**Next — 6E.1.** Discord command intake and a GitHub Actions workflow that calls these building blocks in preview-only mode: an owner-selected checkpoint becomes a ledger, then a packet, then a preview and blocker report. Research stays disabled until the owner completes the prerequisites above and approves enabling it.
+
 ### 6E — Codex · Discord to GitHub Actions
 
 - [ ] Implement the Discord commands above. Authenticate requests, dispatch immediately, deduplicate retries and report progress. Keep scheduled discovery optional.
@@ -691,6 +776,8 @@ uv run --frozen python tools/release.py
 uv run --frozen python tools/check_release.py
 uv run --frozen python tools/check_routes.py
 ```
+
+Phase 6E.0 commands ([docs/automation-6e0.md](docs/automation-6e0.md)): `ARCHWATCH_REQUIRE_EVIDENCE=1 uv run pytest -q` requires every local evidence file, `ARCHWATCH_REQUIRE_SHARED_QUOTA=1 uv run pytest -q tests/test_quota.py` exercises the shared ledger on a temporary PostgreSQL, `tools/historical_gemini.py` replays the frozen DeepSeek comparison, `tools/regeneration_matrix.py` regenerates the builder cases and `tools/check_preview_models.py build/previews/<name>/site <ids>` checks generated entries in a preview.
 
 PR verification runs public checks. Only trusted main runs fetch gated evidence with HF_TOKEN and run the full suite. Record the tested SHA and distinguish local, PR, main and deployed state. A green PR alone does not establish gated coverage. Deployment is manual.
 
