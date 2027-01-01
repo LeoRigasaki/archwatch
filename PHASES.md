@@ -6,7 +6,7 @@
 
 **Release state.** 49 models passed local browser checks at 1440, 390 and 320 px across 88 routes. All 47 prior Reader and Compare records match. The full offline suite, lint and formatting passed. All 98 public files matched the local release after promotion to [ArchWatch](https://archwatch.vercel.app). Reader and Compare matched [the reviewed checksums](reader/integrated/checksums.sha256) again at merge. Previous production revision `d48acce` remains the rollback target.
 
-**Housekeeping.** Phase 5D (`42449de`) and 6D.6 offline hardening (`4138055`) are on `main`. The audited 6E.0 branch through `6005b30` was fast-forwarded into `main`, including the shared quota ledger, the evidence-to-packet builder and the [evidence provenance trust root](#6e02--evidence-provenance-trust-root). The merge registers the reviewed DeepSeek-V3.2, Qwen4-35B-A3B and Inkling 2 Mini evidence ledgers. Next is 6E.1 on a fresh branch. Git deployment and automated research remain disabled.
+**Housekeeping.** Phase 5D (`42449de`) and 6D.6 offline hardening (`4138055`) are on `main`. The audited 6E.0 branch through `6005b30` was fast-forwarded into `main`, including the shared quota ledger, the evidence-to-packet builder and the [evidence provenance trust root](#6e02--evidence-provenance-trust-root). The merge registers the reviewed DeepSeek-V3.2, Qwen4-35B-A3B and Inkling 2 Mini evidence ledgers. Phase [6E.1](#6e1--discord-intake-and-preview-only-handoff) (authenticated Discord `/add` intake and a mocked preview-only handoff) is on `feat/6e1-discord-intake`, awaiting review; nothing is registered, dispatched or active. Git deployment and automated research remain disabled.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -34,7 +34,7 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 |---|---|---|
 | 4.5 and Waves 1–4 | Built and qualified the 52-model catalog with pinned evidence and [Reader CI](docs/reader-ci.md). | Discovery cannot admit a model. |
 | 6D.6 hardening | Replayed frozen trials, tested provider failures and isolated generated proposals and per-packet vocabulary. | Offline qualification only. New mechanisms still need review. |
-| 6E.0–6E.0.2 | Merged audited automation prerequisites and evidence verification through `6005b30`. | 6E.1 begins with authenticated Discord intake and preview-only handoff. |
+| 6E.0–6E.0.2 | Merged audited automation prerequisites and evidence verification through `6005b30`. | 6E.1 (Discord intake, mocked preview-only handoff) is on `feat/6e1-discord-intake` for review. |
 | 6D.6E release | Shipped `66dd8f3` after local qualification at `637eb8f`. Reader handles explicit residuals, repeated passes and gated reads and writes. Publisher favicon from thinkingmachines.ai. | Independent qualification of new checkpoints and automation remain separate. |
 | 4.6 | `6589c7e` established Reader at the root and Compare V4.1 at `/compare.html`. | The older reference archive has separate publication holds. |
 | 4.7 | Recovered branch evidence (`f3e32c8`), retired development Gemini calls (`f607073`) and added sparse-indexer recognition (`0e20152`). | Daily discovery is read-only. Keep visitor assistance independent. |
@@ -565,9 +565,54 @@ On the registered Inkling ledger it runs the full generation-to-preview path: a 
 
 **Independent requalification and merge.** Codex reproduced the URL and configuration substitutions against `6005b30`. Verification, generation and preview admission all refused them. Each registry digest matched its committed ledger. The clean checkout passed 1,255 tests with 112 skips. With local evidence and PostgreSQL required, 1,364 tests passed in the suite and three mocked transport tests passed on rerun after removing the audit's research-off environment override. All three YAMLs matched across eight regeneration runs each. The registered 49-model preview passed at 1440, 390 and 320 px, all eight checked freeze and evaluation manifests verified, and all 98 release files matched the prior `main` build with 88 routes checked. The branch was merged as a fast-forward.
 
+### 6E.1 — Discord intake and preview-only handoff
+
+Branch `feat/6e1-discord-intake` from `main` at `c3f53e1`. Design, commands and owner setup are in [docs/discord-intake-6e1.md](docs/discord-intake-6e1.md).
+
+**What was built.** `tools/discord_intake.py` implements `/add model:<name or Hub ID>` as an HTTP interactions endpoint, following Discord's documented contract:
+
+- Ed25519 over timestamp plus raw body (`cryptography`); 401 for bad signatures; 300-second freshness; PING → PONG.
+- Ephemeral, mention-free replies within the response window.
+
+**Authorization** fails closed against the closed, typed `config/discord_intake.yaml`: application, guild, channel and user must all match. The allow-lists ship empty, so every command is refused until the owner fills them in. Direct messages are refused. Exactly one STRING option is accepted, so repository, workflow and ref can never be overridden.
+
+**Selector resolution** is offline and reuses the onboarding request rules, official namespaces, packaging and exclusion checks, the catalog and the trusted ledger registry:
+
+- The exact selector is preserved.
+- A verified revision is carried forward; otherwise resolution is recorded as pending.
+- Ambiguous or partial names ask for the exact Hub ID and nothing is chosen.
+- Blockers and clarifications dispatch nothing.
+
+**Request and handoff.**
+
+- Authorized requests become closed `archwatch.preview-request/1` documents, bound to the verified interaction and the configured destination, with a request ID derived from the application and interaction IDs.
+- A local SQLite claim table makes duplicate and concurrent redeliveries produce one handoff, allows one retry after a failed dispatch, and refuses reuse of a request ID for different content.
+- `ActionsDispatcher` targets only the configured `workflow_dispatch` and needs an injected transport; 6E.1 ships only a mock.
+- `docs/templates/preview-intake.yml` is an inactive template outside `.github/workflows` that only validates the request.
+- Logs carry decisions, reasons, request IDs and selector digests only.
+
+**Verification.**
+
+- `tests/test_discord_intake.py`: 83 offline tests using generated keys, synthetic IDs and existing catalogued checkpoints. They cover tampered, missing, malformed, foreign-key, stale and future signatures; malformed bodies; unauthorized users, guilds, channels, applications and direct messages; missing configuration; destination overrides; invalid selectors; verified, pending, ambiguous and blocked resolution; the mocked dispatch; duplicate, concurrent and failed-then-retried deliveries; request binding; logs; the WSGI endpoint; the inactive template; and the demo. Every refusal asserts no dispatch.
+- `discord_intake.py demo` and a loopback `serve` smoke test behave as documented.
+- Full offline suite with local evidence: 1,449 passed. Clean clone (no credentials, remote network refused): 1,336 passed, 113 skipped, 0 failed, 0 errors.
+- Lint, format and `git diff --check` pass.
+- The release build is byte-identical to `origin/main`'s (98 files, Reader `3677565414dd…`, Compare `568159b10ecc…`). No catalog, hold, ledger registry or checksum change.
+
+**External setup (later, owner).** Discord application and guild-scoped `/add`; configured IDs; HTTPS hosting and public key; a token limited to `actions: write`; reviewed activation of the workflow.
+
+**Next — 6E.2.**
+
+- Durable shared job state replacing the single-host claim table (the 6E.0 PostgreSQL ledger), with states, retries, run reconciliation, claim expiry and audit.
+- Cross-endpoint and repeated-request deduplication.
+- Follow-up messages.
+- The live transport and workflow activation.
+- Hub resolution, evidence collection, packet building and preview builds inside the job. Research stays behind the 6E.0 gates.
+
 ### 6E — Codex · Discord to GitHub Actions
 
-- [ ] Implement the Discord commands above. Authenticate requests, dispatch immediately, deduplicate retries and report progress. Keep scheduled discovery optional.
+- [x] 6E.1: authenticated `/add` intake, acknowledgements and blockers, bound preview-only dispatch requests and local deduplication (mocked handoff; nothing live).
+- [ ] Implement the remaining Discord commands. Dispatch live, deduplicate durably and report progress. Keep scheduled discovery optional.
 - [ ] Resolve and pin the requested checkpoint, collect evidence, compose known components and invoke research only for gaps. Validate YAML, assign colour, build both views and run regression checks in isolation.
 - [ ] Return a preview or actionable blocker to Discord. On approval open a revision-bound PR and send its link. Revalidate changes before merge. No automatic merge or deployment.
 

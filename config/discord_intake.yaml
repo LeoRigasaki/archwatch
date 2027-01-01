@@ -1,0 +1,25 @@
+# Discord intake (Phase 6E.1). Owner-maintained, trusted configuration.
+#
+# Every authorization list ships empty, so a real deployment refuses every command until the owner fills it in.
+# Identifiers are Discord snowflakes (strings of digits). The application's public key is not a secret, but it is
+# read from the environment (ARCHWATCH_DISCORD_PUBLIC_KEY) so one config serves test and live applications.
+# The dispatch destination is fixed here. Nothing in a command can override repository, workflow or ref.
+version: 1
+application_id: null # the Discord application ID
+public_key_env: ARCHWATCH_DISCORD_PUBLIC_KEY
+max_clock_skew_seconds: 300 # X-Signature-Timestamp must be within this many seconds of the server clock
+allowed_users: [] # owner user IDs allowed to run /add
+allowed_guilds: [] # server IDs where /add is accepted (direct messages are refused)
+allowed_channels: [] # channel IDs where /add is accepted
+command:
+  name: add
+  option: model # the single required STRING option: a model name or Hub ID
+  max_length: 200
+dispatch:
+  mode: preview_only
+  repository: LeoRigasaki/archwatch
+  workflow: preview-intake.yml
+  ref: main
+  token_env: ARCHWATCH_ACTIONS_TOKEN # used only by a live transport; 6E.1 ships none
+  live: false # 6E.1: live dispatch is not implemented; only injected (mocked) transports run
+  ledger_path: build/discord/intake.sqlite

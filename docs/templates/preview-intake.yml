@@ -1,0 +1,35 @@
+# INACTIVE TEMPLATE (Phase 6E.1). It lives outside .github/workflows, so GitHub never runs it.
+# Activation is a later, owner-approved step (6E.2): copy it to .github/workflows/preview-intake.yml in a reviewed
+# commit after the Discord application, secrets and durable job state exist.
+#
+# The Discord intake dispatches it with one input, `request`: an archwatch.preview-request/1 document. The job only
+# validates the request against the trusted configuration at the dispatched ref. It collects no evidence, calls no
+# model, publishes nothing and has read-only repository access.
+name: Preview intake (inactive template)
+on:
+  workflow_dispatch:
+    inputs:
+      request:
+        description: archwatch.preview-request/1 JSON produced by tools/discord_intake.py
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: preview-intake-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - name: Validate the preview request
+        env:
+          REQUEST: ${{ inputs.request }} # passed through the environment, never interpolated into the script
+        run: |
+          printf '%s' "$REQUEST" > "$RUNNER_TEMP/request.json"
+          uv run --frozen python tools/discord_intake.py validate-request "$RUNNER_TEMP/request.json"
