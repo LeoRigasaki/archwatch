@@ -60,13 +60,24 @@ dispatcher and the workflow template all run it.
 **Deduplication (local, single host).** `HandoffLedger` (SQLite, `BEGIN IMMEDIATE`, `build/discord/intake.sqlite`)
 claims each request ID before dispatch. A redelivery is re-signed with a new timestamp, so the claim compares the
 request without its signing time. A duplicate gets "already queued"; reusing a request ID for different content is
-refused. After a failed dispatch a redelivery may retry; after success it never does.
+refused. Retries are bounded: one interaction gets at most `dispatch.max_attempts` (2) dispatch attempts in total,
+the first included. `claim` reads the row, compares the content digest, status and attempt count, and records the
+claim in one `BEGIN IMMEDIATE` transaction, so concurrent deliveries cannot take the same retry. A delivery after the
+last failed attempt is answered "failed 2 dispatch attempts … Send a new /add", which is distinct from the
+duplicate acknowledgement, and it makes no transport call. After success, later deliveries are duplicates.
 
 **Dispatch.** `ActionsDispatcher` would POST `{"ref", "inputs": {"request"}}` to GitHub's `workflow_dispatch`
 endpoint for the configured repository and workflow and expects HTTP 204. It takes an injected transport. 6E.1
 provides only `mock_transport` (appends to a JSONL file); without a transport, dispatch is refused.
 
-**Logs.** Logs hold decisions, reasons, request IDs and a 12-character selector digest. They never contain
+**Logs and validator output.** Log lines are JSON with an event, a fixed reason code (for example
+`signature_invalid`, `unexpected_option`, `packaging_variant`, `dispatch_http_503`, `request_id_reused`), request IDs,
+a 12-character selector digest and bounded counts. Option names and values, selectors, request bodies and exception
+text are never logged; resolution reasons that quote project data appear only in the owner's ephemeral reply.
+`validate-request` (run by the workflow template) prints the request ID, selector digest and resolution status. On
+refusal it prints a JSON path and schema keyword (for example `$.selector: maxLength`) or a fixed reason, and exits 2.
+Schema errors never echo values. The exact selector stays in the request document, where the preview needs it. They
+also never contain
 signatures, interaction or access tokens, or raw payloads.
 
 **Workflow.** `docs/templates/preview-intake.yml` is an inactive template: it is outside `.github/workflows`,
@@ -77,12 +88,34 @@ runs `validate-request`.
 
 ```sh
 uv run python tools/discord_intake.py demo            # signed PING, /add, redelivery, unknown name, forged signature
-uv run pytest -q tests/test_discord_intake.py         # 83 offline tests
+uv run pytest -q tests/test_discord_intake.py         # 89 offline tests
 
 # Loopback endpoint with mocked dispatch. Sign requests with your own test key pair; Discord is never contacted.
 ARCHWATCH_DISCORD_PUBLIC_KEY=<hex public key> uv run python tools/discord_intake.py serve --port 8790 \
   --mock-dispatch build/discord/dispatches.jsonl      # fill in config/discord_intake.yaml IDs locally first
 ```
+
+## Acknowledgement deadline
+
+Discord requires the initial response within 3 seconds. In 6E.1 the handler claims the request and dispatches
+inline before replying, so the reply time includes the dispatch transport's latency. Codex measured 3.24 seconds
+with a deliberately slow mock, which breaches the deadline. Before live activation, 6E.2 must separate
+acknowledgement from dispatch: reply immediately (or defer with callback type 5) after the durable claim, then
+dispatch asynchronously and report through a follow-up message. `workflow_dispatch` inputs are also visible to
+anyone who can read the repository's Actions runs, so 6E.2 should consider passing only the request ID and reading
+the request from job state.
+
+## 6E.1 audit fixes (after `42d1b44`)
+
+Reproduced offline with synthetic interactions, temporary SQLite databases and mock transports:
+
+1. **Unbounded retries.** The same authorized interaction, delivered four times against a transport returning 503,
+   made 4 dispatch attempts. Now it makes 2, and the third and fourth deliveries are refused as exhausted with zero
+   transport calls.
+2. **Logs carried option names.** Refusal paths logged option names from the interaction, and `validate-request`
+   printed the raw selector. Both now emit only codes, digests and IDs.
+
+The earlier report of 83 intake tests was wrong: `42d1b44` collected 82. The fixed suite has 89.
 
 ## External setup for later phases (owner; not done here)
 
@@ -109,6 +142,9 @@ ARCHWATCH_DISCORD_PUBLIC_KEY=<hex public key> uv run python tools/discord_intake
   currently a new request).
 - **Follow-up messages** through the interaction webhook within its 15-minute token lifetime, or a bot message
   afterwards.
-- **The live dispatch transport** with rate limiting, plus workflow activation.
+- **Acknowledgement separated from dispatch** (see the deadline above), and the live dispatch transport with rate
+  limiting, plus workflow activation.
+- **Recovery** of claims left `claimed` by a crash, and reconciliation of uncertain dispatch outcomes (a timeout
+  after GitHub may have accepted the dispatch).
 - **Inside the job:** Hub resolution of pending selectors (`onboard.resolve`), evidence collection into a ledger,
   packet building and preview builds. Live research stays behind the 6E.0 authorization gates.

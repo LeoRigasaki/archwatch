@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import logging
+import re
 import sys
 import threading
 import time
@@ -394,6 +395,7 @@ def test_dispatch_failure_is_reported_and_a_redelivery_retries_once(tmp_path, tr
     assert "Queued" in text(send(it2, add())) and len(ok.calls) == 1
     assert "duplicate" in text(send(it2, add())) and len(ok.calls) == 1
     assert di.HandoffLedger(tmp_path / "intake.sqlite").rows()[0][1:] == ("dispatched", 2)
+    assert "duplicate" in text(send(it2, add())) and len(ok.calls) == 1  # success suppresses later deliveries
 
 
 def test_no_live_transport_in_6e1(tmp_path):
@@ -413,7 +415,7 @@ def test_dispatch_requests_are_bound_and_destination_is_fixed(tmp_path):
         (lambda r: r["interaction"].update(id="666666666666666666"), "bound"),
         (lambda r: r.update(request_id="pr-" + "0" * 32), "bound"),
         (lambda r: r.update(mode="publish"), "preview"),
-        (lambda r: r.update(extra=True), "Additional properties"),
+        (lambda r: r.update(extra=True), "additionalProperties"),
         (lambda r: r["resolution"].update(revision_status="pending"), "verified resolution"),
         (lambda r: r["interaction"].update(application_id="999999999999999999", id=r["interaction"]["id"]), "bound"),
     ]:
@@ -440,7 +442,7 @@ def test_logs_hold_no_tokens_signatures_or_payloads(tmp_path, caplog):
         PUBLIC,
     ):
         assert secret not in logged
-    assert "selector_sha" in logged and "dispatch_failed" in logged and "invalid request signature" in logged
+    assert "selector_sha" in logged and "dispatch_failed" in logged and "signature_invalid" in logged
 
 
 def test_wsgi_endpoint(tmp_path):
@@ -490,3 +492,161 @@ def test_request_id_reuse_with_different_content_is_refused(tmp_path):
     send(it, add("synthetic-lab/Toy-Alpha-7B"))
     message = text(send(it, add("synthetic-lab/Toy-Alpha-7B-Base")))  # same interaction ID, different selector
     assert "already used for a different request" in message and len(t.calls) == 1
+
+
+# ---------------------------------------------------------------------------------------------- 6E.1 audit: retry limit
+def test_two_attempts_then_exhausted_with_zero_further_transport_calls(tmp_path):
+    """Audit reproduction: four deliveries against a failing transport made four dispatch attempts at 42d1b44."""
+    failing = Recorder(status=503)
+    it, _ = intake(tmp_path, transport=failing)
+    replies = [text(send(it, add(), ts=NOW + i)) for i in range(4)]
+    assert len(failing.calls) == 2  # was 4
+    assert all("was not started" in r for r in replies[:2])
+    for r in replies[2:]:
+        assert "failed 2 dispatch attempts" in r and "Send a new /add" in r
+        assert "duplicate" not in r and "Queued preview" not in r  # distinct from a successfully queued duplicate
+    assert di.HandoffLedger(tmp_path / "intake.sqlite").rows()[0][1:] == ("failed", 2)
+    new = text(send(it, add(iid="555555555555555600")))  # a new interaction is a new request
+    assert "was not started" in new and len(failing.calls) == 3
+
+
+def test_concurrent_deliveries_cannot_claim_the_same_retry(tmp_path):
+    failing = Recorder(status=503)
+    it, _ = intake(tmp_path, transport=failing)
+    send(it, add())  # first attempt fails
+    slow = Recorder(status=503)
+    results = []
+
+    def deliver():
+        other, _ = intake(tmp_path, transport=slow)
+        results.append(text(send(other, add())))
+
+    threads = [threading.Thread(target=deliver) for _ in range(12)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert len(slow.calls) == 1  # exactly one delivery claimed the single remaining attempt
+    assert sum("was not started" in r for r in results) == 1
+    assert all("duplicate" in r or "failed 2 dispatch attempts" in r for r in results if "was not started" not in r)
+
+
+def test_limit_holds_across_reopened_databases_and_existing_rows(tmp_path):
+    db = tmp_path / "intake.sqlite"
+    first = Recorder(status=503)
+    it, _ = intake(tmp_path, transport=first)
+    send(it, add())
+    del it
+    second = Recorder(status=503)
+    it, _ = intake(tmp_path, transport=second)  # a fresh process reopening the same file
+    send(it, add())
+    third = Recorder()
+    it, _ = intake(tmp_path, transport=third)
+    assert "failed 2 dispatch attempts" in text(send(it, add())) and not third.calls
+    # A row written earlier (for example by the 42d1b44 code, which allowed more attempts) is also honoured.
+    rid = di.request_id(APP, "555555555555555700")
+    import sqlite3
+
+    with sqlite3.connect(db) as conn:
+        digest = "x" * 64
+        conn.execute("INSERT INTO handoffs VALUES(?,?,?,?,?)", (rid, "failed", 4, NOW, digest))
+    ledger = di.HandoffLedger(db)
+    assert ledger.claim(rid, digest, NOW, 2) == "exhausted"
+    with pytest.raises(ValueError):
+        ledger.claim(rid, "y" * 64, NOW, 2)
+
+
+def test_max_attempts_is_configurable_and_validated(tmp_path):
+    cfg = config()
+    cfg["dispatch"] = dict(cfg["dispatch"], max_attempts=1)
+    failing = Recorder(status=503)
+    it, _ = intake(tmp_path, transport=failing, cfg=cfg)
+    send(it, add())
+    assert "failed 1 dispatch attempts" in text(send(it, add())) and len(failing.calls) == 1
+    data = yaml.safe_load(di.CONFIG.read_text())
+    assert data["dispatch"]["max_attempts"] == 2
+    for bad in (0, 6, "2", True):
+        data["dispatch"]["max_attempts"] = bad
+        path = tmp_path / f"c{bad}.yaml"
+        path.write_text(yaml.safe_dump(data))
+        with pytest.raises(di.ConfigError):
+            di.load_config(path)
+
+
+# ---------------------------------------------------------------------------------------------- 6E.1 audit: logging
+MARK = "ZZSECRETMARKERZZ"
+
+
+def test_refusal_paths_log_only_codes_and_digests(tmp_path, caplog, capsys):
+    caplog.set_level(logging.DEBUG)
+    it, t = intake(tmp_path)
+    bad_options = [
+        [{"name": "model", "type": 3, "value": MARK + "v1"}, {"name": MARK + "repository", "type": 3, "value": MARK}],
+        [{"name": MARK + "workflow", "type": 3, "value": MARK + "v2"}],
+        [{"name": "model", "type": 4, "value": MARK + "v3"}],
+        [{"name": "model", "type": 3, "value": MARK + "v4", MARK: 1}],
+    ]
+    for i, options in enumerate(bad_options):
+        send(it, add(options=options, iid=f"55555555555555510{i}"))
+    for i, value in enumerate([MARK + "\x00", MARK * 20, "synthetic-lab/Toy-Alpha-7B-FP8" + MARK[:0],
+                               "someone-" + MARK.lower() + "/Model", MARK + "/a/b", "Toy Alpha", MARK + " Unknown"]):  # fmt: skip
+        send(it, add(value, iid=f"55555555555555520{i}"))
+    failing, _ = intake(tmp_path / "f", transport=Recorder(error=RuntimeError(MARK + " transport text")))
+    send(failing, add(MARK + " Unknown Model", iid="555555555555555300"))
+    headers, body = signed(add(MARK))
+    it.handle(dict(headers, **{"X-Signature-Ed25519": "0" * 128}), body)
+    send(it, None, raw=b'{"a": "' + MARK.encode() + b'", "a": 1}')
+    it.handle({}, body)
+    out = caplog.text + capsys.readouterr().out + capsys.readouterr().err
+    for marker in (MARK, MARK.lower(), TOKEN, ACTIONS_TOKEN, headers["X-Signature-Ed25519"], "transport text"):
+        assert marker not in out, marker
+    events = [json.loads(line.split(" ", 1)[1] if not line.startswith("{") else line)
+              for line in caplog.messages]  # fmt: skip
+    codes = {e.get("reason") for e in events} - {None}
+    assert {"unexpected_options", "unexpected_option", "invalid_selector", "packaging_variant", "unofficial_namespace",
+            "not_hub_id", "ambiguous_name", "signature_invalid", "body_malformed", "signature_headers_missing",
+            "dispatch_transport_RuntimeError"} <= codes  # fmt: skip
+    assert all(re.fullmatch(r"[a-z_A-Z0-9]+", c) for c in codes)
+
+
+def test_validate_request_output_is_safe_and_actionable(tmp_path, capsys, monkeypatch):
+    trusted = config()
+    monkeypatch.setattr(di, "load_config", lambda path=None: trusted)
+    it, t = intake(tmp_path)
+    send(it, add(MARK + " Unknown Model"))
+    request = json.loads(t.calls[0]["body"]["inputs"]["request"])
+    assert request["selector"] == MARK + " Unknown Model"  # the handoff keeps the exact selector
+    good = tmp_path / "good.json"
+    good.write_text(json.dumps(request))
+    assert di.validate_file(good) == 0
+    out = capsys.readouterr()
+    assert MARK not in out.out + out.err and json.loads(out.out)["selector_sha"] == hashlib.sha256(
+        request["selector"].encode()).hexdigest()[:12]  # fmt: skip
+    cases = [
+        (dict(request, selector=MARK * 20), "$.selector: maxLength"),
+        (dict(request, **{MARK: 1}), "$: additionalProperties"),
+        (dict(request, destination=dict(request["destination"], ref=MARK)), "destination differs"),
+        (dict(request, resolution=dict(request["resolution"], checkpoint=MARK + "/" + MARK + "/x")), "$.resolution.checkpoint: pattern"),
+    ]  # fmt: skip
+    for i, (bad, expected) in enumerate(cases):
+        path = tmp_path / f"bad{i}.json"
+        path.write_text(json.dumps(bad))
+        assert di.validate_file(path) == 2
+        out = capsys.readouterr()
+        assert expected in out.err and MARK not in out.out + out.err
+    dup = tmp_path / "dup.json"
+    dup.write_text('{"selector": "' + MARK + '", "selector": "x"}')
+    assert di.validate_file(dup) == 2
+    out = capsys.readouterr()
+    assert "malformed_json" in out.err and MARK not in out.out + out.err
+    with pytest.raises(SystemExit) as stop:
+        di.main(["validate-request", str(good)])
+    assert stop.value.code == 0 and MARK not in capsys.readouterr().out
+
+
+def test_cli_validate_request_exit_codes(tmp_path, capsys, monkeypatch):
+    trusted = config()
+    monkeypatch.setattr(di, "load_config", lambda path=None: trusted)
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"selector": MARK}))
+    with pytest.raises(SystemExit) as stop:
+        di.main(["validate-request", str(bad)])
+    assert stop.value.code == 2 and MARK not in capsys.readouterr().err

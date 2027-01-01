@@ -586,18 +586,33 @@ Branch `feat/6e1-discord-intake` from `main` at `c3f53e1`. Design, commands and 
 **Request and handoff.**
 
 - Authorized requests become closed `archwatch.preview-request/1` documents, bound to the verified interaction and the configured destination, with a request ID derived from the application and interaction IDs.
-- A local SQLite claim table makes duplicate and concurrent redeliveries produce one handoff, allows one retry after a failed dispatch, and refuses reuse of a request ID for different content.
+- A local SQLite claim table makes duplicate and concurrent redeliveries produce one handoff and refuses reuse of a request ID for different content. Since the audit fix, it allows at most two dispatch attempts per interaction, claimed atomically.
 - `ActionsDispatcher` targets only the configured `workflow_dispatch` and needs an injected transport; 6E.1 ships only a mock.
 - `docs/templates/preview-intake.yml` is an inactive template outside `.github/workflows` that only validates the request.
-- Logs carry decisions, reasons, request IDs and selector digests only.
+- Logs carry fixed reason codes, request IDs and selector digests only (after the audit fix, below).
 
 **Verification.**
 
-- `tests/test_discord_intake.py`: 83 offline tests using generated keys, synthetic IDs and existing catalogued checkpoints. They cover tampered, missing, malformed, foreign-key, stale and future signatures; malformed bodies; unauthorized users, guilds, channels, applications and direct messages; missing configuration; destination overrides; invalid selectors; verified, pending, ambiguous and blocked resolution; the mocked dispatch; duplicate, concurrent and failed-then-retried deliveries; request binding; logs; the WSGI endpoint; the inactive template; and the demo. Every refusal asserts no dispatch.
+- `tests/test_discord_intake.py`: 82 offline tests at `42d1b44` (reported earlier as 83 in error) using generated keys, synthetic IDs and existing catalogued checkpoints. They cover tampered, missing, malformed, foreign-key, stale and future signatures; malformed bodies; unauthorized users, guilds, channels, applications and direct messages; missing configuration; destination overrides; invalid selectors; verified, pending, ambiguous and blocked resolution; the mocked dispatch; duplicate, concurrent and failed-then-retried deliveries; request binding; logs; the WSGI endpoint; the inactive template; and the demo. Every refusal asserts no dispatch.
 - `discord_intake.py demo` and a loopback `serve` smoke test behave as documented.
 - Full offline suite with local evidence: 1,449 passed. Clean clone (no credentials, remote network refused): 1,336 passed, 113 skipped, 0 failed, 0 errors.
 - Lint, format and `git diff --check` pass.
 - The release build is byte-identical to `origin/main`'s (98 files, Reader `3677565414dd…`, Compare `568159b10ecc…`). No catalog, hold, ledger registry or checksum change.
+
+**6E.1 audit fixes.** Codex's audit of `42d1b44` found two defects, both reproduced offline and fixed:
+
+- **Unbounded retries.** Four deliveries of one authorized interaction against a 503 transport made 4 dispatch attempts. `HandoffLedger.claim` now enforces `dispatch.max_attempts` (2) in the same `BEGIN IMMEDIATE` transaction that checks the request ID, content digest and status. The same four deliveries make 2 attempts. Later deliveries make zero transport calls and get an "exhausted" reply, distinct from a queued duplicate.
+- **Sensitive log output.** Refusal logs carried option names from interactions, and `validate-request` printed the raw selector. Both now emit only fixed reason codes, request IDs, selector digests and bounded counts. Resolution reasons and schema messages that could quote values are kept out of logs. Validator refusals show a JSON path and schema keyword.
+
+The Discord acknowledgement deadline stays a 6E.2 requirement before activation: dispatch currently runs inside the 3-second window, and Codex measured 3.24 s with a slow mock.
+
+**Audit-fix verification.**
+
+- `tests/test_discord_intake.py`: 89 passed. New tests cover exhaustion after two failures with zero further transport calls; concurrent deliveries taking at most one retry; a successful second attempt suppressing later deliveries; reopened databases and pre-existing ledger rows; `max_attempts` validation; and refusal and validator output with synthetic markers checked absent from logs, stdout and stderr.
+- The signed demo is unchanged.
+- Full offline evidence and shared-quota suite: 1,456 passed. Clean clone: 1,343 passed, 113 skipped, 0 failed, 0 errors.
+- Lint, format and `git diff --check` pass.
+- The release build from this branch and from `origin/main` (`c3f53e1`) is byte-identical: 98 files, Reader `3677565414dd…`, Compare `568159b10ecc…`.
 
 **External setup (later, owner).** Discord application and guild-scoped `/add`; configured IDs; HTTPS hosting and public key; a token limited to `actions: write`; reviewed activation of the workflow.
 

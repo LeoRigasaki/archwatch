@@ -112,13 +112,15 @@ def load_config(path=None):
     if not isinstance(c, dict) or set(c) != {"name", "option", "max_length"} or type(c["max_length"]) is not int:
         raise ConfigError("command needs name, option and max_length")
     d = data["dispatch"]
-    dkeys = {"mode", "repository", "workflow", "ref", "token_env", "live", "ledger_path"}
+    dkeys = {"mode", "repository", "workflow", "ref", "token_env", "live", "ledger_path", "max_attempts"}
     if not isinstance(d, dict) or set(d) != dkeys or d["mode"] != "preview_only" or d["live"] is not False:
         raise ConfigError("dispatch must be preview_only with live: false in 6E.1")
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", str(d["repository"])) or not str(d["workflow"]).endswith((".yml", ".yaml")):
         raise ConfigError("dispatch.repository must be owner/name and dispatch.workflow a workflow file name")
     if not isinstance(d["ref"], str) or not d["ref"] or d["ref"].startswith("-"):
         raise ConfigError("dispatch.ref must be a branch or tag name")
+    if type(d["max_attempts"]) is not int or not 1 <= d["max_attempts"] <= 5:
+        raise ConfigError("dispatch.max_attempts must be an integer from 1 to 5")
     return data
 
 
@@ -145,7 +147,7 @@ def _unique(pairs):
     out = {}
     for k, v in pairs:
         if k in out:
-            raise ValueError(f"duplicate key {k}")
+            raise ValueError("duplicate key")  # the key itself is never echoed
         out[k] = v
     return out
 
@@ -179,12 +181,13 @@ def authenticate(headers, body, *, public_key, max_skew, now):
 @dataclass
 class Resolution:
     status: str  # verified | pending | ambiguous | blocked
-    reason: str
+    reason: str  # for the owner's ephemeral reply; may quote project data, never logged
     checkpoint: str | None = None
     revision: str | None = None
     revision_status: str = "pending"  # verified_catalog | verified_ledger | owner_supplied_unverified | pending
     publisher: str | None = None
     choices: tuple = ()
+    code: str = "resolved"  # fixed, non-sensitive reason code for logs
 
 
 def eligibility_sources():
@@ -213,7 +216,7 @@ def resolve_selector(selector, sources):
         return _pin(onboard.canonical_org(m["repo"], policy), m["rev"], policy, released, registered, excluded,
                     "Hub ID as given")  # fmt: skip
     if "/" in query or "@" in query:
-        return Resolution("blocked", "not a Hub ID: expected org/name or org/name@<40-hex commit>")
+        return Resolution("blocked", "not a Hub ID: expected org/name or org/name@<40-hex commit>", code="not_hub_id")
     term = onboard.normalize(query)
     known = {v[0] for v in released.values()} | {v[0] for v in registered.values()}
     exact = sorted(r for r in known if onboard.normalize(r.split("/", 1)[1]) == term or onboard.normalize(r) == term)
@@ -223,8 +226,10 @@ def resolve_selector(selector, sources):
     if len(exact) > 1 or partial:
         choices = tuple(exact or partial)
         return Resolution("ambiguous", "several known checkpoints match this name; reply with the exact Hub ID",
-                          choices=choices[:10])  # fmt: skip
-    return Resolution("pending", "no known checkpoint has this name; the preview job resolves it on the Hub")
+                          code="ambiguous_name", choices=choices[:10])  # fmt: skip
+    return Resolution(
+        "pending", "no known checkpoint has this name; the preview job resolves it on the Hub", code="unknown_name"
+    )
 
 
 def _pin(repo, rev, policy, released, registered, excluded, basis):
@@ -235,14 +240,19 @@ def _pin(repo, rev, policy, released, registered, excluded, basis):
     key = repo.casefold()
     if key in excluded:
         return Resolution("blocked", f"excluded by decision: {excluded[key][1].get('reason', 'see release.json')}",
-                          checkpoint=excluded[key][0])  # fmt: skip
+                          checkpoint=excluded[key][0], code="excluded")  # fmt: skip
     publisher = selection.publisher_of(repo, policy)
     if publisher is None:
-        return Resolution("blocked", "namespace is not an official publisher in config/selection.yaml", checkpoint=repo)
+        return Resolution(
+            "blocked",
+            "namespace is not an official publisher in config/selection.yaml",
+            checkpoint=repo,
+            code="unofficial_namespace",
+        )
     base = onboard.packaging_base(repo, policy)
     if base:
         return Resolution("blocked", f"packaging variant of {base}; send /add for the checkpoint you mean",
-                          checkpoint=repo, publisher=publisher)  # fmt: skip
+                          checkpoint=repo, publisher=publisher, code="packaging_variant")  # fmt: skip
     for table, status in ((released, "verified_catalog"), (registered, "verified_ledger")):
         if key in table:
             repo, revisions = table[key][0], table[key][1]
@@ -319,7 +329,8 @@ def validate_request(request, config):
 
     error = best_match(Draft202012Validator(REQUEST_SCHEMA).iter_errors(request))
     if error is not None:
-        raise ValueError(f"invalid preview request at {error.json_path}: {error.message}")
+        # Path and schema keyword only: jsonschema messages can quote the offending value (for example a selector).
+        raise ValueError(f"invalid preview request at {error.json_path}: {error.validator}")
     i = request["interaction"]
     if request["request_id"] != request_id(i["application_id"], i["id"]):
         raise ValueError("request_id is not bound to the interaction")
@@ -371,20 +382,29 @@ class HandoffLedger:
 
         return Tx()
 
-    def claim(self, rid, digest, now):
-        """True when this caller must dispatch; False for a duplicate (claimed or dispatched already)."""
+    def claim(self, rid, digest, now, max_attempts):
+        """Decide one delivery atomically, in a single BEGIN IMMEDIATE transaction that reads the request ID's row,
+        compares its content digest, status and attempt count, and records the claim.
+
+        Returns ``claimed`` (this caller must dispatch; the attempt is counted before sending), ``duplicate`` (claimed
+        or dispatched already) or ``exhausted`` (every permitted attempt failed). Raises ValueError when the request
+        ID was used for different content. A claim left by a crashed process stays ``claimed`` (6E.2 recovers it)."""
         with self._tx() as db:
-            row = db.execute("SELECT status, request_sha256 FROM handoffs WHERE request_id=?", (rid,)).fetchone()
-            if row and row[1] != digest:
-                raise ValueError("request ID reused for a different request")
-            if row and row[0] in ("claimed", "dispatched"):
-                return False
-            if row:  # an earlier dispatch failed: a redelivery may retry it
-                db.execute("UPDATE handoffs SET status='claimed', attempts=attempts+1, updated=? WHERE request_id=?",
-                           (now, rid))  # fmt: skip
-            else:
+            row = db.execute("SELECT status, request_sha256, attempts FROM handoffs WHERE request_id=?",
+                             (rid,)).fetchone()  # fmt: skip
+            if row is None:
                 db.execute("INSERT INTO handoffs VALUES(?,?,?,?,?)", (rid, "claimed", 1, now, digest))
-            return True
+                return "claimed"
+            status, stored, attempts = row
+            if stored != digest:
+                raise ValueError("request ID reused for a different request")
+            if status in ("claimed", "dispatched"):
+                return "duplicate"
+            if attempts >= max_attempts:
+                return "exhausted"
+            db.execute("UPDATE handoffs SET status='claimed', attempts=attempts+1, updated=? WHERE request_id=?",
+                       (now, rid))  # fmt: skip
+            return "claimed"
 
     def finish(self, rid, status, now):
         with self._tx() as db:
@@ -410,7 +430,7 @@ class ActionsDispatcher:
         validate_request(request, self.config)
         d = self.config["dispatch"]
         if self.transport is None:
-            raise DispatchError("live dispatch is not enabled in 6E.1")
+            raise DispatchError("dispatch_disabled")
         url = f"https://api.github.com/repos/{d['repository']}/actions/workflows/{d['workflow']}/dispatches"
         body = json.dumps({"ref": d["ref"], "inputs": {"request": canonical(request)}}, sort_keys=True).encode()
         headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
@@ -418,9 +438,9 @@ class ActionsDispatcher:
         try:
             status = self.transport("POST", url, headers, body)
         except Exception as error:  # noqa: BLE001 - any transport failure is a failed handoff
-            raise DispatchError(f"dispatch transport failed ({type(error).__name__})") from None
+            raise DispatchError(f"dispatch_transport_{type(error).__name__}") from None
         if status != 204:
-            raise DispatchError(f"dispatch returned HTTP {status}")
+            raise DispatchError(f"dispatch_http_{int(status)}" if isinstance(status, int) else "dispatch_http_invalid")
 
 
 def identity_digest(request):
@@ -446,7 +466,21 @@ def quote(text):
     return "`" + text.replace("`", "ˋ")[:200] + "`"
 
 
+REJECTION_CODES = {
+    "public key not configured": "public_key_missing",
+    "missing signature headers": "signature_headers_missing",
+    "malformed signature headers": "signature_headers_malformed",
+    "request body too large": "body_too_large",
+    "invalid request signature": "signature_invalid",
+    "stale request timestamp": "timestamp_stale",
+    "malformed interaction body": "body_malformed",
+    "unsupported interaction shape": "body_unsupported",
+}
+
+
 def _log(event, **fields):
+    """Structured, bounded log line: event, fixed reason codes, request IDs, selector digests, counts. Never
+    option names or values, selectors, request bodies, tokens, signatures or exception text."""
     LOG.info(json.dumps(dict(event=event, **fields), sort_keys=True))
 
 
@@ -462,14 +496,14 @@ class Intake:
             interaction, signed_at = authenticate(headers, body, public_key=self.public_key,
                                                   max_skew=self.config["max_clock_skew_seconds"], now=now)  # fmt: skip
         except Rejection as r:
-            _log("rejected", status=r.status, reason=r.reason)
+            _log("rejected", status=r.status, reason=REJECTION_CODES.get(r.reason, "rejected"))
             return r.status, None
         kind = interaction["type"]
         if kind == PING:
             _log("ping")
             return 200, {"type": PONG}
         if kind != APPLICATION_COMMAND:
-            _log("refused", reason="unsupported interaction type", interaction_type=kind)
+            _log("refused", reason="unsupported_interaction_type", interaction_type=kind if type(kind) is int else None)
             return 400, None
         message = self.command(interaction, signed_at, now)
         return 200, reply(message)
@@ -478,7 +512,7 @@ class Intake:
         cfg = self.config
         missing = missing_authorization(cfg)
         if missing:
-            _log("refused", reason="intake not configured", missing=missing)
+            _log("refused", reason="not_configured", missing=missing)
             return "ArchWatch intake is not configured yet (" + ", ".join(missing) + "). Nothing was queued."
         app, guild, channel = (
             interaction.get("application_id"),
@@ -487,30 +521,31 @@ class Intake:
         )
         user = ((interaction.get("member") or {}).get("user") or {}).get("id")
         if app != cfg["application_id"]:
-            _log("refused", reason="application mismatch")
+            _log("refused", reason="application_mismatch")
             return "This request is for another application. Nothing was queued."
         if not guild or not isinstance(interaction.get("member"), dict):
-            _log("refused", reason="not in a guild")
+            _log("refused", reason="not_in_guild")
             return "Use /add in the configured ArchWatch channel, not in direct messages. Nothing was queued."
         if guild not in cfg["allowed_guilds"] or channel not in cfg["allowed_channels"]:
-            _log("refused", reason="location not allowed")
+            _log("refused", reason="location_not_allowed")
             return "/add is not enabled in this server or channel. Nothing was queued."
         if user not in cfg["allowed_users"]:
-            _log("refused", reason="user not allowed")
+            _log("refused", reason="user_not_allowed")
             return "You are not authorized to request ArchWatch previews. Nothing was queued."
         if not all(
             isinstance(x, str) and SNOWFLAKE.fullmatch(x) for x in (interaction.get("id"), app, guild, channel, user)
         ):
-            _log("refused", reason="malformed identifiers")
+            _log("refused", reason="malformed_identifiers")
             return "The request could not be read. Nothing was queued."
         data = interaction.get("data")
         if not isinstance(data, dict) or data.get("name") != cfg["command"]["name"] or data.get("type") != CHAT_INPUT:
-            _log("refused", reason="unknown command")
+            _log("refused", reason="unknown_command")
             return f"Only /{cfg['command']['name']} is supported. Nothing was queued."
         options = data.get("options")
         if not isinstance(options, list) or len(options) != 1 or not isinstance(options[0], dict):
-            names = sorted(o.get("name", "?") for o in options or [] if isinstance(o, dict))
-            _log("refused", reason="unexpected options", options=names)
+            _log(
+                "refused", reason="unexpected_options", option_count=len(options) if isinstance(options, list) else None
+            )
             return (f"/{cfg['command']['name']} takes exactly one option, {cfg['command']['option']}. Repository, "
                     "workflow and branch are fixed by ArchWatch configuration. Nothing was queued.")  # fmt: skip
         opt = options[0]
@@ -519,22 +554,22 @@ class Intake:
             or opt.get("type") != STRING
             or set(opt) - {"name", "type", "value"}
         ):
-            _log("refused", reason="unexpected option", option=str(opt.get("name"))[:32])
+            _log("refused", reason="unexpected_option")
             return (f"/{cfg['command']['name']} takes exactly one option, {cfg['command']['option']}. Repository, "
                     "workflow and branch are fixed by ArchWatch configuration. Nothing was queued.")  # fmt: skip
         selector = opt.get("value")
         problem = selector_problem(selector, cfg["command"]["max_length"])
         if problem:
-            _log("refused", reason="invalid selector", detail=problem)
+            _log("refused", reason="invalid_selector")
             return f"Cannot queue this request: {problem}."
         digest = hashlib.sha256(selector.encode()).hexdigest()[:12]
         rid = request_id(app, interaction["id"])
         res = resolve_selector(selector, self.sources if self.sources is not None else eligibility_sources())
         if res.status == "blocked":
-            _log("blocked", request_id=rid, selector_sha=digest, reason=res.reason)
+            _log("blocked", request_id=rid, selector_sha=digest, reason=res.code)
             return f"Not queued: {quote(selector)} — {res.reason}."
         if res.status == "ambiguous":
-            _log("clarify", request_id=rid, selector_sha=digest, choices=len(res.choices))
+            _log("clarify", request_id=rid, selector_sha=digest, reason=res.code, choices=len(res.choices))
             return (f"Not queued: {quote(selector)} is ambiguous. {res.reason}: "
                     + ", ".join(res.choices) + ". Nothing was chosen for you.")  # fmt: skip
         d = cfg["dispatch"]
@@ -549,21 +584,26 @@ class Intake:
         )  # fmt: skip
         validate_request(request, cfg)
         try:
-            fresh = self.ledger.claim(rid, identity_digest(request), now)
+            claim = self.ledger.claim(rid, identity_digest(request), now, cfg["dispatch"]["max_attempts"])
         except ValueError:
-            _log("refused", request_id=rid, reason="request ID reused for different content")
+            _log("refused", request_id=rid, reason="request_id_reused")
             return f"Not queued: {rid} was already used for a different request. Nothing was queued."
-        if not fresh:
+        if claim == "duplicate":
             _log("duplicate", request_id=rid)
             return f"Already queued as {rid}; this delivery was a duplicate. Nothing new was queued."
+        if claim == "exhausted":
+            _log("exhausted", request_id=rid, max_attempts=cfg["dispatch"]["max_attempts"])
+            return (f"Not queued: {rid} failed {cfg['dispatch']['max_attempts']} dispatch attempts, the limit for one "
+                    "request. Nothing was started. Send a new /add to try again.")  # fmt: skip
         try:
             self.dispatcher(request)
         except (DispatchError, ValueError) as error:
             self.ledger.finish(rid, "failed", now)
-            _log("dispatch_failed", request_id=rid, selector_sha=digest, reason=str(error)[:120])
+            code = str(error) if isinstance(error, DispatchError) else "request_invalid"
+            _log("dispatch_failed", request_id=rid, selector_sha=digest, reason=code[:64])
             return f"Could not queue {quote(selector)} ({rid}): the preview workflow was not started. Try /add again."
         self.ledger.finish(rid, "dispatched", now)
-        _log("dispatched", request_id=rid, selector_sha=digest, resolution=res.status)
+        _log("dispatched", request_id=rid, selector_sha=digest, resolution=res.status, reason=res.code)
         target = (f"{res.checkpoint}@{res.revision[:12]} ({res.revision_status.replace('_', ' ')})" if res.revision
                   else f"{res.checkpoint} (revision pending)" if res.checkpoint else "resolution pending")  # fmt: skip
         return f"Queued preview {rid} for {quote(selector)}: {target}. Preview only; nothing is published."
@@ -688,10 +728,26 @@ def main(argv=None):
     elif args.command == "serve":
         serve(args.port, args.mock_dispatch)
     else:
-        request = json.loads(args.file.read_text(), object_pairs_hook=_unique)
+        raise SystemExit(validate_file(args.file))
+
+
+def validate_file(path):
+    """What the workflow template runs. Prints only the request ID, a selector digest and the resolution status; a
+    refusal prints a field path and a schema keyword or a fixed reason, never the selector or the request body."""
+    try:
+        request = json.loads(Path(path).read_text(), object_pairs_hook=_unique)
+    except (OSError, ValueError, UnicodeDecodeError):
+        print("invalid preview request: malformed_json", file=sys.stderr)
+        return 2
+    try:
         validate_request(request, load_config())
-        print(json.dumps(dict(request_id=request["request_id"], selector=request["selector"],
-                              resolution=request["resolution"]["status"]), sort_keys=True))  # fmt: skip
+    except (ValueError, ConfigError) as error:
+        print(f"invalid preview request: {str(error)[:200]}", file=sys.stderr)
+        return 2
+    print(json.dumps(dict(request_id=request["request_id"],
+                          selector_sha=hashlib.sha256(request["selector"].encode()).hexdigest()[:12],
+                          resolution=request["resolution"]["status"]), sort_keys=True))  # fmt: skip
+    return 0
 
 
 if __name__ == "__main__":

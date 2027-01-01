@@ -22,4 +22,5 @@ dispatch:
   ref: main
   token_env: ARCHWATCH_ACTIONS_TOKEN # used only by a live transport; 6E.1 ships none
   live: false # 6E.1: live dispatch is not implemented; only injected (mocked) transports run
+  max_attempts: 2 # dispatch attempts per interaction, the first included; then the request is exhausted
   ledger_path: build/discord/intake.sqlite
