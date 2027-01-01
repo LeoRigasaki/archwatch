@@ -28,6 +28,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from evidence_status import MissingEvidence
+
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures" / "real"
 DOWNLOADS = ROOT / "cache" / "test-fixtures"
@@ -176,7 +178,7 @@ def read_file(mid, rev, name, *, offline=True):
     target = DOWNLOADS / f.name / name
     if not target.exists():
         if offline:
-            raise FileNotFoundError(f"{mid}: {name} must be fetched first (tools/reader_candidate.py fetch-sources)")
+            raise MissingEvidence(f"{mid}: {name} must be fetched first (tools/reader_candidate.py fetch-sources)")
         fetch_source(sources[name], target)
     data = target.read_bytes()
     if sha256(data) != sources[name]["sha256"]:

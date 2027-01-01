@@ -25,6 +25,8 @@ from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from evidence_status import MissingEvidence
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "reader"), str(ROOT / "tools")]
 
@@ -334,9 +336,7 @@ def read_evidence(folder, name):
         raise FileNotFoundError(f"{folder.name}: {name} is neither stored nor listed in sources.json")
     target = rc.DOWNLOADS / folder.name / name
     if not target.exists():
-        raise FileNotFoundError(
-            f"{folder.name}: {name} must be fetched first (tools/reader_candidate.py fetch-sources)"
-        )
+        raise MissingEvidence(f"{folder.name}: {name} must be fetched first (tools/reader_candidate.py fetch-sources)")
     data = target.read_bytes()
     if rc.sha256(data) != sources[name]["sha256"]:
         raise ValueError(f"{folder.name}: {name} does not match its pinned sha256")
@@ -584,7 +584,14 @@ def trace(mid, rev, *, folder=None):
             if s.get("evidence", {}).get("status") == "passed":
                 # A malformed or unsupported checkpoint is a report, never a crash of the whole run.
                 s["analysis"] = stage("blocked", error=err)
-            report["blockers"] = [f"{name}: {st['error']}" for name, st in s.items() if st["status"] == "blocked"]
+            # The importer-identity check reads its own pinned evidence, so it is recorded even when this
+            # checkpoint's analysis evidence is blocked: a refused revision must never look merely incomplete.
+            s["candidate_v1"] = candidate_v1_stage(mid, rev)
+            report["blockers"] = [
+                f"{name}: {st['error']}"
+                for name, st in s.items()
+                if st["status"] in ("blocked", "unsupported") and st.get("error")
+            ]
             return report, None
         s["analysis"] = analysis_stage(record, info, config)
         values = pipeline.summary_values(record)

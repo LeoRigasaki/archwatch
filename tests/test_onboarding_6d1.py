@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "reader")]
 
 import onboard  # noqa: E402
+from evidence_status import MissingEvidence  # noqa: E402
 
 from archwatch import hub, weights  # noqa: E402
 
@@ -416,14 +417,15 @@ def test_production_exclusion_checks_ignore_capitalisation():
 # ---------------------------------------------------------------- second review (Codex): importer identity
 
 
+@pytest.mark.evidence
 def test_a_stale_revision_never_borrows_the_approved_replay(tmp_path):
     src = onboard.folder_for(*V3)
+    with onboard.pinned_hub(*V3, src):  # raises MissingEvidence unless every pinned analysis file is present
+        pass
     stale = "1" * 40
     dst = tmp_path / f"deepseek-ai__DeepSeek-V3@{stale}"
     shutil.copytree(src, dst)
     fetched = onboard.rc.DOWNLOADS / src.name
-    if not fetched.exists():
-        pytest.skip("control sources not fetched (tools/reader_candidate.py fetch-sources)")
     shutil.copytree(fetched, onboard.rc.DOWNLOADS / dst.name, dirs_exist_ok=True)  # same pinned bytes, new name
     try:
         info = json.loads((dst / "repo_info.json").read_text())
@@ -437,6 +439,18 @@ def test_a_stale_revision_never_borrows_the_approved_replay(tmp_path):
     assert v1["status"] == "unsupported" and f"not the requested {V3[0]}@{stale}" in v1["error"]
     assert report["stages"]["admission"]["status"] == "unsupported"
     assert any(b.startswith("candidate_v1:") for b in report["blockers"])
+
+
+def test_identity_stage_is_recorded_even_when_analysis_evidence_is_blocked(tmp_path):
+    """9D root cause: an incomplete evidence folder used to end the trace before the importer-identity stage."""
+    stale = "1" * 40
+    dst = tmp_path / f"deepseek-ai__DeepSeek-V3@{stale}"
+    dst.mkdir()
+    (dst / "MANIFEST.json").write_text(json.dumps({"checkpoint": f"{V3[0]}@{stale}", "files": {}}))
+    report, record = onboard.trace(V3[0], stale, folder=dst)
+    assert record is None and report["stages"]["evidence"]["status"] == "blocked"
+    v1 = report["stages"]["candidate_v1"]
+    assert v1["status"] == "unsupported" and any(b.startswith("candidate_v1:") for b in report["blockers"])
 
 
 @pytest.mark.parametrize("step", ["build", "compile"])
@@ -454,18 +468,23 @@ def test_mismatched_importer_identity_is_refused(monkeypatch, step):
     assert v1["status"] == "unsupported" and v1["importer"] == step and "not the requested" in v1["error"]
 
 
+@pytest.mark.evidence
 def test_every_released_model_has_a_verified_importer_route():
     """All 46, including the Llama 3 pilot, import and compile at exactly their released revision."""
     import llama_import
 
     catalog = onboard.catalog()
     assert llama_import.MID in catalog and len(catalog) == 49
+    missing = []
     for mid, revisions in sorted(catalog.items()):
         try:
             results = [onboard.candidate_v1_stage(mid, rev) for rev in sorted(revisions)]
-        except FileNotFoundError as error:  # gated Llama config without access
-            if "must be fetched" not in str(error):
-                raise
+        except MissingEvidence:  # gated Llama config without access
+            missing.append(mid)
+            continue
+        if all((r.get("error") or "").startswith("MissingEvidence:") for r in results if r["status"] == "unsupported") \
+                and not any(r["status"] in ("approved_record", "replay") for r in results):  # fmt: skip
+            missing.append(mid)
             continue
         assert any(
             r["status"]
@@ -476,6 +495,8 @@ def test_every_released_model_has_a_verified_importer_route():
             )
             for r in results
         ), (mid, results)
+    if missing:
+        raise MissingEvidence(f"{len(missing)} of {len(catalog)} released models lack local evidence: {missing}")
 
 
 def test_hybrid_models_are_traced_through_their_own_route():

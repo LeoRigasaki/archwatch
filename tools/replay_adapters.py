@@ -8,6 +8,7 @@ from pathlib import Path
 
 import coverage_audit as audit
 import yaml
+from evidence_status import MissingEvidence
 
 import candidate_import as common
 import catalog
@@ -221,6 +222,8 @@ def snapshot(mid):
         pin = next(r for r in csv.DictReader(file) if r["model"] == mid)
     rev = pin["revision"]
     cs, hs, c, h, ch, hh = audit.inputs(mid, rev, slug, route == "hybrid")
+    if "missing" in (cs, hs):
+        raise MissingEvidence(f"Missing evidence: {mid} (tools/reader_candidate.py fetch-sources)")
     if (
         cs not in {"manifest", "fixture", "hybrid"}
         or hs not in {"fixture", "hybrid"}

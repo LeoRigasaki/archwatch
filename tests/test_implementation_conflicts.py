@@ -20,6 +20,8 @@ import reader_candidate as rc  # noqa: E402
 import implementation_conflicts as ic  # noqa: E402
 from hybrid_oracle import inventory  # noqa: E402
 
+pytestmark = pytest.mark.evidence
+
 MID, REV = "moonshotai/Kimi-K3", "0352df43ab9ad7b90c37b473adbcdda2d4a7a66b"
 CHECKPOINT = f"{MID}@{REV}"
 SOURCE = "modeling_kimi_linear.py"

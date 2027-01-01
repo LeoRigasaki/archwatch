@@ -272,6 +272,7 @@ def test_the_llama_pilot_enforces_the_same_rule():
         ci.compile_candidate(yaml.safe_dump(short, sort_keys=False))
 
 
+@pytest.mark.evidence
 def test_nemotron_embedding_is_recorded_as_the_embedding(adapters):
     m = adapters.import_candidate("nvidia/Nemotron-H-8B-Base-8K")
     roles = {c["role"]: c["operations"][0]["tensors"] for c in m["components"] if c["role"] in ("embedding", "head")}

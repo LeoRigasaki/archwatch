@@ -3,19 +3,28 @@
 Fixtures under tests/fixtures/real/<repo>@<commit>/ are the Hub files at that commit (config.json or
 params.json, README, modelling code, index files) plus the safetensors headers read with range requests.
 Files whose licences do not allow redistribution here (NVIDIA's model files, including modelling code) are
-listed in sources.json as {url at the pinned commit, sha256}: tests download them into cache/ (gitignored) and
-verify the hash. The Hub client is pointed at the fixture folder; nothing else touches the network.
+listed in sources.json as {url at the pinned commit, sha256}. They are downloaded into cache/ (gitignored) and
+hash-checked only when ARCHWATCH_FETCH_EVIDENCE=1; otherwise a test that needs one reports it as missing evidence
+(a skip, or a failure under ARCHWATCH_REQUIRE_EVIDENCE=1). The Hub client is pointed at the fixture folder.
 """
 
 import gzip
 import hashlib
 import json
+import os
+import sys
 import urllib.request
 from pathlib import Path
 
 import pytest
 
 from archwatch import extract, hub, pipeline, weights
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from evidence_status import MissingEvidence  # noqa: E402
+
+pytestmark = pytest.mark.evidence
+FETCH = os.environ.get("ARCHWATCH_FETCH_EVIDENCE") == "1"
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "real"
 
@@ -36,6 +45,8 @@ def sourced(folder, name):
         return None
     target = DOWNLOADS / folder.name / name
     if not target.exists():
+        if not FETCH:
+            raise MissingEvidence(f"{folder.name}/{name} not fetched (set ARCHWATCH_FETCH_EVIDENCE=1 to download)")
         target.parent.mkdir(parents=True, exist_ok=True)
         with urllib.request.urlopen(entry["url"], timeout=120) as response:
             data = response.read()
@@ -60,6 +71,9 @@ def read(folder, name):
 def prefetched():
     """Download every manifest-listed file once, in parallel (Ultra lists 113 per-shard index files)."""
     from concurrent.futures import ThreadPoolExecutor
+
+    if not FETCH:
+        return
 
     jobs = [
         (f, n)

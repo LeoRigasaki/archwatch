@@ -21,6 +21,8 @@ sys.path[:0] = [str(ROOT / "reader"), str(ROOT / "tools")]
 
 import reader_candidate as rc  # noqa: E402
 
+pytestmark = pytest.mark.evidence
+
 from archwatch import hub  # noqa: E402
 from hybrid_oracle import inventory  # noqa: E402
 
