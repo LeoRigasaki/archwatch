@@ -10,7 +10,6 @@ import email.utils
 import json
 import multiprocessing
 import os
-import shutil
 import socket
 import sqlite3
 import subprocess
@@ -317,42 +316,7 @@ def test_independent_processes_never_exceed_budget_sqlite(tmp_path):
 
 
 # ---------------------------------------------------------------------------------------------- shared backend
-def _free_port():
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
-@pytest.fixture(scope="module")
-def postgres(tmp_path_factory):
-    initdb, pg_ctl = shutil.which("initdb"), shutil.which("pg_ctl")
-    if not (initdb and pg_ctl):
-        if os.environ.get("ARCHWATCH_REQUIRE_SHARED_QUOTA"):
-            pytest.fail("ARCHWATCH_REQUIRE_SHARED_QUOTA is set but PostgreSQL (initdb, pg_ctl) is not installed")
-        pytest.skip("PostgreSQL not installed: shared-ledger tests need initdb and pg_ctl")
-    base = tmp_path_factory.mktemp("pg")
-    data, port = base / "data", _free_port()
-    subprocess.run([initdb, "-D", data, "-A", "trust", "-U", "archwatch"], check=True, capture_output=True)
-    options = f"-p {port} -c listen_addresses=127.0.0.1 -c unix_socket_directories=''"
-    started = subprocess.run(
-        [pg_ctl, "-D", data, "-l", base / "log", "-w", "-o", options, "start"], capture_output=True
-    )
-    if started.returncode:
-        pytest.fail(f"temporary PostgreSQL did not start: {(base / 'log').read_text()[-500:]}")
-    try:
-        yield f"host=127.0.0.1 port={port} user=archwatch dbname=postgres"
-    finally:
-        subprocess.run([pg_ctl, "-D", data, "-m", "immediate", "stop"], capture_output=True)
-
-
-@pytest.fixture
-def pg(postgres):
-    import psycopg
-
-    with psycopg.connect(postgres, autocommit=True) as db:
-        for table in ("reservations", "cooldowns", "ledger_state", "audit"):
-            db.execute(f"DROP TABLE IF EXISTS {table}")
-    return postgres
+# The temporary PostgreSQL fixtures (postgres, pg) live in tests/conftest.py, shared with tests/test_preview_jobs.py.
 
 
 @pytest.mark.shared_quota

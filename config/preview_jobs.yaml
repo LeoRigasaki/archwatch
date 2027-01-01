@@ -1,0 +1,10 @@
+# Durable preview jobs (Phase 6E.2). Owner-maintained, trusted configuration.
+# Dispatch destination and the attempt limit stay in config/discord_intake.yaml.
+version: 1
+dsn_env: ARCHWATCH_JOBS_DSN # shared PostgreSQL job store; unset means the local SQLite file below
+local_path: build/discord/jobs.sqlite
+lease_seconds: 120 # a worker's claim on one dispatch; expiry before sending requeues, after sending is uncertain
+uncertain_window_seconds: 900 # how long to look for a run before asking an operator
+ack_budget_seconds: 2.0 # time the intake may spend persisting before it must answer Discord (deadline is 3 s)
+run_name_prefix: preview-job # the template's run-name, used to correlate runs with jobs
+notify_margin_seconds: 60 # stop using an interaction token this long before its 15-minute expiry

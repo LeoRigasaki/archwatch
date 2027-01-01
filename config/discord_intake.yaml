@@ -15,12 +15,14 @@ command:
   name: add
   option: model # the single required STRING option: a model name or Hub ID
   max_length: 200
+status_command:
+  name: status
+  option: job # the job ID from the acknowledgement; only the requester may read it
 dispatch:
   mode: preview_only
   repository: LeoRigasaki/archwatch
   workflow: preview-intake.yml
   ref: main
   token_env: ARCHWATCH_ACTIONS_TOKEN # used only by a live transport; 6E.1 ships none
-  live: false # 6E.1: live dispatch is not implemented; only injected (mocked) transports run
+  live: false # 6E.2: no live transport is implemented; workers use injected (mocked) transports
   max_attempts: 2 # dispatch attempts per interaction, the first included; then the request is exhausted
-  ledger_path: build/discord/intake.sqlite

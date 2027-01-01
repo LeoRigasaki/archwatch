@@ -1,5 +1,11 @@
 # Phase 6E.1 — Discord intake and preview-only handoff
 
+> **Superseded in part by [6E.2](preview-jobs-6e2.md).** Authentication, authorization, selector resolution, the
+> request document and logging rules below still apply. The inline dispatch (`ActionsDispatcher`), the single-host
+> claim table (`HandoffLedger`) and `serve --mock-dispatch` were replaced. The intake now persists to the shared job
+> store and acknowledges; workers dispatch only an opaque job ID, and `/status` reports progress. The acknowledgement
+> deadline and durable-state requirements listed at the end are met by 6E.2.
+
 `tools/discord_intake.py` is an HTTP interactions endpoint for one slash command, `/add model:<name or Hub ID>`. It
 authenticates each request, resolves the owner's selector offline and hands an authorized request to a preview-only
 GitHub Actions workflow. 6E.1 ships nothing live: no command is registered with Discord, no message is sent, no

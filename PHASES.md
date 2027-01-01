@@ -6,7 +6,7 @@
 
 **Release state.** 49 models passed local browser checks at 1440, 390 and 320 px across 88 routes. All 47 prior Reader and Compare records match. The full offline suite, lint and formatting passed. All 98 public files matched the local release after promotion to [ArchWatch](https://archwatch.vercel.app). Reader and Compare matched [the reviewed checksums](reader/integrated/checksums.sha256) again at merge. Previous production revision `d48acce` remains the rollback target.
 
-**Housekeeping.** Phase 5D (`42449de`) and 6D.6 offline hardening (`4138055`) are on `main`. The audited 6E.0 branch through `6005b30` was fast-forwarded into `main`, including the shared quota ledger, the evidence-to-packet builder and the [evidence provenance trust root](#6e02--evidence-provenance-trust-root). The merge registers the reviewed DeepSeek-V3.2, Qwen4-35B-A3B and Inkling 2 Mini evidence ledgers. Phase [6E.1](#6e1--discord-intake-and-preview-only-handoff) was fast-forwarded into `main` through the audited `3e7cf75`. It adds authenticated Discord `/add` intake and a mocked preview-only handoff. Next is 6E.2 on a fresh branch. The workflow stays an inactive template, and Git deployment and automated research remain disabled.
+**Housekeeping.** Phase 5D (`42449de`) and 6D.6 offline hardening (`4138055`) are on `main`. The audited 6E.0 branch through `6005b30` was fast-forwarded into `main`, including the shared quota ledger, the evidence-to-packet builder and the [evidence provenance trust root](#6e02--evidence-provenance-trust-root). The merge registers the reviewed DeepSeek-V3.2, Qwen4-35B-A3B and Inkling 2 Mini evidence ledgers. Phase [6E.1](#6e1--discord-intake-and-preview-only-handoff) was fast-forwarded into `main` through the audited `3e7cf75`. It adds authenticated Discord `/add` intake and a mocked preview-only handoff. Phase [6E.2](#6e2--durable-preview-jobs-and-asynchronous-dispatch) (durable job state, asynchronous preview dispatch, run reconciliation and requester updates) is on `feat/6e2-durable-preview-jobs` for review. The workflow stays an inactive template, and Git deployment and automated research remain disabled.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -35,7 +35,7 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 | 4.5 and Waves 1–4 | Built and qualified the 52-model catalog with pinned evidence and [Reader CI](docs/reader-ci.md). | Discovery cannot admit a model. |
 | 6D.6 hardening | Replayed frozen trials, tested provider failures and isolated generated proposals and per-packet vocabulary. | Offline qualification only. New mechanisms still need review. |
 | 6E.0–6E.0.2 | Merged audited automation prerequisites and evidence verification through `6005b30`. | Discord workflow activation and automated research remain separate. |
-| 6E.1 | Merged authenticated Discord intake, mocked preview dispatch, bounded local retries and redacted logging through `3e7cf75`. | 6E.2 adds durable job state and asynchronous dispatch. |
+| 6E.1 | Merged authenticated Discord intake, mocked preview dispatch, bounded local retries and redacted logging through `3e7cf75`. | 6E.2 (durable jobs, asynchronous dispatch) is on `feat/6e2-durable-preview-jobs` for review. |
 | 6D.6E release | Shipped `66dd8f3` after local qualification at `637eb8f`. Reader handles explicit residuals, repeated passes and gated reads and writes. Publisher favicon from thinkingmachines.ai. | Independent qualification of new checkpoints and automation remain separate. |
 | 4.6 | `6589c7e` established Reader at the root and Compare V4.1 at `/compare.html`. | The older reference archive has separate publication holds. |
 | 4.7 | Recovered branch evidence (`f3e32c8`), retired development Gemini calls (`f607073`) and added sparse-indexer recognition (`0e20152`). | Daily discovery is read-only. Keep visitor assistance independent. |
@@ -627,10 +627,49 @@ The Discord acknowledgement deadline stays a 6E.2 requirement before activation:
 - Verify the transport, worker and workflow contract locally with mocks and temporary PostgreSQL. Live registration and workflow activation remain separate.
 - Hub resolution, evidence collection and full preview generation follow in later 6E work. Automated research stays disabled.
 
+### 6E.2 — Durable preview jobs and asynchronous dispatch
+
+Branch `feat/6e2-durable-preview-jobs` from `main` at `c2bff11`. Design, states, recovery, commands and activation prerequisites are in [docs/preview-jobs-6e2.md](docs/preview-jobs-6e2.md).
+
+- **Acknowledgement separated from dispatch.** The intake keeps 6E.1's verification, authorization and selector handling. It persists the request within a 2.0-second budget and replies; workers dispatch later. A 4-second dispatch left acknowledgements at 0.001–0.016 s (6E.1 took 3.24 s). A 10-second store produced a truthful "could not confirm" reply at 2.01 s. An unavailable store gets "not confirmed".
+- **Shared job state.** `tools/preview_jobs.py` has a SQLite backend locally and a PostgreSQL backend shared across hosts (per-transaction advisory lock). Its tables are separate from the quota ledger's. Job IDs derive from the interaction, so a redelivery is the same job. Conflicting reuse of a request ID is refused. A partial unique index allows one active job per checkpoint and revision, or per normalised selector. The exact request is stored, and every transition is audited with reason codes.
+- **Leases and bounded attempts.** Each claim has a lease, a lease token and a counted attempt, and `sent_at` is committed before the GitHub call.
+  - A lease that expires before sending requeues the job; one that expires after sending makes it uncertain.
+  - Stale workers change nothing.
+  - Confirmed failures (4xx, `NotSent`) retry up to `dispatch.max_attempts`. Uncertain outcomes (5xx, or a timeout after sending) are never re-dispatched automatically.
+- **Actions adapter and reconciliation.**
+  - Inputs carry only the opaque job ID. The inactive template names its run `preview-job <job_id>` and runs `run-job`, which loads the verified request from the store (fixture-backed check in 6E.2).
+  - A 200 response with `workflow_run_id` correlates at once. Otherwise the reconciler matches run names.
+  - No run within 900 s, or several matching runs, gives `needs_operator`, and only an audited `release` dispatches again.
+- **Requester updates.** Follow-ups are ephemeral and mention-free, one per new state, with job ID, state and reason code only. Expired or refused tokens are purged without touching job state. `/status job:<id>` passes the same authorization and answers the requester alone; unknown and foreign jobs look alike.
+
+**Verification.**
+
+- `tests/test_preview_jobs.py`: 41 tests, including two on a temporary PostgreSQL cluster, run under `ARCHWATCH_REQUIRE_SHARED_QUOTA=1`. They cover:
+  - slow dispatch versus acknowledgement, a slow store within the budget, and storage failure;
+  - idempotent, equivalent and conflicting submission;
+  - every dispatch outcome, transport failures before and after sending, and bounded retries;
+  - lease expiry before and after sending, stale workers and restarts;
+  - run correlation, uncertainty that goes to an operator, several matching runs, and concluded runs without a result;
+  - a crash after sending recovered by reconciliation without redispatch;
+  - the fixture-backed job run with a tampered stored request and redacted CLI output;
+  - follow-ups, expired and refused tokens, `/status` access and configuration validation;
+  - 6 spawned workers plus 8 concurrent submitters on SQLite and on PostgreSQL (12 jobs dispatched exactly once, one job per interaction).
+- `tests/test_discord_intake.py`: 81 tests, adapted to the job store.
+- The `preview_jobs.py demo` runs end to end.
+- Full offline suite with local evidence and the shared-quota tests required: 1,489 passed. Clean clone (no credentials, remote network refused): 1,376 passed, 113 skipped, 0 failed, 0 errors.
+- Lint, format and `git diff --check` pass.
+- The release build from this branch and from `origin/main` (`c2bff11`) is byte-identical: 98 files, Reader `3677565414dd…`, Compare `568159b10ecc…`. No workflow, catalog, hold, ledger registry or checksum change.
+
+**Limitations.** The job run is a fixture-backed validation only. Operator review is required when GitHub cannot confirm a run. Workers are serialized on one advisory lock. There is no cancellation, and no bot message after token expiry. No live transports.
+
+**Next — 6E.3.** Inside the job: Hub resolution of pending selectors (`onboard.resolve`), evidence collection into a ledger, packet building and preview builds reported through the job store. Research stays behind the 6E.0 gates, and activation remains a separate owner decision.
+
 ### 6E — Codex · Discord to GitHub Actions
 
 - [x] 6E.1: authenticated `/add` intake, acknowledgements and blockers, bound preview-only dispatch requests and local deduplication (mocked handoff; nothing live).
-- [ ] Implement the remaining Discord commands. Dispatch live, deduplicate durably and report progress. Keep scheduled discovery optional.
+- [x] 6E.2: durable shared job state, asynchronous dispatch with leases and bounded attempts, run reconciliation, `/status` and follow-ups (mocked; nothing live).
+- [ ] Activate live transports and the workflow after owner setup. Keep scheduled discovery optional.
 - [ ] Resolve and pin the requested checkpoint, collect evidence, compose known components and invoke research only for gaps. Validate YAML, assign colour, build both views and run regression checks in isolation.
 - [ ] Return a preview or actionable blocker to Discord. On approval open a revision-bound PR and send its link. Revalidate changes before merge. No automatic merge or deployment.
 

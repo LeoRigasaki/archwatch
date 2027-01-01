@@ -1,4 +1,4 @@
-"""Discord /add intake and preview-only handoff to GitHub Actions (Phase 6E.1).
+"""Discord /add and /status intake for preview-only jobs (Phase 6E.1, asynchronous since 6E.2).
 
 An HTTP interaction endpoint (Discord "Interactions Endpoint URL") that accepts one slash command,
 ``/add model:<name or Hub ID>``, from explicitly configured users, guilds and channels, and hands an authorized
@@ -25,17 +25,17 @@ alternative checkpoint is ever chosen. Blockers and clarifications dispatch noth
 
 An authorized request becomes a closed ``archwatch.preview-request/1`` document bound to the verified interaction
 (application, guild, channel, user, interaction ID, signed timestamp), the selector and its resolution, and a stable
-request ID derived from the application and interaction IDs, so a redelivered interaction maps to the same request.
-A local SQLite ledger claims each request ID before dispatch, giving one handoff per request ID on one host. 6E.1
-ships no live transport: dispatch needs an injected transport (tests and the local demo use mocks).
+request ID derived from the application and interaction IDs. Since 6E.2 the intake only *persists* it in the shared
+job store (tools/preview_jobs.py) within an acknowledgement budget and replies; workers dispatch it later, and
+``/status job:<id>`` reports progress to the requester alone.
 
 Logs carry decisions, reasons, request IDs and selector digests only; never signatures, interaction tokens, access
 tokens or raw payloads.
 
 Usage:
-    python tools/discord_intake.py demo                         # signed PING and /add cases, mocked dispatch
-    python tools/discord_intake.py serve --mock-dispatch OUT    # loopback endpoint, dispatches appended to OUT
-    python tools/discord_intake.py validate-request FILE        # what the inactive workflow template runs
+    python tools/discord_intake.py demo                         # end to end with mocked Discord and GitHub
+    python tools/discord_intake.py serve                        # loopback endpoint; workers dispatch separately
+    python tools/discord_intake.py validate-request FILE        # validate a stored request document
 """
 
 from __future__ import annotations
@@ -46,7 +46,6 @@ import json
 import logging
 import os
 import re
-import sqlite3
 import sys
 import time
 import unicodedata
@@ -94,7 +93,7 @@ def load_config(path=None):
     """Closed, typed configuration. Unknown keys, wrong types or a non-preview mode are errors."""
     data = yaml.safe_load(Path(path or CONFIG).read_text())
     keys = {"version", "application_id", "public_key_env", "max_clock_skew_seconds", "allowed_users",
-            "allowed_guilds", "allowed_channels", "command", "dispatch"}  # fmt: skip
+            "allowed_guilds", "allowed_channels", "command", "status_command", "dispatch"}  # fmt: skip
     if not isinstance(data, dict) or set(data) != keys or data["version"] != 1:
         raise ConfigError("discord intake config version 1 with exactly the documented keys required")
     if data["application_id"] is not None and not (
@@ -111,10 +110,13 @@ def load_config(path=None):
     c = data["command"]
     if not isinstance(c, dict) or set(c) != {"name", "option", "max_length"} or type(c["max_length"]) is not int:
         raise ConfigError("command needs name, option and max_length")
+    sc = data["status_command"]
+    if not isinstance(sc, dict) or set(sc) != {"name", "option"} or sc["name"] == c["name"]:
+        raise ConfigError("status_command needs a distinct name and an option")
     d = data["dispatch"]
-    dkeys = {"mode", "repository", "workflow", "ref", "token_env", "live", "ledger_path", "max_attempts"}
+    dkeys = {"mode", "repository", "workflow", "ref", "token_env", "live", "max_attempts"}
     if not isinstance(d, dict) or set(d) != dkeys or d["mode"] != "preview_only" or d["live"] is not False:
-        raise ConfigError("dispatch must be preview_only with live: false in 6E.1")
+        raise ConfigError("dispatch must be preview_only with live: false")
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", str(d["repository"])) or not str(d["workflow"]).endswith((".yml", ".yaml")):
         raise ConfigError("dispatch.repository must be owner/name and dispatch.workflow a workflow file name")
     if not isinstance(d["ref"], str) or not d["ref"] or d["ref"].startswith("-"):
@@ -357,92 +359,6 @@ def selector_problem(value, limit):
     return None
 
 
-# ---------------------------------------------------------------------------------------------- handoff
-class HandoffLedger:
-    """Local, single-host claim table: one dispatch per request ID. Durable, shared job state is 6E.2."""
-
-    def __init__(self, path):
-        self.path = Path(path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self._tx() as db:
-            db.execute("CREATE TABLE IF NOT EXISTS handoffs(request_id TEXT PRIMARY KEY, status TEXT NOT NULL, "
-                       "attempts INTEGER NOT NULL, updated REAL NOT NULL, request_sha256 TEXT NOT NULL)")  # fmt: skip
-
-    def _tx(self):
-        db = sqlite3.connect(self.path, timeout=10, isolation_level=None)
-
-        class Tx:
-            def __enter__(self):
-                db.execute("BEGIN IMMEDIATE")
-                return db
-
-            def __exit__(self, kind, value, tb):
-                db.execute("ROLLBACK" if kind else "COMMIT")
-                db.close()
-
-        return Tx()
-
-    def claim(self, rid, digest, now, max_attempts):
-        """Decide one delivery atomically, in a single BEGIN IMMEDIATE transaction that reads the request ID's row,
-        compares its content digest, status and attempt count, and records the claim.
-
-        Returns ``claimed`` (this caller must dispatch; the attempt is counted before sending), ``duplicate`` (claimed
-        or dispatched already) or ``exhausted`` (every permitted attempt failed). Raises ValueError when the request
-        ID was used for different content. A claim left by a crashed process stays ``claimed`` (6E.2 recovers it)."""
-        with self._tx() as db:
-            row = db.execute("SELECT status, request_sha256, attempts FROM handoffs WHERE request_id=?",
-                             (rid,)).fetchone()  # fmt: skip
-            if row is None:
-                db.execute("INSERT INTO handoffs VALUES(?,?,?,?,?)", (rid, "claimed", 1, now, digest))
-                return "claimed"
-            status, stored, attempts = row
-            if stored != digest:
-                raise ValueError("request ID reused for a different request")
-            if status in ("claimed", "dispatched"):
-                return "duplicate"
-            if attempts >= max_attempts:
-                return "exhausted"
-            db.execute("UPDATE handoffs SET status='claimed', attempts=attempts+1, updated=? WHERE request_id=?",
-                       (now, rid))  # fmt: skip
-            return "claimed"
-
-    def finish(self, rid, status, now):
-        with self._tx() as db:
-            db.execute("UPDATE handoffs SET status=?, updated=? WHERE request_id=?", (status, now, rid))
-
-    def rows(self):
-        with self._tx() as db:
-            return db.execute("SELECT request_id, status, attempts FROM handoffs ORDER BY request_id").fetchall()
-
-
-class DispatchError(RuntimeError):
-    pass
-
-
-class ActionsDispatcher:
-    """GitHub ``workflow_dispatch`` for the configured repository, workflow and ref only. ``transport(method, url,
-    headers, body) -> status`` is injected; 6E.1 provides no live transport, so dispatch without one is refused."""
-
-    def __init__(self, config, transport=None, env=None):
-        self.config, self.transport, self.env = config, transport, os.environ if env is None else env
-
-    def __call__(self, request):
-        validate_request(request, self.config)
-        d = self.config["dispatch"]
-        if self.transport is None:
-            raise DispatchError("dispatch_disabled")
-        url = f"https://api.github.com/repos/{d['repository']}/actions/workflows/{d['workflow']}/dispatches"
-        body = json.dumps({"ref": d["ref"], "inputs": {"request": canonical(request)}}, sort_keys=True).encode()
-        headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
-                   "Authorization": f"Bearer {self.env.get(d['token_env'], '')}"}  # fmt: skip
-        try:
-            status = self.transport("POST", url, headers, body)
-        except Exception as error:  # noqa: BLE001 - any transport failure is a failed handoff
-            raise DispatchError(f"dispatch_transport_{type(error).__name__}") from None
-        if status != 204:
-            raise DispatchError(f"dispatch_http_{int(status)}" if isinstance(status, int) else "dispatch_http_invalid")
-
-
 def identity_digest(request):
     """What makes two deliveries the same request: everything except the per-delivery signing time. A redelivered
     interaction is signed again with a new timestamp but must still map to one handoff."""
@@ -485,12 +401,22 @@ def _log(event, **fields):
 
 
 class Intake:
-    def __init__(self, config, *, public_key, dispatcher, ledger, sources=None, clock=None):
-        self.config, self.public_key, self.dispatcher, self.ledger = config, public_key, dispatcher, ledger
+    """Verify, authorize, persist, acknowledge. Dispatch happens later in tools/preview_jobs.py workers.
+
+    Persisting runs on a worker thread with a deadline (``ack_budget_seconds``, inside Discord's 3 seconds): if the
+    store is slow the reply says the outcome could not be confirmed and names the job ID to check with /status; if it
+    fails the reply says nothing was confirmed. A reply never claims success the store did not confirm."""
+
+    def __init__(self, config, *, public_key, jobs, jobs_config, sources=None, clock=None):
+        from concurrent.futures import ThreadPoolExecutor
+
+        self.config, self.public_key, self.jobs, self.jobs_config = config, public_key, jobs, jobs_config
         self.sources, self.clock = sources, clock or (lambda: time.time())
+        self.pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="intake-store")
 
     def handle(self, headers, body):
         """Return (http_status, response_json_or_None)."""
+        started = time.monotonic()
         now = self.clock()
         try:
             interaction, signed_at = authenticate(headers, body, public_key=self.public_key,
@@ -505,15 +431,32 @@ class Intake:
         if kind != APPLICATION_COMMAND:
             _log("refused", reason="unsupported_interaction_type", interaction_type=kind if type(kind) is int else None)
             return 400, None
-        message = self.command(interaction, signed_at, now)
-        return 200, reply(message)
+        deadline = started + self.jobs_config["ack_budget_seconds"]
+        return 200, reply(self.command(interaction, signed_at, now, deadline))
 
-    def command(self, interaction, signed_at, now):
+    def _store(self, deadline, fn, *args, **kwargs):
+        """Run one store call within the acknowledgement budget: (result, None) or (None, 'timeout'|'unavailable')."""
+        from concurrent.futures import TimeoutError as Late
+
+        import preview_jobs
+
+        future = self.pool.submit(fn, *args, **kwargs)
+        try:
+            return future.result(timeout=max(0.0, deadline - time.monotonic())), None
+        except Late:
+            return None, "timeout"
+        except preview_jobs.Conflict:
+            return None, "conflict"
+        except preview_jobs.StoreUnavailable:
+            return None, "unavailable"
+
+    def authorize(self, interaction):
+        """Fail-closed checks shared by every command. Returns (user, None) or (None, refusal message)."""
         cfg = self.config
         missing = missing_authorization(cfg)
         if missing:
             _log("refused", reason="not_configured", missing=missing)
-            return "ArchWatch intake is not configured yet (" + ", ".join(missing) + "). Nothing was queued."
+            return None, "ArchWatch intake is not configured yet (" + ", ".join(missing) + "). Nothing was queued."
         app, guild, channel = (
             interaction.get("application_id"),
             interaction.get("guild_id"),
@@ -522,46 +465,56 @@ class Intake:
         user = ((interaction.get("member") or {}).get("user") or {}).get("id")
         if app != cfg["application_id"]:
             _log("refused", reason="application_mismatch")
-            return "This request is for another application. Nothing was queued."
+            return None, "This request is for another application. Nothing was queued."
         if not guild or not isinstance(interaction.get("member"), dict):
             _log("refused", reason="not_in_guild")
-            return "Use /add in the configured ArchWatch channel, not in direct messages. Nothing was queued."
+            return None, "Use ArchWatch commands in the configured channel, not in direct messages. Nothing was queued."
         if guild not in cfg["allowed_guilds"] or channel not in cfg["allowed_channels"]:
             _log("refused", reason="location_not_allowed")
-            return "/add is not enabled in this server or channel. Nothing was queued."
+            return None, "ArchWatch commands are not enabled in this server or channel. Nothing was queued."
         if user not in cfg["allowed_users"]:
             _log("refused", reason="user_not_allowed")
-            return "You are not authorized to request ArchWatch previews. Nothing was queued."
-        if not all(
-            isinstance(x, str) and SNOWFLAKE.fullmatch(x) for x in (interaction.get("id"), app, guild, channel, user)
-        ):
+            return None, "You are not authorized to use ArchWatch previews. Nothing was queued."
+        if not all(isinstance(x, str) and SNOWFLAKE.fullmatch(x)
+                   for x in (interaction.get("id"), app, guild, channel, user)):  # fmt: skip
             _log("refused", reason="malformed_identifiers")
-            return "The request could not be read. Nothing was queued."
-        data = interaction.get("data")
-        if not isinstance(data, dict) or data.get("name") != cfg["command"]["name"] or data.get("type") != CHAT_INPUT:
-            _log("refused", reason="unknown_command")
-            return f"Only /{cfg['command']['name']} is supported. Nothing was queued."
+            return None, "The request could not be read. Nothing was queued."
+        return user, None
+
+    def _single_option(self, data, spec):
         options = data.get("options")
         if not isinstance(options, list) or len(options) != 1 or not isinstance(options[0], dict):
             _log(
                 "refused", reason="unexpected_options", option_count=len(options) if isinstance(options, list) else None
             )
-            return (f"/{cfg['command']['name']} takes exactly one option, {cfg['command']['option']}. Repository, "
-                    "workflow and branch are fixed by ArchWatch configuration. Nothing was queued.")  # fmt: skip
+            return None
         opt = options[0]
-        if (
-            opt.get("name") != cfg["command"]["option"]
-            or opt.get("type") != STRING
-            or set(opt) - {"name", "type", "value"}
-        ):
+        if opt.get("name") != spec["option"] or opt.get("type") != STRING or set(opt) - {"name", "type", "value"}:
             _log("refused", reason="unexpected_option")
+            return None
+        return opt.get("value")
+
+    def command(self, interaction, signed_at, now, deadline):
+        cfg = self.config
+        user, refusal = self.authorize(interaction)
+        if refusal:
+            return refusal
+        data = interaction.get("data")
+        name = data.get("name") if isinstance(data, dict) and data.get("type") == CHAT_INPUT else None
+        if name == cfg["status_command"]["name"]:
+            return self.status(data, user, deadline)
+        if name != cfg["command"]["name"]:
+            _log("refused", reason="unknown_command")
+            return f"Only /{cfg['command']['name']} and /{cfg['status_command']['name']} are supported. Nothing was queued."
+        selector = self._single_option(data, cfg["command"])
+        if selector is None:
             return (f"/{cfg['command']['name']} takes exactly one option, {cfg['command']['option']}. Repository, "
                     "workflow and branch are fixed by ArchWatch configuration. Nothing was queued.")  # fmt: skip
-        selector = opt.get("value")
         problem = selector_problem(selector, cfg["command"]["max_length"])
         if problem:
             _log("refused", reason="invalid_selector")
             return f"Cannot queue this request: {problem}."
+        app = interaction["application_id"]
         digest = hashlib.sha256(selector.encode()).hexdigest()[:12]
         rid = request_id(app, interaction["id"])
         res = resolve_selector(selector, self.sources if self.sources is not None else eligibility_sources())
@@ -575,38 +528,66 @@ class Intake:
         d = cfg["dispatch"]
         request = dict(
             schema=SCHEMA_ID, request_id=rid, mode="preview_only",
-            interaction=dict(id=interaction["id"], application_id=app, guild_id=guild, channel_id=channel,
-                             user_id=user, signed_at=signed_at, command=cfg["command"]["name"]),
+            interaction=dict(id=interaction["id"], application_id=app, guild_id=interaction["guild_id"],
+                             channel_id=interaction["channel_id"], user_id=user, signed_at=signed_at,
+                             command=cfg["command"]["name"]),
             selector=selector,
             resolution=dict(status=res.status, checkpoint=res.checkpoint, revision=res.revision,
                             revision_status=res.revision_status, publisher=res.publisher, basis=res.reason),
             destination=dict(repository=d["repository"], workflow=d["workflow"], ref=d["ref"]),
         )  # fmt: skip
         validate_request(request, cfg)
-        try:
-            claim = self.ledger.claim(rid, identity_digest(request), now, cfg["dispatch"]["max_attempts"])
-        except ValueError:
+        import preview_jobs
+
+        jid = preview_jobs.job_id_for(rid)
+        token = interaction.get("token") if isinstance(interaction.get("token"), str) else None
+        token = token if token and len(token) <= 500 else None
+        result, problem = self._store(deadline, self.jobs.submit, request, identity_digest(request),
+                                      max_attempts=d["max_attempts"], notify_app=app, notify_token=token,
+                                      token_expires=signed_at + preview_jobs.TOKEN_LIFETIME if token else None)  # fmt: skip
+        if problem == "conflict":
             _log("refused", request_id=rid, reason="request_id_reused")
             return f"Not queued: {rid} was already used for a different request. Nothing was queued."
-        if claim == "duplicate":
-            _log("duplicate", request_id=rid)
-            return f"Already queued as {rid}; this delivery was a duplicate. Nothing new was queued."
-        if claim == "exhausted":
-            _log("exhausted", request_id=rid, max_attempts=cfg["dispatch"]["max_attempts"])
-            return (f"Not queued: {rid} failed {cfg['dispatch']['max_attempts']} dispatch attempts, the limit for one "
-                    "request. Nothing was started. Send a new /add to try again.")  # fmt: skip
-        try:
-            self.dispatcher(request)
-        except (DispatchError, ValueError) as error:
-            self.ledger.finish(rid, "failed", now)
-            code = str(error) if isinstance(error, DispatchError) else "request_invalid"
-            _log("dispatch_failed", request_id=rid, selector_sha=digest, reason=code[:64])
-            return f"Could not queue {quote(selector)} ({rid}): the preview workflow was not started. Try /add again."
-        self.ledger.finish(rid, "dispatched", now)
-        _log("dispatched", request_id=rid, selector_sha=digest, resolution=res.status, reason=res.code)
+        if problem == "timeout":
+            _log("ack_unconfirmed", request_id=rid, job_id=jid, reason="store_deadline")
+            return (f"ArchWatch could not confirm in time that your request was stored. It may still be queued as "
+                    f"job {jid}; check /{cfg['status_command']['name']} {jid} in a minute before sending /add again.")  # fmt: skip
+        if problem == "unavailable":
+            _log("ack_unconfirmed", request_id=rid, job_id=jid, reason="store_unavailable")
+            return ("Not confirmed: the ArchWatch job store is unavailable, so this request could not be recorded. "
+                    "Send /add again later.")  # fmt: skip
+        status, job = result
+        if status == "duplicate":
+            _log("duplicate", request_id=rid, job_id=jid)
+            return f"Already queued as job {jid}; this delivery was a duplicate. Nothing new was queued."
+        if status == "equivalent":
+            _log("equivalent", request_id=rid, job_id=job["job_id"])
+            return (f"An equivalent preview is already active as job {job['job_id']} ({job['state']}). "
+                    "Nothing new was queued.")  # fmt: skip
+        _log("queued", request_id=rid, job_id=jid, selector_sha=digest, resolution=res.status, reason=res.code)
         target = (f"{res.checkpoint}@{res.revision[:12]} ({res.revision_status.replace('_', ' ')})" if res.revision
                   else f"{res.checkpoint} (revision pending)" if res.checkpoint else "resolution pending")  # fmt: skip
-        return f"Queued preview {rid} for {quote(selector)}: {target}. Preview only; nothing is published."
+        return (f"Queued preview job {jid} for {quote(selector)}: {target}. Preview only; nothing is published. "
+                f"Updates follow here; /{cfg['status_command']['name']} {jid} shows progress.")  # fmt: skip
+
+    def status(self, data, user, deadline):
+        """Only the requester may read a job. Unknown and foreign jobs get the same answer (no existence leak)."""
+        import preview_jobs
+
+        spec = self.config["status_command"]
+        job_id = self._single_option(data, spec)
+        if not isinstance(job_id, str) or not preview_jobs.JOB_ID.fullmatch(job_id):
+            _log("status_refused", reason="invalid_job_id")
+            return f"/{spec['name']} takes one option, {spec['option']}: a job ID from an acknowledgement."
+        job, problem = self._store(deadline, self.jobs.get, job_id)
+        if problem:
+            _log("status_unavailable", job_id=job_id, reason=problem)
+            return "The ArchWatch job store could not be reached in time. Try again shortly."
+        if not job or job["requester"] != user:
+            _log("status_refused", job_id=job_id, reason="not_found_or_not_requester")
+            return f"No job {job_id} is visible to you."
+        _log("status", job_id=job_id, state=job["state"])
+        return preview_jobs.describe(job)
 
 
 # ---------------------------------------------------------------------------------------------- HTTP and CLI
@@ -636,79 +617,24 @@ def wsgi_app(intake):
     return app
 
 
-def mock_transport(path):
-    """Append the dispatch body to a local JSONL file and report success (local runs and tests only)."""
-
-    def send(method, url, headers, body):
-        with open(path, "a") as out:
-            out.write(json.dumps({"method": method, "url": url, "body": json.loads(body)}, sort_keys=True) + "\n")
-        return 204
-
-    return send
-
-
 def sign(private_key, timestamp, body):
     return private_key.sign(str(timestamp).encode() + body).hex()
 
 
-def demo():
-    """Signed interactions through the real handler with a generated key, synthetic IDs and a mocked dispatch."""
-    import tempfile
-
-    from cryptography.hazmat.primitives import serialization
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-
-    key = Ed25519PrivateKey.generate()
-    public = key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw).hex()
-    tmp = Path(tempfile.mkdtemp(prefix="intake-demo-"))
-    config = load_config()
-    config.update(application_id="100", allowed_users=["200"], allowed_guilds=["300"], allowed_channels=["400"])
-    config["dispatch"] = dict(config["dispatch"], ledger_path=str(tmp / "intake.sqlite"))
-    sent = tmp / "dispatches.jsonl"
-    intake = Intake(config, public_key=public, dispatcher=ActionsDispatcher(config, mock_transport(sent), env={}),
-                    ledger=HandoffLedger(tmp / "intake.sqlite"))  # fmt: skip
-    sources = eligibility_sources()
-    known = sorted(sources["catalog"])[0]
-
-    def send(interaction, *, signed=True):
-        body = json.dumps(interaction).encode()
-        ts = int(time.time())
-        headers = {
-            "X-Signature-Timestamp": str(ts),
-            "X-Signature-Ed25519": sign(key, ts, body) if signed else "0" * 128,
-        }
-        return intake.handle(headers, body)
-
-    def add(iid, value):
-        return dict(id=iid, application_id="100", type=2, version=1, token="not-logged", guild_id="300",
-                    channel_id="400", member={"user": {"id": "200"}},
-                    data={"id": "1", "name": "add", "type": 1, "options": [{"name": "model", "type": 3, "value": value}]})  # fmt: skip
-
-    cases = [("PING", dict(id="1", application_id="100", type=1, version=1, token="x"), True),
-             ("/add Hub ID of a catalogued checkpoint", add("500", known), True),
-             ("same interaction delivered again", add("500", known), True),
-             ("/add unknown name (resolution pending)", add("501", "Synthetic Lab Model Nine"), True),
-             ("forged signature", add("502", known), False)]  # fmt: skip
-    for label, interaction, signed in cases:
-        status, payload = send(interaction, signed=signed)
-        text = (payload or {}).get("data", {}).get("content") or json.dumps(payload)
-        print(f"{label}: HTTP {status} {text}")
-    lines = sent.read_text().splitlines() if sent.exists() else []
-    print(f"mocked dispatches: {len(lines)} (written to {sent})")
-
-
-def serve(port, mock_path):
+def serve(port):
+    """Loopback endpoint persisting to the configured job store; run tools/preview_jobs.py workers separately."""
     from wsgiref.simple_server import make_server
 
-    config = load_config()
-    public = os.environ.get(config["public_key_env"], "")
-    dispatcher = ActionsDispatcher(config, mock_transport(mock_path) if mock_path else None)
-    intake = Intake(
-        config, public_key=public, dispatcher=dispatcher, ledger=HandoffLedger(ROOT / config["dispatch"]["ledger_path"])
-    )
+    import preview_jobs
+
+    config, jobs_config = load_config(), preview_jobs.load_config()
+    intake = Intake(config, public_key=os.environ.get(config["public_key_env"], ""),
+                    jobs=preview_jobs.open_store(jobs_config), jobs_config=jobs_config)  # fmt: skip
     with make_server("127.0.0.1", port, wsgi_app(intake)) as server:
-        print(f"intake on http://127.0.0.1:{port}/interactions (loopback only; dispatch: "
-              f"{'mock ' + str(mock_path) if mock_path else 'disabled'})", flush=True)  # fmt: skip
+        print(
+            f"intake on http://127.0.0.1:{port}/interactions (loopback only; jobs are dispatched by workers)",
+            flush=True,
+        )
         server.serve_forever()
 
 
@@ -719,14 +645,15 @@ def main(argv=None):
     sub.add_parser("demo")
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=8790)
-    s.add_argument("--mock-dispatch", type=Path, help="append dispatches to this JSONL file instead of GitHub")
     v = sub.add_parser("validate-request")
     v.add_argument("file", type=Path)
     args = parser.parse_args(argv)
     if args.command == "demo":
-        demo()
+        import preview_jobs
+
+        preview_jobs.demo()
     elif args.command == "serve":
-        serve(args.port, args.mock_dispatch)
+        serve(args.port)
     else:
         raise SystemExit(validate_file(args.file))
 

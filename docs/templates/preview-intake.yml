@@ -1,22 +1,24 @@
-# INACTIVE TEMPLATE (Phase 6E.1). It lives outside .github/workflows, so GitHub never runs it.
-# Activation is a later, owner-approved step (6E.2): copy it to .github/workflows/preview-intake.yml in a reviewed
-# commit after the Discord application, secrets and durable job state exist.
+# INACTIVE TEMPLATE (Phases 6E.1-6E.2). It lives outside .github/workflows, so GitHub never runs it.
+# Activation is a later, owner-approved step: copy it to .github/workflows/preview-intake.yml in a reviewed commit
+# once the Discord application, the shared job store (ARCHWATCH_JOBS_DSN) and the dispatch token exist.
 #
-# The Discord intake dispatches it with one input, `request`: an archwatch.preview-request/1 document. The job only
-# validates the request against the trusted configuration at the dispatched ref. It collects no evidence, calls no
-# model, publishes nothing and has read-only repository access.
+# Workers dispatch it with one input, `job_id`: an opaque ID. No selector, interaction token or request data is
+# passed through Actions. The job loads the verified request from the job store, validates it against the trusted
+# configuration at the dispatched ref and records its result. In 6E.2 that result is a fixture-backed check; Hub
+# resolution, evidence collection and preview generation come later. Read-only repository access, no publication.
 name: Preview intake (inactive template)
+run-name: preview-job ${{ inputs.job_id }} # correlates runs with jobs; matches preview_jobs.yaml run_name_prefix
 on:
   workflow_dispatch:
     inputs:
-      request:
-        description: archwatch.preview-request/1 JSON produced by tools/discord_intake.py
+      job_id:
+        description: Opaque ArchWatch preview job ID (job- followed by 32 hex characters)
         required: true
         type: string
 permissions:
   contents: read
 concurrency:
-  group: preview-intake-${{ github.ref }}
+  group: preview-job-${{ inputs.job_id }}
   cancel-in-progress: false
 jobs:
   validate:
@@ -27,9 +29,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v6
-      - name: Validate the preview request
+      - name: Run the preview job
         env:
-          REQUEST: ${{ inputs.request }} # passed through the environment, never interpolated into the script
-        run: |
-          printf '%s' "$REQUEST" > "$RUNNER_TEMP/request.json"
-          uv run --frozen python tools/discord_intake.py validate-request "$RUNNER_TEMP/request.json"
+          JOB_ID: ${{ inputs.job_id }} # passed through the environment, never interpolated into the script
+          ARCHWATCH_JOBS_DSN: ${{ secrets.ARCHWATCH_JOBS_DSN }}
+        run: uv run --frozen python tools/preview_jobs.py run-job --job-id "$JOB_ID"
