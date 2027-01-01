@@ -50,10 +50,12 @@ def reconstructed(path, packet):
     return raw
 
 
-def checked_input(path, packet=None, legacy_replay=False):
+def checked_input(path, packet=None, legacy_replay=False, local_research=False):
     """A generated file enters a preview only with provable lineage: its packet, the packet's manifest and the
     lineage record beside the file must verify, and the file must equal a fresh deterministic reconstruction.
 
+    The packet is rebuilt from its ledger and must match exactly, and the ledger must be registered in
+    config/trusted_ledgers.yaml unless ``local_research`` (explicit, reported) is set.
     ``legacy_replay`` (explicit, reported) instead admits a hand-assembled 6D.6 packet, and only one whose digest is
     pinned as scored evidence (tools/arch_checks.PINS). Nothing is ever admitted without one of the two."""
     import arch_checks
@@ -82,7 +84,8 @@ def checked_input(path, packet=None, legacy_replay=False):
     manifest = Path(packet).with_name("manifest.json")
     if not manifest.is_file():
         raise ValueError(f"{packet}: no manifest.json; generated output needs a manifest-bound builder packet")
-    record = arch_generate.verify_lineage(path, packet, manifest)
+    # Qualification requires a registered ledger (config/trusted_ledgers.yaml); local research is explicit and reported.
+    record = arch_generate.verify_lineage(path, packet, manifest, require_trusted=not local_research)
     if key in arch_checks.PINS:  # the builder's evidence must be exactly the scored evidence
         pinned = {e["sha256"] for e in evidence_entries(yaml.safe_load(scored.read_text()))}
         if set(record["evidence"].values()) != pinned:
@@ -102,8 +105,8 @@ def evidence_entries(packet):
                 yield item
 
 
-def load_generated(path, packet=None, legacy_replay=False):
-    doc = yaml.safe_load(checked_input(path, packet, legacy_replay))
+def load_generated(path, packet=None, legacy_replay=False, local_research=False):
+    doc = yaml.safe_load(checked_input(path, packet, legacy_replay, local_research))
     if doc.get("version") != 2 or len(doc.get("models") or []) != 1 or set(doc) - {"version", "models", "kinds"}:
         raise ValueError(f"{path}: expected one generated version-2 entry")
     entry = doc["models"][0]
@@ -149,7 +152,7 @@ def complete_parameters(params, fields, packet, entry):
     )
 
 
-def build(name, files, replace=False, packets=None, legacy_replay=False):
+def build(name, files, replace=False, packets=None, legacy_replay=False, local_research=False):
     import preview_dirs
     import release
     import wave4
@@ -169,7 +172,7 @@ def build(name, files, replace=False, packets=None, legacy_replay=False):
         data, diagram = wave4.build.build(build_dir / "approved.html", extra=paths, production=True)
         ids, relabels, provenance = [], {}, {}
         for i, f in enumerate(files):
-            entry, kinds = load_generated(f, (packets or [None] * len(files))[i], legacy_replay)
+            entry, kinds = load_generated(f, (packets or [None] * len(files))[i], legacy_replay, local_research)
             mid = entry["id"]
             if mid in ids:
                 raise ValueError("duplicate generated checkpoint")
@@ -221,7 +224,9 @@ def build(name, files, replace=False, packets=None, legacy_replay=False):
                    "approved_records_identical": True, "release_gaps": {},
                    "approved_kind_labels_kept": relabels, "publisher_icon_placeholders": placeholders,
                    "preview_renderer_additions": [], "parameter_provenance": provenance,
-                   "lineage": "legacy scored hand packets" if legacy_replay else "verified builder manifests"}  # fmt: skip
+                   "lineage": "legacy scored hand packets" if legacy_replay else
+                   "local research ledgers (not qualification)" if local_research else
+                   "registered ledgers, packets reconstructed"}  # fmt: skip
         (out / "preview.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
         return summary
 
@@ -234,8 +239,11 @@ def main(argv=None):
     parser.add_argument("--packet", action="append", type=Path, help="builder packet (with manifest.json) per file")
     parser.add_argument("--legacy-replay", action="store_true",
                         help="replay scored 6D.6 hand packets instead (pinned digests only; reported)")  # fmt: skip
+    parser.add_argument("--local-research", action="store_true",
+                        help="accept unregistered ledgers for local research; never qualification (reported)")  # fmt: skip
     args = parser.parse_args(argv)
-    print(json.dumps(build(args.name, args.files, args.replace, args.packet, args.legacy_replay), indent=1))
+    print(json.dumps(build(args.name, args.files, args.replace, args.packet, args.legacy_replay,
+                           args.local_research), indent=1))  # fmt: skip
 
 
 if __name__ == "__main__":

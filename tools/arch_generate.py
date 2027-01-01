@@ -467,13 +467,17 @@ def lineage_path(out_path):
 
 
 def lineage_record(out_path, manifest_path, manifest):
-    """The complete lineage of one output, computed only from the verified manifest and the output bytes."""
+    """The complete lineage of one output, computed only from the verified manifest and the output bytes.
+    ``trust`` is ``registered`` when the ledger is in config/trusted_ledgers.yaml, else ``local`` research."""
+    import packet_builder
+
     return dict(
         generator="arch_generate", checkpoint=manifest["checkpoint"], builder=manifest["builder"],
         output_sha256=hashlib.sha256(Path(out_path).read_bytes()).hexdigest(),
         packet_sha256=manifest["packet_sha256"], ledger=manifest["ledger"], ledger_sha256=manifest["ledger_sha256"],
         manifest_sha256=hashlib.sha256(Path(manifest_path).read_bytes()).hexdigest(),
         evidence=manifest["files"], untrusted=manifest["untrusted"],
+        trust=packet_builder.trust_level(manifest),
     )  # fmt: skip
 
 
@@ -483,13 +487,13 @@ def write_lineage(out_path, packet_path, manifest_path, manifest):
     lineage_path(out_path).write_text(json.dumps(record, indent=1, sort_keys=True) + "\n")
 
 
-def verify_lineage(out_path, packet_path, manifest_path=None):
+def verify_lineage(out_path, packet_path, manifest_path=None, *, require_trusted=False):
     """Refuse a generated file unless its lineage record is exactly the one the verified packet, manifest, ledger and
     output imply: every field, no extra or missing field."""
     import packet_builder
 
     manifest_path = Path(manifest_path) if manifest_path else Path(packet_path).with_name("manifest.json")
-    _, manifest = packet_builder.verify(packet_path, manifest_path)
+    _, manifest = packet_builder.verify(packet_path, manifest_path, require_trusted=require_trusted)
     path = lineage_path(out_path)
     if not path.is_file():
         raise ValueError(f"{out_path}: no lineage record")

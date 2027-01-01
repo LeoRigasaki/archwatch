@@ -6,7 +6,7 @@
 
 **Release state.** 49 models passed local browser checks at 1440, 390 and 320 px across 88 routes. All 47 prior Reader and Compare records match. The full offline suite, lint and formatting passed. All 98 public files matched the local release after promotion to [ArchWatch](https://archwatch.vercel.app). Reader and Compare matched [the reviewed checksums](reader/integrated/checksums.sha256) again at merge. Previous production revision `d48acce` remains the rollback target.
 
-**Housekeeping.** Codex merged Phase 5D (`42449de`, see [5D](#phase-5d--maintenance)) and 6D.6 offline hardening (`4138055`) into `main` at `4138055`. Phase 6E.0 automation prerequisites and the 6E.0.1 hardening from Codex's review are complete on `feat/6e0-automation-prerequisites` (see [6E.0](#6e0--automation-prerequisites) and [6E.0.1](#6e01--evidence-and-authorization-hardening)): a shared quota ledger, fail-closed authorization with a typed policy, the evidence-to-packet builder with mandatory lineage, and the remaining audit findings. Automated research stays disabled until the owner completes the listed prerequisites. Git deployment stays disabled. No release change.
+**Housekeeping.** Codex merged Phase 5D (`42449de`, see [5D](#phase-5d--maintenance)) and 6D.6 offline hardening (`4138055`) into `main` at `4138055`. Phase 6E.0 automation prerequisites, the 6E.0.1 hardening and the 6E.0.2 provenance trust root from Codex's reviews are complete on `feat/6e0-automation-prerequisites` (see [6E.0](#6e0--automation-prerequisites), [6E.0.1](#6e01--evidence-and-authorization-hardening) and [6E.0.2](#6e02--evidence-provenance-trust-root)): a shared quota ledger, fail-closed authorization with a typed policy, the evidence-to-packet builder with mandatory lineage, and the remaining audit findings. Automated research stays disabled until the owner completes the listed prerequisites. Git deployment stays disabled. No release change.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -508,6 +508,59 @@ Codex's independent review of `aebc2bf` reproduced four gaps. Each one was repro
 - **Full local evidence with both requirement flags:** 1,345 passed, 0 skipped, 0 failed.
 - **Production release:** byte-identical to `origin/main`, 98 files, Reader `3677565414dd…` and Compare `568159b10ecc…`.
 - Lint, format and `git diff --check` pass.
+
+### 6E.0.2 — Evidence provenance trust root
+
+**Defect (Codex, reproduced).** `packet_builder.verify` checked a packet against its manifest and the manifest's ledger digest, but never established that the packet's entries were what that ledger authorizes. Two experiments were run on copies of the Inkling builder packet, with the packet and manifest kept self-consistent:
+
+- **A:** every source URL was replaced with `https://example.invalid/wrong-source.py`. Generation and `arch_preview.checked_input` accepted it, and the YAML contained 507 occurrences of the domain.
+- **B:** the configuration was swapped for a copy carrying an extra field. `verify` accepted it.
+
+**Root cause.** Verification trusted internal consistency (packet ↔ manifest ↔ ledger digest), not derivation, and nothing anchored which ledger is trustworthy.
+
+**Trust model and fix.** The chain is: registered ledger → deterministic packet and manifest → generated YAML → lineage → preview.
+
+- **Trust root.** `config/trusted_ledgers.yaml` names, per checkpoint, the single accepted ledger by repository path and SHA-256. It is reviewed repository content; automation never writes it.
+- **Reconstruction.** `packet_builder.verify` re-reads the ledger and rebuilds the canonical packet and manifest from it and the draft the packet names by digest. It requires byte equality with the supplied packet and exact equality with the manifest. Provenance, URL, repository, revision, local path, digest, role, source order, derived origins and configuration identity therefore all follow from the ledger. The publisher label now comes only from the ledger's owner selection, so the packet is a pure function of ledger and draft.
+- **Trust levels.** With `require_trusted`, the ledger must also be the registered one. Lineage records `trust` (`registered` or `local`) and is recomputed exactly.
+- **Qualification versus local research.** `arch_preview` requires `registered`. A consistent packet built from any other ledger is `local` research and enters a preview only with an explicit `--local-research`, which `preview.json` reports. Legacy hand packets still need `--legacy-replay` and a pinned digest.
+- **Generation.** `arch_generate` refuses any packet its ledger does not produce.
+
+**Reproduction after the fix.** A is refused (`packet is not the one its ledger produces: sources`), already at generation. B is refused (`…: config`).
+
+**Regression tests.** `tests/test_packet_trust.py` covers, on synthetic ledgers and at both trust levels:
+
+- altered URL, repository and revision;
+- substituted configuration;
+- changed local path;
+- unlisted evidence with a valid digest;
+- swapped, dropped and reordered roles;
+- missing and duplicate entries;
+- a relabelled title;
+- a draft promoted to evidence;
+- conflicting ledger rows;
+- a substituted ledger with a changed derived origin and a recomputed manifest;
+- an in-place ledger edit;
+- registry validation.
+
+On the registered Inkling ledger it runs the full generation-to-preview path: a legitimate packet qualifies; changed packets are refused at generation and at preview, including with `--local-research`; an unregistered ledger copy yields `local` lineage and is refused without the flag; and a forged `trust` label is refused.
+
+**Verification.**
+
+- **Clean clone, no credentials, remote network refused:** 1,254 passed, 113 skipped (named missing-evidence reports plus existing local-only skips), 0 failed, 0 errors; nothing downloaded.
+- **Full local evidence with both requirement flags:** 1,367 passed, 0 skipped, 0 failed.
+- **Regeneration matrix:** 8/8 identical runs per model. Qwen4 `6e6621955546` and DeepSeek `962d73c1a885` match the saved YAML; Inkling is `0dbcafdf8cdc`. All three lineages are `registered`.
+- **49-model preview:** `registered ledgers, packets reconstructed`, with the other 46 records and colours identical. `check_release.py` passes, and `check_preview_models.py` reports no failures at 1440/390/320.
+- **Production release:** byte-identical to `origin/main`, 98 files, Reader `3677565414dd…` and Compare `568159b10ecc…`.
+- The six frozen manifests verify. Lint, format and `git diff --check` pass.
+
+**Remaining trust assumptions.**
+
+- The registry and ledgers are trusted because they come from reviewed commits. Require review on them, and run automation only from a protected ref.
+- Ledger URLs and digests describe upstream files as collected. Re-fetching and comparing upstream is a separate check.
+- Local copies under `build/` and `cache/` are trusted only through their pinned digests.
+- The builder's role rules and the generator are trusted code.
+- Research drafts remain untrusted input, bound only by digest.
 
 ### 6E — Codex · Discord to GitHub Actions
 

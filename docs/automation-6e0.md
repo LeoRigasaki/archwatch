@@ -122,6 +122,16 @@ checkpoint are verified on every use. `verify_lineage` recomputes the whole line
 `arch_preview` admits a generated file only with a manifest-bound packet and verified lineage; replaying a scored 6D.6
 hand packet needs `--legacy-replay`, is limited to pinned digests and is reported in `preview.json`.
 
+**Trust root (6E.0.2).** A packet is trusted only as the deterministic reconstruction of a registered ledger.
+`config/trusted_ledgers.yaml` names one ledger per checkpoint by path and SHA-256. It is owner-reviewed repository
+content and automation never writes it. `packet_builder.verify` rebuilds the packet and manifest from the ledger (and
+the draft named by digest) and requires exact equality, so a self-consistent packet and manifest that the ledger does
+not produce are refused. With `require_trusted`, the ledger must also be registered; a replacement ledger with a
+matching manifest is only `local`. Lineage records the trust level. Preview qualification requires `registered`;
+`--local-research` admits local ledgers for research and is reported. Remaining assumptions: reviewed commits and a
+protected ref for the registry and ledgers, pinned digests for local copies, trusted builder and generator code, and
+untrusted drafts bound only by digest. Fresh upstream re-verification is a separate check.
+
 ```sh
 uv run python tools/packet_builder.py tests/fixtures/ledgers/<case>.json OUT --draft <draft.json>
 uv run python tools/regeneration_matrix.py          # every case in tests/fixtures/ledgers/cases.yaml

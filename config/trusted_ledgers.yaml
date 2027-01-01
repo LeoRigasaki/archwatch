@@ -1,0 +1,23 @@
+# Trusted evidence ledgers (Phase 6E.0.2): the trust root for automated qualification.
+#
+# A packet qualifies for a preview only when tools/packet_builder.py reconstructs it, byte for byte, from the ledger
+# named here for its checkpoint, with exactly this path and SHA-256. Anything else is local research at best.
+# Adding or changing an entry is an owner decision made in a reviewed commit; automation must never write this file.
+# Protect it (and tests/fixtures/ledgers/) with required review on the branch automation runs from.
+version: 1
+ledgers:
+  deepseek-ai/DeepSeek-V3.2@a7e62ac04ecb2c0a54d736dc46601c5606cf10a6:
+    path: tests/fixtures/ledgers/deepseek-v3.2.json
+    sha256: 63b524db0e5569995a46c3eb0c65b1532b44278bd31f131d5511625de350a789
+    approved_by: proposed in 6E.0.2; the owner approves by reviewing and merging this commit
+    reason: 6E.0 proving case; ledger reviewed with the 6E.0 branch
+  thinkingmachines/Inkling-2-Mini@fcd43a4241eb71e9f56f5f4d4bb125438cc613d9:
+    path: tests/fixtures/ledgers/inkling-2-mini.json
+    sha256: d67aba109fd9e6175036a163367b78541fd222e9ca552c48234166358637e704
+    approved_by: proposed in 6E.0.2; the owner approves by reviewing and merging this commit
+    reason: 6E.0 proving case; ledger reviewed with the 6E.0 branch
+  Qwen/Qwen4-35B-A3B@c93e56b88723044caa5fb44d752795e41f7a0cc8:
+    path: tests/fixtures/ledgers/qwen4-35b-a3b.json
+    sha256: d0b26d4bf25df87a2cf8b926f44e570eb46e477ea62abbcc788728dd8afa491e
+    approved_by: proposed in 6E.0.2; the owner approves by reviewing and merging this commit
+    reason: 6E.0 proving case; ledger reviewed with the 6E.0 branch

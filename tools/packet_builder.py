@@ -525,7 +525,7 @@ def title(f, mid):
 
 
 # ---------------------------------------------------------------------------------------------- build
-def build(ledger_path, *, draft=None, publisher=None, root=ROOT):
+def build(ledger_path, *, draft=None, root=ROOT):
     """Return (packet, manifest, report). ``draft`` is {"path", "sha256", "origin"} for untrusted model text."""
     from archwatch import extract
 
@@ -556,9 +556,7 @@ def build(ledger_path, *, draft=None, publisher=None, root=ROOT):
     cards = sorted((f for f in files if f.kind == "card"), key=lambda f: (f.repo != mid, f.repo, f.path))
 
     selection = ledger.get("selection") or {}  # owner-selected labels, never architecture facts
-    packet = dict(
-        checkpoint=ledger["checkpoint"], publisher=publisher or selection.get("publisher") or mid.split("/")[0]
-    )
+    packet = dict(checkpoint=ledger["checkpoint"], publisher=selection.get("publisher") or mid.split("/")[0])
     packet["sources"] = [f.entry(title=title(f, mid)) for f in [primary] + [f for f in sources if f is not primary]]
     packet["config"] = (native or config).entry()
     if native:
@@ -643,39 +641,80 @@ def graph(nodes, files):
     return sorted(set(edges))
 
 
-def verify(packet_path, manifest_path, root=ROOT):
-    """Refuse a packet that is not exactly what the manifest bound: digest, checkpoint and every file."""
+REGISTRY = ROOT / "config/trusted_ledgers.yaml"
+TRUST = ("registered", "local")
+
+
+def registry(path=None):
+    """Owner-reviewed trust root: checkpoint -> the one ledger (repository path and SHA-256) accepted for it."""
+    data = yaml.safe_load(Path(path or REGISTRY).read_text())
+    if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("ledgers"), dict):
+        raise PacketError("trusted ledger registry version 1 required")
+    for checkpoint, row in data["ledgers"].items():
+        if not ledgers.CHECKPOINT.fullmatch(checkpoint) or set(row) != {"path", "sha256", "approved_by", "reason"}:
+            raise PacketError(f"malformed registry entry {checkpoint}")
+        if not re.fullmatch(r"[0-9a-f]{64}", str(row["sha256"])):
+            raise PacketError(f"registry entry {checkpoint}: sha256 must be 64 hex")
+    return data["ledgers"]
+
+
+def trust_level(manifest, registry_path=None):
+    """``registered`` only when the registry names exactly this ledger (path and digest) for this checkpoint."""
+    entry = registry(registry_path).get(manifest["checkpoint"])
+    if entry and entry["path"] == manifest["ledger"] and entry["sha256"] == manifest["ledger_sha256"]:
+        return "registered"
+    return "local"
+
+
+def verify(packet_path, manifest_path, root=ROOT, *, require_trusted=False, registry_path=None):
+    """Establish the packet from the evidence, not from itself.
+
+    The ledger named by the manifest is re-read and verified, then the canonical packet and manifest are rebuilt
+    deterministically from that ledger (and the untrusted draft the packet names, by digest). The supplied packet and
+    manifest must equal the reconstruction byte for byte, so every entry's provenance, URL, repository, revision,
+    local path, digest, role, order, derived origin and the configuration identity follow from the ledger alone.
+    A self-consistent packet and manifest that the ledger does not produce are refused. ``require_trusted``
+    additionally requires the ledger itself to be registered in the owner-reviewed registry (the trust root), so a
+    substituted ledger plus a manifest recomputed to agree with it is still refused."""
     data = Path(packet_path).read_bytes()
     manifest = json.loads(Path(manifest_path).read_text())
-    if sha(data) != manifest["packet_sha256"]:
-        raise PacketError("packet does not match its manifest digest")
-    packet = yaml.safe_load(data)
-    if packet["checkpoint"] != manifest["checkpoint"]:
-        raise PacketError("packet checkpoint differs from the manifest")
-    listed = {e["path"]: e["sha256"] for e in _entries(packet) if e is not packet.get("draft")}
-    if listed != manifest["files"]:
-        raise PacketError("packet files differ from the manifest")
-    for local, digest in listed.items():
-        path = ledgers.authorized(local, root)
-        if sha(path.read_bytes()) != digest:
-            raise PacketError(f"changed evidence {local}")
-    if manifest.get("builder") != BUILDER_VERSION:
-        raise PacketError(f"manifest from builder {manifest.get('builder')!r}, expected {BUILDER_VERSION}")
-    ledger = ledgers.authorized(manifest["ledger"], root) if isinstance(manifest.get("ledger"), str) else None
-    if ledger is None or not ledger.is_file() or sha(ledger.read_bytes()) != manifest.get("ledger_sha256"):
-        raise PacketError("ledger missing or changed since the packet was built")
-    if json.loads(ledger.read_text()).get("checkpoint") != manifest["checkpoint"]:
-        raise PacketError("ledger checkpoint differs from the manifest")
-    untrusted = {"draft": packet["draft"]["sha256"]} if packet.get("draft") else {}
-    if manifest.get("untrusted") != untrusted:
-        raise PacketError("research draft differs from the manifest")
     expected = {"builder", "checkpoint", "repository", "revision", "ledger", "ledger_sha256", "packet_sha256",
                 "files", "untrusted"}  # fmt: skip
-    if set(manifest) != expected:
-        raise PacketError(f"manifest fields differ: {sorted(set(manifest) ^ expected)}")
-    if f"{manifest['repository']}@{manifest['revision']}" != manifest["checkpoint"]:
-        raise PacketError("manifest repository and revision disagree with its checkpoint")
+    if not isinstance(manifest, dict) or set(manifest) != expected:
+        raise PacketError(f"manifest fields differ: {sorted(set(manifest or {}) ^ expected)}")
+    if manifest["builder"] != BUILDER_VERSION:
+        raise PacketError(f"manifest from builder {manifest['builder']!r}, expected {BUILDER_VERSION}")
+    if sha(data) != manifest["packet_sha256"]:
+        raise PacketError("packet does not match its manifest digest")
+    ledger = ledgers.authorized(manifest["ledger"], root) if isinstance(manifest["ledger"], str) else None
+    if ledger is None or not ledger.is_file() or sha(ledger.read_bytes()) != manifest["ledger_sha256"]:
+        raise PacketError("ledger missing or changed since the packet was built")
+    packet = yaml.safe_load(data)
+    if not isinstance(packet, dict):
+        raise PacketError("packet is not a mapping")
+    draft = None
+    if packet.get("draft") is not None:
+        d = packet["draft"]
+        if not isinstance(d, dict) or set(d) != {"path", "sha256"}:
+            raise PacketError("malformed draft reference")
+        if sha(ledgers.authorized(d["path"], root).read_bytes()) != d["sha256"]:
+            raise PacketError("research draft changed since the packet was built")
+        draft = dict(path=d["path"], sha256=d["sha256"], origin="untrusted research draft")
+    rebuilt, rebuilt_manifest, _ = build(ledger, draft=draft, root=root)
+    if canonical(rebuilt) != data:
+        raise PacketError("packet is not the one its ledger produces: " + ", ".join(_differences(rebuilt, packet)))
+    if rebuilt_manifest != manifest:
+        raise PacketError("manifest is not the one its ledger produces: " + ", ".join(
+            sorted(k for k in expected if rebuilt_manifest.get(k) != manifest.get(k))))  # fmt: skip
+    if require_trusted and trust_level(manifest, registry_path) != "registered":
+        raise PacketError(f"ledger {manifest['ledger']} ({manifest['ledger_sha256'][:12]}) is not registered for "
+                          f"{manifest['checkpoint']} in the trusted ledger registry")  # fmt: skip
     return packet, manifest
+
+
+def _differences(a, b):
+    keys = sorted(set(a) | set(b))
+    return [k for k in keys if a.get(k) != b.get(k)] or ["formatting"]
 
 
 def write(out, packet, manifest, report):
@@ -691,14 +730,13 @@ def main(argv=None):
     parser.add_argument("ledger", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--draft", help="repository-relative path of an untrusted research draft")
-    parser.add_argument("--publisher")
     args = parser.parse_args(argv)
     draft = None
     if args.draft:
         path = ledgers.authorized(args.draft)
         draft = dict(path=args.draft, sha256=sha(path.read_bytes()), origin="untrusted research draft")
     try:
-        packet, manifest, report = build(args.ledger, draft=draft, publisher=args.publisher)
+        packet, manifest, report = build(args.ledger, draft=draft)
     except MissingEvidence as error:
         parser.exit(3, f"missing evidence: {error}\n")
     except (PacketError, ledgers.LedgerError) as error:

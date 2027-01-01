@@ -296,9 +296,9 @@ def test_manifest_binds_the_ledger(tmp_path, monkeypatch):
         (lambda m: m.update(builder="other"), "builder"),
         (lambda m: m.update(ledger_sha256="0" * 64), "ledger"),
         (lambda m: m.update(ledger="../elsewhere.json"), "traversal"),
-        (lambda m: m.update(untrusted={"draft": "d" * 64}), "draft"),
+        (lambda m: m.update(untrusted={"draft": "d" * 64}), "untrusted"),
         (lambda m: m.update(extra=1), "fields"),
-        (lambda m: m.update(revision="0" * 40), "disagree"),
+        (lambda m: m.update(revision="0" * 40), "revision"),
     ]:
         m = json.loads(original)
         change(m)
