@@ -466,20 +466,26 @@ def lineage_path(out_path):
     return Path(out_path).with_suffix(".lineage.json")
 
 
-def write_lineage(out_path, packet_path, manifest_path, manifest):
-    """Bind an output to the exact packet, manifest and evidence it was generated from."""
-    record = dict(
+def lineage_record(out_path, manifest_path, manifest):
+    """The complete lineage of one output, computed only from the verified manifest and the output bytes."""
+    return dict(
         generator="arch_generate", checkpoint=manifest["checkpoint"], builder=manifest["builder"],
         output_sha256=hashlib.sha256(Path(out_path).read_bytes()).hexdigest(),
-        packet_sha256=manifest["packet_sha256"], ledger_sha256=manifest["ledger_sha256"],
+        packet_sha256=manifest["packet_sha256"], ledger=manifest["ledger"], ledger_sha256=manifest["ledger_sha256"],
         manifest_sha256=hashlib.sha256(Path(manifest_path).read_bytes()).hexdigest(),
         evidence=manifest["files"], untrusted=manifest["untrusted"],
     )  # fmt: skip
+
+
+def write_lineage(out_path, packet_path, manifest_path, manifest):
+    """Bind an output to the exact packet, manifest, ledger and evidence it was generated from."""
+    record = lineage_record(out_path, manifest_path, manifest)
     lineage_path(out_path).write_text(json.dumps(record, indent=1, sort_keys=True) + "\n")
 
 
 def verify_lineage(out_path, packet_path, manifest_path=None):
-    """Refuse a generated file whose lineage does not name this output, packet and manifest."""
+    """Refuse a generated file unless its lineage record is exactly the one the verified packet, manifest, ledger and
+    output imply: every field, no extra or missing field."""
     import packet_builder
 
     manifest_path = Path(manifest_path) if manifest_path else Path(packet_path).with_name("manifest.json")
@@ -488,11 +494,8 @@ def verify_lineage(out_path, packet_path, manifest_path=None):
     if not path.is_file():
         raise ValueError(f"{out_path}: no lineage record")
     record = json.loads(path.read_text())
-    expected = dict(output_sha256=hashlib.sha256(Path(out_path).read_bytes()).hexdigest(),
-                    packet_sha256=manifest["packet_sha256"], checkpoint=manifest["checkpoint"],
-                    manifest_sha256=hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
-                    evidence=manifest["files"])  # fmt: skip
-    wrong = sorted(k for k, v in expected.items() if record.get(k) != v)
+    expected = lineage_record(out_path, manifest_path, manifest)
+    wrong = sorted(k for k in set(expected) | set(record) if record.get(k, object()) != expected.get(k))
     if wrong:
         raise ValueError(f"{out_path}: lineage does not match ({', '.join(wrong)})")
     return record

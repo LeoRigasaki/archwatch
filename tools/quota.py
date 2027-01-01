@@ -67,29 +67,95 @@ def _mapping(loader, node, deep=False):
 _Strict.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _mapping)
 
 
-def load_policy(path=None):
-    policy = yaml.load(Path(path or POLICY).read_text(), Loader=_Strict)
-    if not isinstance(policy, dict) or policy.get("version") != 1:
+BILLING_STATES = ("unknown", *VERIFIED_BILLING)
+
+
+def _date(value, where):
+    """None, a YAML date or an ISO date string; anything else is malformed."""
+    if value is None or type(value) is dt.date:
+        return value
+    if isinstance(value, str):
+        try:
+            return dt.date.fromisoformat(value)
+        except ValueError:
+            pass
+    raise ValueError(f"{where} must be a date (YYYY-MM-DD) or null")
+
+
+def _keys(d, where, required, optional=()):
+    if not isinstance(d, dict):
+        raise ValueError(f"{where} must be a mapping")
+    missing, extra = set(required) - d.keys(), d.keys() - set(required) - set(optional)
+    if missing or extra:
+        raise ValueError(f"{where}: missing {sorted(missing)} unknown {sorted(extra)}")
+
+
+def _int(v, where, minimum=0):
+    if type(v) is not int or v < minimum:
+        raise ValueError(f"{where} must be an integer >= {minimum}")
+
+
+def validate_policy(policy):
+    """Closed, typed schema. Malformed policy refuses research entirely (fail closed): a quoted "false", a string
+    number, an unknown key or an unknown billing state is an error, never coerced."""
+    _keys(policy, "policy", ("version", "automated_research", "billing", "providers"))
+    if type(policy["version"]) is not int or policy["version"] != 1:
         raise ValueError("research policy version 1 required")
-    for name, p in policy.get("providers", {}).items():
-        for key in ("project", "reset", "retry_after", "reservation_ttl_seconds", "models", "project_rpd"):
-            if key not in p:
-                raise ValueError(f"provider {name}: missing {key}")
+    _keys(policy["automated_research"], "automated_research", ("enabled",))
+    if type(policy["automated_research"]["enabled"]) is not bool:
+        raise ValueError("automated_research.enabled must be true or false (unquoted)")
+    b = policy["billing"]
+    _keys(b, "billing", ("status", "verified_on", "evidence", "max_age_days"))
+    if b["status"] not in BILLING_STATES or not isinstance(b["status"], str):
+        raise ValueError(f"billing.status must be one of {BILLING_STATES}")
+    _date(b["verified_on"], "billing.verified_on")
+    if b["evidence"] is not None and not isinstance(b["evidence"], str):
+        raise ValueError("billing.evidence must be text or null")
+    _int(b["max_age_days"], "billing.max_age_days", 1)
+    if not isinstance(policy["providers"], dict) or not policy["providers"]:
+        raise ValueError("providers must be a non-empty mapping")
+    for name, p in policy["providers"].items():
+        w = f"providers.{name}"
+        _keys(p, w, ("project", "confirmed_on", "max_age_days", "reset", "retry_after", "reservation_ttl_seconds",
+                     "duplicate_requests_per_day", "project_rpd", "models"))  # fmt: skip
+        if not isinstance(p["project"], str) or not p["project"]:
+            raise ValueError(f"{w}.project must be text")
+        _date(p["confirmed_on"], f"{w}.confirmed_on")
+        _int(p["max_age_days"], f"{w}.max_age_days", 1)
+        _keys(p["reset"], f"{w}.reset", ("timezone", "hour"))
+        try:
+            ZoneInfo(p["reset"]["timezone"])
+        except (ValueError, TypeError, KeyError, OSError) as error:
+            raise ValueError(f"{w}.reset.timezone is not a time zone") from error
+        _int(p["reset"]["hour"], f"{w}.reset.hour")
+        if p["reset"]["hour"] > 23:
+            raise ValueError(f"{w}.reset.hour must be 0-23")
+        _keys(p["retry_after"], f"{w}.retry_after", ("min_seconds", "max_seconds"))
         lo, hi = p["retry_after"]["min_seconds"], p["retry_after"]["max_seconds"]
         if not (type(lo) is int and type(hi) is int and 0 < lo <= hi):
             raise ValueError(f"provider {name}: invalid retry_after range")
+        for key in ("reservation_ttl_seconds", "duplicate_requests_per_day", "project_rpd"):
+            _int(p[key], f"{w}.{key}", 1)
+        if not isinstance(p["models"], dict) or not p["models"]:
+            raise ValueError(f"{w}.models must be a non-empty mapping")
         for model, m in p["models"].items():
+            _keys(m, f"{w}.models.{model}", ("rpm", "tpm", "rpd", "reserve_rpd", "tokens_per_request"))
             for key in ("rpm", "tpm", "rpd", "reserve_rpd", "tokens_per_request"):
                 if type(m.get(key)) is not int or m[key] < 0:
                     raise ValueError(f"{name}/{model}: {key} must be a non-negative integer")
+            if m["reserve_rpd"] > m["rpd"]:
+                raise ValueError(f"{name}/{model}: reserve_rpd exceeds rpd")
     return policy
 
 
+def load_policy(path=None):
+    return validate_policy(yaml.load(Path(path or POLICY).read_text(), Loader=_Strict))
+
+
 def _fresh(date, days, today):
-    if not date:
+    date = _date(date, "date")
+    if date is None:
         return False
-    if isinstance(date, str):
-        date = dt.date.fromisoformat(date)
     return 0 <= (today - date).days <= days
 
 
@@ -116,6 +182,10 @@ def authorize(policy, name, model, mode, ledger, *, env=None, declared_free_tier
     today = today or dt.date.today()
     if env.get("ARCHWATCH_RESEARCH_OFF"):
         raise Refused("emergency_off", "ARCHWATCH_RESEARCH_OFF is set")
+    try:
+        validate_policy(policy)  # a policy edited in memory is held to the same schema as one loaded from disk
+    except ValueError as error:
+        raise Refused("policy_invalid", str(error)) from error
     if not credential or not credential.strip():
         raise Refused("missing_credential")
     p, _ = provider(policy, name, model)
@@ -123,7 +193,7 @@ def authorize(policy, name, model, mode, ledger, *, env=None, declared_free_tier
         raise Refused("ceilings_unconfirmed", f"{name} ceilings need a current confirmed_on date")
     billing = policy.get("billing", {})
     if mode == "automated":
-        if not policy.get("automated_research", {}).get("enabled") or env.get("ARCHWATCH_AUTOMATED_RESEARCH") != "1":
+        if policy["automated_research"]["enabled"] is not True or env.get("ARCHWATCH_AUTOMATED_RESEARCH") != "1":
             raise Refused("automation_disabled", "policy and ARCHWATCH_AUTOMATED_RESEARCH=1 are both required")
         if billing.get("status") not in VERIFIED_BILLING or not _fresh(
             billing.get("verified_on"), billing.get("max_age_days", 30), today
@@ -237,6 +307,10 @@ class Ledger:
 
     def reserve(self, policy, name, model, request_digest, *, body_size=0, runner="local", basis="", now=None):
         now = time.time() if now is None else now
+        try:
+            validate_policy(policy)
+        except ValueError as error:
+            raise Refused("policy_invalid", str(error)) from error
         p, m = provider(policy, name, model)
         if not re.fullmatch(r"[0-9a-f]{64}", request_digest or ""):
             raise Refused("invalid_request_digest")

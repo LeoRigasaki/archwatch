@@ -604,11 +604,22 @@ def build(ledger_path, *, draft=None, publisher=None, root=ROOT):
     data = canonical(packet)
     manifest = dict(
         builder=BUILDER_VERSION, checkpoint=ledger["checkpoint"], repository=mid, revision=rev,
-        ledger_sha256=sha(Path(ledger_path).read_bytes()), packet_sha256=sha(data),
+        ledger=ledger_reference(ledger_path, root), ledger_sha256=sha(Path(ledger_path).read_bytes()),
+        packet_sha256=sha(data),
         files={e["path"]: e["sha256"] for e in _entries(packet) if e is not packet.get("draft")},
         untrusted={"draft": packet["draft"]["sha256"]} if draft is not None else {},
     )  # fmt: skip
     return packet, manifest, report
+
+
+def ledger_reference(ledger_path, root=ROOT):
+    """The ledger as a repository-relative path under the authorized roots (verified again on every use)."""
+    path = Path(ledger_path).resolve()
+    rel = str(path.relative_to(Path(root).resolve())) if path.is_relative_to(Path(root).resolve()) else None
+    if rel is None:
+        raise PacketError(f"ledger {ledger_path} is outside the repository")
+    ledgers.authorized(rel, root)
+    return rel
 
 
 def _entries(packet):
@@ -648,8 +659,22 @@ def verify(packet_path, manifest_path, root=ROOT):
         path = ledgers.authorized(local, root)
         if sha(path.read_bytes()) != digest:
             raise PacketError(f"changed evidence {local}")
-    if packet.get("draft") and manifest["untrusted"].get("draft") != packet["draft"]["sha256"]:
+    if manifest.get("builder") != BUILDER_VERSION:
+        raise PacketError(f"manifest from builder {manifest.get('builder')!r}, expected {BUILDER_VERSION}")
+    ledger = ledgers.authorized(manifest["ledger"], root) if isinstance(manifest.get("ledger"), str) else None
+    if ledger is None or not ledger.is_file() or sha(ledger.read_bytes()) != manifest.get("ledger_sha256"):
+        raise PacketError("ledger missing or changed since the packet was built")
+    if json.loads(ledger.read_text()).get("checkpoint") != manifest["checkpoint"]:
+        raise PacketError("ledger checkpoint differs from the manifest")
+    untrusted = {"draft": packet["draft"]["sha256"]} if packet.get("draft") else {}
+    if manifest.get("untrusted") != untrusted:
         raise PacketError("research draft differs from the manifest")
+    expected = {"builder", "checkpoint", "repository", "revision", "ledger", "ledger_sha256", "packet_sha256",
+                "files", "untrusted"}  # fmt: skip
+    if set(manifest) != expected:
+        raise PacketError(f"manifest fields differ: {sorted(set(manifest) ^ expected)}")
+    if f"{manifest['repository']}@{manifest['revision']}" != manifest["checkpoint"]:
+        raise PacketError("manifest repository and revision disagree with its checkpoint")
     return packet, manifest
 
 

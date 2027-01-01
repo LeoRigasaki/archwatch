@@ -171,7 +171,7 @@ def run(folder, body, key, model, validate, *, mode, policy, ledger, transport, 
                 out.write(raw)
             record["response_sha256"] = guard.sha(raw)
             if env is not None and env.get("ARCHWATCH_CACHE_KEY"):
-                record["response_hmac"] = guard.seal(raw, env["ARCHWATCH_CACHE_KEY"])
+                record["response_hmac"] = guard.seal_exchange(record, raw, env["ARCHWATCH_CACHE_KEY"])
             reply.chmod(0o444)
         _write(path, record)
         if final == "succeeded":

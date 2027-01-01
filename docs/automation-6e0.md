@@ -9,7 +9,7 @@ sends messages, provisions infrastructure or changes the release. Results and di
 **Policy.** `config/research.yaml` is owner-maintained. Every number is a local ceiling ArchWatch enforces on
 itself, not a provider quota. Ceilings expire: research is refused unless `providers.<name>.confirmed_on` is within
 `max_age_days`, so a dashboard figure read once cannot become permanent. Automated research is `enabled: false` and
-billing is `status: unknown`; both are shipped that way. The loader rejects duplicate keys and invalid values.
+billing is `status: unknown`; both are shipped that way. The policy has a closed, typed schema (`quota.validate_policy`): duplicate or unknown keys, quoted booleans such as `"false"`, string numbers, unknown billing states, invalid dates or time zones and a reserve above the daily limit are errors, and `authorize`/`reserve` refuse a malformed policy with `policy_invalid`. Automation requires `enabled` to be the literal `true`.
 
 **Authorization** (`quota.authorize`, before any reservation) fails closed:
 
@@ -86,7 +86,8 @@ decoding) are refused with the field path and reason; comparisons, shapes and sp
 **Cache trust boundary.** A SHA-256 stored beside a reply detects accidental change only: anyone able to write both
 files can recompute it. Cached replies are untrusted research input and never authorize publication, approval or
 evidence substitution. When the shared ledger is in use, a cache hit also requires an HMAC-SHA256 seal under
-`ARCHWATCH_CACHE_KEY`; unsealed historical captures are then ignored. No key is embedded anywhere.
+`ARCHWATCH_CACHE_KEY` over the exchange identity (provider, model, request digest, attempt) and the reply digest, so a
+sealed reply cannot be relabelled; unsealed historical captures are then ignored. No key is embedded anywhere.
 
 ## Evidence ledgers and the packet builder
 
@@ -116,8 +117,10 @@ Refused: unpinned revisions, rows that disagree with their URL, checkpoint files
 paths, traversal, files outside the authorized roots, changed bytes, duplicates and derived files without sources.
 Missing evidence is reported, never guessed. The manifest binds the canonical packet digest, the ledger digest and
 every evidence digest; the draft digest is kept separately as untrusted. `arch_generate` verifies a manifest-bound
-packet before generating and writes `<output>.lineage.json`; `verify_lineage` and `arch_preview` refuse output whose
-lineage does not match.
+packet before generating and writes `<output>.lineage.json`. The manifest names its ledger, whose path, digest and
+checkpoint are verified on every use. `verify_lineage` recomputes the whole lineage record and requires exact equality.
+`arch_preview` admits a generated file only with a manifest-bound packet and verified lineage; replaying a scored 6D.6
+hand packet needs `--legacy-replay`, is limited to pinned digests and is reported in `preview.json`.
 
 ```sh
 uv run python tools/packet_builder.py tests/fixtures/ledgers/<case>.json OUT --draft <draft.json>

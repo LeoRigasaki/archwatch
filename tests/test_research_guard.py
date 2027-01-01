@@ -148,9 +148,18 @@ def test_sealed_shared_cache(tmp_path, connection):
     meta, raw = trials.attempt(tmp_path / "trial", b"request", "private", MODEL, validate, policy=confirmed_policy(),
                                ledger=ledger, declared_free_tier=True, env={"ARCHWATCH_CACHE_KEY": "k1"})  # fmt: skip
     digest = guard.sha(b"request")
-    assert meta["response_hmac"] == guard.seal(raw, "k1")
+    assert meta["response_hmac"] == guard.seal_exchange(meta, raw, "k1") != guard.seal(raw, "k1")
     assert trials.cached(tmp_path, MODEL, digest, validate, key="k1", require_seal=True)
     assert not trials.cached(tmp_path, MODEL, digest, validate, key="other", require_seal=True)
+    # The seal covers the request identity, not only the reply: relabelling the record breaks it.
+    record_path = next((tmp_path / "trial/attempts").glob("*.json"))
+    record = json.loads(record_path.read_text())
+    for field, value in (("model", trials.MODELS[0]), ("request_sha256", "e" * 64), ("provider", "other"),
+                         ("attempt", "f" * 16)):  # fmt: skip
+        assert not guard.sealed_exchange(dict(record, **{field: value}), raw, record["response_hmac"], "k1")
+    assert guard.sealed_exchange(record, raw, record["response_hmac"], "k1")
+    assert not guard.sealed_exchange(record, raw + b" ", record["response_hmac"], "k1")
+    assert not guard.sealed_exchange(dict(record, model=None), raw, record["response_hmac"], "k1")
 
 
 def test_429_persists_across_process_boundaries(tmp_path, connection, monkeypatch):

@@ -475,3 +475,50 @@ def test_refusals_across_runners_need_no_cleanup(tmp_path):
     assert run_attempt(folder, other, ok())["status"] == "succeeded"
     states = sorted(json.loads(p.read_text())["status"] for p in (folder / "attempts").glob("*.json"))
     assert states == ["refused", "refused", "succeeded"]
+
+
+# ---------------------------------------------------------------------------------------------- 6E.0.1 policy types
+@pytest.mark.parametrize(
+    "change, error",
+    [
+        (lambda p: p["automated_research"].update(enabled="false"), "enabled must be true or false"),
+        (lambda p: p["automated_research"].update(enabled="true"), "enabled must be true or false"),
+        (lambda p: p["automated_research"].update(enabled=1), "enabled must be true or false"),
+        (lambda p: p["automated_research"].update(extra=True), "unknown"),
+        (lambda p: p["billing"].update(status="verified"), "billing.status"),
+        (lambda p: p["billing"].update(verified_on="yesterday"), "verified_on"),
+        (lambda p: p["billing"].update(max_age_days="30"), "max_age_days"),
+        (lambda p: p["providers"]["gemini"]["models"][MODEL].update(rpd="20"), "rpd"),
+        (lambda p: p["providers"]["gemini"]["models"][MODEL].update(rpm=True), "rpm"),
+        (lambda p: p["providers"]["gemini"]["models"][MODEL].update(reserve_rpd=50), "reserve_rpd exceeds"),
+        (lambda p: p["providers"]["gemini"]["reset"].update(timezone="Mars/Olympus"), "time zone"),
+        (lambda p: p["providers"]["gemini"]["reset"].update(hour=24), "hour"),
+        (lambda p: p["providers"]["gemini"].update(project_rpd=0), "project_rpd"),
+        (lambda p: p["providers"]["gemini"].pop("duplicate_requests_per_day"), "missing"),
+        (lambda p: p.update(version="1"), "version"),
+    ],
+)
+def test_malformed_policy_fails_closed(tmp_path, change, error):
+    p = verified(policy())
+    change(p)
+    with pytest.raises(ValueError, match=error):
+        quota.validate_policy(p)
+    ledger = Shared(tmp_path / "q.sqlite")
+    with pytest.raises(quota.Refused) as refused:
+        quota.authorize(p, "gemini", MODEL, "automated", ledger, env=AUTO, credential="k")
+    assert refused.value.reason == "policy_invalid"
+    with pytest.raises(quota.Refused, match="policy_invalid"):
+        ledger.reserve(p, "gemini", MODEL, digest(1))
+
+
+def test_quoted_false_in_the_policy_file_refuses_loading(tmp_path):
+    path = tmp_path / "p.yaml"
+    path.write_text(quota.POLICY.read_text().replace("enabled: false", 'enabled: "false"'))
+    with pytest.raises(ValueError, match="enabled must be true or false"):
+        quota.load_policy(path)
+
+
+def test_only_a_literal_true_enables_automation(tmp_path):
+    p = verified(policy())
+    assert p["automated_research"]["enabled"] is True
+    assert quota.authorize(p, "gemini", MODEL, "automated", Shared(tmp_path / "q.sqlite"), env=AUTO, credential="k")

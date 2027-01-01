@@ -115,3 +115,52 @@ def test_historical_deepseek_gemini_comparison_reproduces():
     assert [r["before"]["stages"] for r in lite] == [2, 2, 4]
     assert rows["Gemini 3.6 (schema trial)"]["structural"] == "rejected"
     assert json.dumps(report) == json.dumps(historical_gemini.replay())  # deterministic
+
+
+def test_preview_refuses_generated_output_without_manifest_or_lineage(tmp_path):
+    """6E.0.1: no compatibility path admits an unbound file; legacy replay is explicit and pinned-only."""
+    import arch_preview
+
+    doc = tmp_path / "gen.yaml"
+    doc.write_text("version: 2\nmodels:\n- id: synthetic-lab/Unbound\n  revision: " + "a" * 40 + "\n")
+    packet = tmp_path / "packet.yaml"
+    packet.write_text("checkpoint: synthetic-lab/Unbound@" + "a" * 40 + "\n")
+    with pytest.raises(ValueError, match="pass its builder packet"):
+        arch_preview.checked_input(doc)
+    with pytest.raises(ValueError, match="no manifest.json"):
+        arch_preview.checked_input(doc, packet)
+    with pytest.raises(ValueError, match="legacy replay is not available"):
+        arch_preview.checked_input(doc, packet, legacy_replay=True)
+    (tmp_path / "manifest.json").write_text("{}")
+    with pytest.raises(Exception):  # an empty or foreign manifest never verifies
+        arch_preview.checked_input(doc, packet)
+
+
+@pytest.mark.evidence
+def test_preview_refuses_a_real_entry_once_its_lineage_is_removed(tmp_path):
+    import shutil
+
+    import arch_preview
+    import packet_builder as pb
+    import yaml
+    from evidence_status import MissingEvidence
+
+    cases = yaml.safe_load((ROOT / "tests/fixtures/ledgers/cases.yaml").read_text())
+    case = cases["inkling-2-mini"]
+    pb.load(ROOT / case["ledger"])
+    if not (ROOT / case["draft"]).is_file():
+        raise MissingEvidence(case["draft"])
+    import arch_generate
+
+    draft = dict(path=case["draft"], sha256=pb.sha((ROOT / case["draft"]).read_bytes()), origin="untrusted")
+    pb.write(tmp_path / "p", *pb.build(ROOT / case["ledger"], draft=draft))
+    arch_generate.main(tmp_path / "p/packet.yaml", tmp_path / "p/out.yaml")
+    bare = tmp_path / "bare"
+    bare.mkdir()
+    for name in ("out.yaml", "out.provenance.json", "packet.yaml"):
+        shutil.copy(tmp_path / "p" / name, bare / name)
+    with pytest.raises(ValueError, match="no manifest.json"):
+        arch_preview.checked_input(bare / "out.yaml", bare / "packet.yaml")
+    shutil.copy(tmp_path / "p/manifest.json", bare / "manifest.json")
+    with pytest.raises(ValueError, match="no lineage record"):
+        arch_preview.checked_input(bare / "out.yaml", bare / "packet.yaml")

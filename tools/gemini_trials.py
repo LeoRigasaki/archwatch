@@ -44,7 +44,7 @@ def cached(root, model, digest, validate, *, key=None, require_seal=False):
             raw = guard.bounded(reply)
             if guard.sha(raw) != meta.get("response_sha256"):
                 continue
-            if require_seal and not guard.sealed(raw, meta.get("response_hmac"), key):
+            if require_seal and not guard.sealed_exchange(meta, raw, meta.get("response_hmac"), key):
                 continue
             validate(raw)
             return reply

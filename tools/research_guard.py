@@ -13,7 +13,8 @@ New research uses ``CitationPolicy.new()`` (narrow spans on code lines). Frozen 
 
 Cache integrity. A plain SHA-256 stored beside a reply only detects accidental change: anyone who can write both files
 can recompute it. Replies are untrusted research input in every case and never authorize publication, approval or
-evidence substitution. A shared cache additionally requires ``seal``/``sealed`` with an HMAC-SHA256 key supplied by
+evidence substitution. A shared cache additionally requires ``seal_exchange``/``sealed_exchange``, an HMAC-SHA256 over the
+request identity (provider, model, request digest, attempt) and the reply digest, with a key supplied by
 the environment (``ARCHWATCH_CACHE_KEY``); without the key a shared cache entry is refused.
 """
 
@@ -130,6 +131,30 @@ def seal(data, key):
 
 def sealed(data, tag, key):
     return bool(key) and isinstance(tag, str) and hmac.compare_digest(seal(data, key), tag)
+
+
+EXCHANGE_FIELDS = ("provider", "model", "request_sha256", "attempt")
+
+
+def exchange_bytes(meta, raw):
+    """What a shared-cache seal covers: the request identity and the exact reply. Moving a sealed reply to another
+    model, request or attempt record, or pairing it with other bytes, invalidates the seal."""
+    fields = {k: meta.get(k) for k in EXCHANGE_FIELDS}
+    if any(not isinstance(v, str) or not v for v in fields.values()):
+        raise ValueError("exchange metadata incomplete for sealing")
+    fields["response_sha256"] = sha(raw)
+    return json.dumps(dict(fields, scope="archwatch-research-cache-v1"), sort_keys=True).encode()
+
+
+def seal_exchange(meta, raw, key):
+    return seal(exchange_bytes(meta, raw), key)
+
+
+def sealed_exchange(meta, raw, tag, key):
+    try:
+        return sealed(exchange_bytes(meta, raw), tag, key)
+    except ValueError:
+        return False
 
 
 def bounded(path):

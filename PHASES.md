@@ -6,7 +6,7 @@
 
 **Release state.** 49 models passed local browser checks at 1440, 390 and 320 px across 88 routes. All 47 prior Reader and Compare records match. The full offline suite, lint and formatting passed. All 98 public files matched the local release after promotion to [ArchWatch](https://archwatch.vercel.app). Reader and Compare matched [the reviewed checksums](reader/integrated/checksums.sha256) again at merge. Previous production revision `d48acce` remains the rollback target.
 
-**Housekeeping.** Codex merged Phase 5D (`42449de`, see [5D](#phase-5d--maintenance)) and 6D.6 offline hardening (`4138055`) into `main` at `4138055`. Phase 6E.0 automation prerequisites are complete on `feat/6e0-automation-prerequisites` (see [6E.0](#6e0--automation-prerequisites)): a shared quota ledger, fail-closed authorization, the evidence-to-packet builder and the remaining audit findings. Automated research stays disabled until the owner completes the listed prerequisites. Git deployment stays disabled. No release change.
+**Housekeeping.** Codex merged Phase 5D (`42449de`, see [5D](#phase-5d--maintenance)) and 6D.6 offline hardening (`4138055`) into `main` at `4138055`. Phase 6E.0 automation prerequisites and the 6E.0.1 hardening from Codex's review are complete on `feat/6e0-automation-prerequisites` (see [6E.0](#6e0--automation-prerequisites) and [6E.0.1](#6e01--evidence-and-authorization-hardening)): a shared quota ledger, fail-closed authorization with a typed policy, the evidence-to-packet builder with mandatory lineage, and the remaining audit findings. Automated research stays disabled until the owner completes the listed prerequisites. Git deployment stays disabled. No release change.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -490,6 +490,24 @@ Branch `feat/6e0-automation-prerequisites` from `main` at `4138055`, where Codex
 4. Decide separately whether to enable automated research.
 
 **Next — 6E.1.** Discord command intake and a GitHub Actions workflow that calls these building blocks in preview-only mode: an owner-selected checkpoint becomes a ledger, then a packet, then a preview and blocker report. Research stays disabled until the owner completes the prerequisites above and approves enabling it.
+
+### 6E.0.1 — Evidence and authorization hardening
+
+Codex's independent review of `aebc2bf` reproduced four gaps. Each one was reproduced again, fixed and covered by regression tests.
+
+| Finding | Fix |
+|---|---|
+| High: preview accepted a generated YAML whose manifest and lineage were deleted (compatibility path) | `arch_preview.checked_input` now requires a manifest-bound builder packet and a verified lineage record for every file. Replaying a hand packet is possible only with an explicit `--legacy-replay`, only for packets whose digest is pinned as scored evidence, and it is named in `preview.json` |
+| High: `enabled: "false"` (a quoted string) passed authorization as truthy | `quota.validate_policy` enforces a closed, typed schema: exact key sets, literal booleans, integers, date fields, known billing states, a valid time zone, and a reserve no larger than the daily limit. `authorize` and `reserve` refuse a malformed policy (`policy_invalid`), and automation requires `enabled is True` |
+| Medium: changed lineage fields (`ledger_sha256`, `builder`, `untrusted`) were accepted | `verify_lineage` recomputes the whole record from the verified manifest and output and requires exact equality (no extra or missing field). The manifest now names its ledger; `packet_builder.verify` checks the ledger's path, digest and checkpoint, the builder version, the exact manifest fields and the untrusted digest |
+| Medium: the shared-cache seal covered only the reply bytes | `seal_exchange` covers provider, model, request digest, attempt and reply digest under a versioned scope; relabelling a record breaks the seal |
+
+**Verification.** Codex's reproductions are all refused now: quoted false gives `policy_invalid`, the three altered lineage fields give `lineage does not match`, and the bare YAML gives `no manifest.json`. Regenerated outputs are unchanged (Qwen4 `6e6621955546`, DeepSeek `962d73c1a885`, Inkling `0dbcafdf8cdc`). The rebuilt 49-model preview loads through verified builder manifests, and the browser checks pass at all three widths. Results:
+
+- **Clean clone, no credentials, remote network refused:** 1,237 passed, 108 skipped (28 named missing-evidence reports), 0 failed, 0 errors; nothing downloaded.
+- **Full local evidence with both requirement flags:** 1,345 passed, 0 skipped, 0 failed.
+- **Production release:** byte-identical to `origin/main`, 98 files, Reader `3677565414dd…` and Compare `568159b10ecc…`.
+- Lint, format and `git diff --check` pass.
 
 ### 6E — Codex · Discord to GitHub Actions
 

@@ -75,13 +75,13 @@ def synthetic(root, prefix="Toy", *, rename_files=False, config_extra=None):
     rows.append(ledgers.entry(str(inv.relative_to(root)), derived_from=[f"{h}/model.safetensors.index.json"],
                               root=root))  # fmt: skip
     ledger = dict(version=1, checkpoint=f"{mid}@{CREV}", files=rows)
-    path = root / "ledger.json"
+    path = root / "build" / "ledger.json"
     ledgers.write(ledger, path)
     return path, ledger
 
 
 def build(root, **kw):
-    return pb.build(root / "ledger.json", root=root, **kw)
+    return pb.build(root / "build" / "ledger.json", root=root, **kw)
 
 
 def test_synthetic_novel_architecture_roles_and_dependencies(tmp_path):
@@ -259,9 +259,53 @@ def test_proving_checkpoint_generation_carries_lineage(tmp_path):
     arch_generate.main(tmp_path / "packet.yaml", tmp_path / "out.yaml")
     record = arch_generate.verify_lineage(tmp_path / "out.yaml", tmp_path / "packet.yaml")
     assert record["untrusted"]["draft"] == draft["sha256"]
+    lineage = arch_generate.lineage_path(tmp_path / "out.yaml")
+    original = lineage.read_text()
+    for field, value in [("ledger_sha256", "0" * 64), ("builder", "x"), ("untrusted", {}), ("ledger", "other.json"),
+                         ("generator", "x"), ("evidence", {}), ("checkpoint", "a/b@" + "0" * 40), ("extra", 1)]:  # fmt: skip
+        changed = json.loads(original)
+        changed[field] = value
+        lineage.write_text(json.dumps(changed))
+        with pytest.raises(ValueError, match="lineage does not match"):
+            arch_generate.verify_lineage(tmp_path / "out.yaml", tmp_path / "packet.yaml")
+    for field in json.loads(original):
+        changed = json.loads(original)
+        del changed[field]
+        lineage.write_text(json.dumps(changed))
+        with pytest.raises(ValueError, match="lineage does not match"):
+            arch_generate.verify_lineage(tmp_path / "out.yaml", tmp_path / "packet.yaml")
+    lineage.write_text(original)
     (tmp_path / "out.yaml").write_text((tmp_path / "out.yaml").read_text() + "# edited\n")
     with pytest.raises(ValueError, match="lineage does not match"):
         arch_generate.verify_lineage(tmp_path / "out.yaml", tmp_path / "packet.yaml")
     shutil.copy(tmp_path / "packet.yaml", tmp_path / "copy.yaml")
     with pytest.raises(OSError):  # no manifest: no provable lineage
         arch_generate.verify_lineage(tmp_path / "out.yaml", tmp_path / "copy.yaml", tmp_path / "missing.json")
+
+
+def test_manifest_binds_the_ledger(tmp_path, monkeypatch):
+    monkeypatch.setattr(ledgers, "ROOT", tmp_path)
+    path, ledger = synthetic(tmp_path)
+    out = tmp_path / "out"
+    packet, manifest, _ = build(tmp_path)
+    assert manifest["ledger"] == "build/ledger.json" and manifest["builder"] == pb.BUILDER_VERSION
+    pb.write(out, packet, manifest, {})
+    pb.verify(out / "packet.yaml", out / "manifest.json", root=tmp_path)
+    original = (out / "manifest.json").read_text()
+    for change, error in [
+        (lambda m: m.update(builder="other"), "builder"),
+        (lambda m: m.update(ledger_sha256="0" * 64), "ledger"),
+        (lambda m: m.update(ledger="../elsewhere.json"), "traversal"),
+        (lambda m: m.update(untrusted={"draft": "d" * 64}), "draft"),
+        (lambda m: m.update(extra=1), "fields"),
+        (lambda m: m.update(revision="0" * 40), "disagree"),
+    ]:
+        m = json.loads(original)
+        change(m)
+        (out / "manifest.json").write_text(json.dumps(m))
+        with pytest.raises((pb.PacketError, ledgers.LedgerError), match=error):
+            pb.verify(out / "packet.yaml", out / "manifest.json", root=tmp_path)
+    (out / "manifest.json").write_text(original)
+    path.write_text(path.read_text().replace('"version": 1', '"version": 1 '))  # ledger edited after the build
+    with pytest.raises(pb.PacketError, match="ledger missing or changed"):
+        pb.verify(out / "packet.yaml", out / "manifest.json", root=tmp_path)

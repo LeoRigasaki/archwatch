@@ -50,40 +50,43 @@ def reconstructed(path, packet):
     return raw
 
 
-def checked_input(path, packet=None):
-    """Score the frozen file, then require a separate deterministic reconstruction. A model without a scored
-    release target needs its pinned packet; its evaluation is reported separately (tools/arch_eval.py)."""
+def checked_input(path, packet=None, legacy_replay=False):
+    """A generated file enters a preview only with provable lineage: its packet, the packet's manifest and the
+    lineage record beside the file must verify, and the file must equal a fresh deterministic reconstruction.
+
+    ``legacy_replay`` (explicit, reported) instead admits a hand-assembled 6D.6 packet, and only one whose digest is
+    pinned as scored evidence (tools/arch_checks.PINS). Nothing is ever admitted without one of the two."""
     import arch_checks
+    import arch_generate
     import arch_score
 
     raw = Path(path).read_bytes()
     model = yaml.safe_load(raw)["models"][0]
     key = model["id"].split("/")[-1].lower()
-    if key not in arch_checks.PINS:
-        if packet is None:
-            raise ValueError("No offline evaluation target; pass the pinned packet with --packet")
-        if Path(packet).with_name("manifest.json").is_file():
-            import arch_generate
-
-            arch_generate.verify_lineage(path, packet)
-        return reconstructed(path, packet)
-    result = (arch_score.score_qwen if key.startswith("qwen") else arch_score.score_deepseek)(path)
-    if result["blocking_not_passed"]:
-        raise ValueError(result["blocking_not_passed"])
     scored = ROOT / "build/6d6/packets" / (key + ".yaml")
-    if hashlib.sha256(scored.read_bytes()).hexdigest() != arch_checks.PINS[key]:
-        raise ValueError("scored packet changed")
-    packet = packet or scored
-    if Path(packet).with_name("manifest.json").is_file():
-        # A builder packet: its lineage must verify and its evidence must be exactly the scored evidence.
-        import arch_generate
-
-        record = arch_generate.verify_lineage(path, packet)
-        pinned = {e["sha256"] for e in evidence_entries(yaml.safe_load(scored.read_text())) if e is not None}
+    if key in arch_checks.PINS:
+        result = (arch_score.score_qwen if key.startswith("qwen") else arch_score.score_deepseek)(path)
+        if result["blocking_not_passed"]:
+            raise ValueError(result["blocking_not_passed"])
+        if hashlib.sha256(scored.read_bytes()).hexdigest() != arch_checks.PINS[key]:
+            raise ValueError("scored packet changed")
+    if legacy_replay:
+        if key not in arch_checks.PINS:
+            raise ValueError(f"{model['id']}: no pinned scored packet; legacy replay is not available")
+        packet = packet or scored
+        if hashlib.sha256(Path(packet).read_bytes()).hexdigest() != arch_checks.PINS[key]:
+            raise ValueError("packet differs from scored evidence")
+        return reconstructed(path, packet)
+    if packet is None:
+        raise ValueError(f"{path}: pass its builder packet with --packet (or --legacy-replay for a scored hand packet)")
+    manifest = Path(packet).with_name("manifest.json")
+    if not manifest.is_file():
+        raise ValueError(f"{packet}: no manifest.json; generated output needs a manifest-bound builder packet")
+    record = arch_generate.verify_lineage(path, packet, manifest)
+    if key in arch_checks.PINS:  # the builder's evidence must be exactly the scored evidence
+        pinned = {e["sha256"] for e in evidence_entries(yaml.safe_load(scored.read_text()))}
         if set(record["evidence"].values()) != pinned:
             raise ValueError("builder packet evidence differs from the scored evidence")
-    elif hashlib.sha256(Path(packet).read_bytes()).hexdigest() != arch_checks.PINS[key]:
-        raise ValueError("packet differs from scored evidence")
     return reconstructed(path, packet)
 
 
@@ -99,8 +102,8 @@ def evidence_entries(packet):
                 yield item
 
 
-def load_generated(path, packet=None):
-    doc = yaml.safe_load(checked_input(path, packet))
+def load_generated(path, packet=None, legacy_replay=False):
+    doc = yaml.safe_load(checked_input(path, packet, legacy_replay))
     if doc.get("version") != 2 or len(doc.get("models") or []) != 1 or set(doc) - {"version", "models", "kinds"}:
         raise ValueError(f"{path}: expected one generated version-2 entry")
     entry = doc["models"][0]
@@ -146,7 +149,7 @@ def complete_parameters(params, fields, packet, entry):
     )
 
 
-def build(name, files, replace=False, packets=None):
+def build(name, files, replace=False, packets=None, legacy_replay=False):
     import preview_dirs
     import release
     import wave4
@@ -166,7 +169,7 @@ def build(name, files, replace=False, packets=None):
         data, diagram = wave4.build.build(build_dir / "approved.html", extra=paths, production=True)
         ids, relabels, provenance = [], {}, {}
         for i, f in enumerate(files):
-            entry, kinds = load_generated(f, (packets or [None] * len(files))[i])
+            entry, kinds = load_generated(f, (packets or [None] * len(files))[i], legacy_replay)
             mid = entry["id"]
             if mid in ids:
                 raise ValueError("duplicate generated checkpoint")
@@ -217,7 +220,8 @@ def build(name, files, replace=False, packets=None):
                        if replace else None} for m in ids},
                    "approved_records_identical": True, "release_gaps": {},
                    "approved_kind_labels_kept": relabels, "publisher_icon_placeholders": placeholders,
-                   "preview_renderer_additions": [], "parameter_provenance": provenance}  # fmt: skip
+                   "preview_renderer_additions": [], "parameter_provenance": provenance,
+                   "lineage": "legacy scored hand packets" if legacy_replay else "verified builder manifests"}  # fmt: skip
         (out / "preview.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
         return summary
 
@@ -227,9 +231,11 @@ def main(argv=None):
     parser.add_argument("files", nargs="+", type=Path)
     parser.add_argument("--name", required=True, help="preview name: build/previews/<name>")
     parser.add_argument("--replace", action="store_true", help="substitute approved entries of the same revision")
-    parser.add_argument("--packet", action="append", type=Path, help="pinned packet per file without a release target")
+    parser.add_argument("--packet", action="append", type=Path, help="builder packet (with manifest.json) per file")
+    parser.add_argument("--legacy-replay", action="store_true",
+                        help="replay scored 6D.6 hand packets instead (pinned digests only; reported)")  # fmt: skip
     args = parser.parse_args(argv)
-    print(json.dumps(build(args.name, args.files, args.replace, args.packet), indent=1))
+    print(json.dumps(build(args.name, args.files, args.replace, args.packet, args.legacy_replay), indent=1))
 
 
 if __name__ == "__main__":
