@@ -6,7 +6,7 @@
 
 **Release state.** 49 models passed local browser checks at 1440, 390 and 320 px across 88 routes. All 47 prior Reader and Compare records match. The full offline suite, lint and formatting passed. All 98 public files matched the local release after promotion to [ArchWatch](https://archwatch.vercel.app). Reader and Compare matched [the reviewed checksums](reader/integrated/checksums.sha256) again at merge. Previous production revision `d48acce` remains the rollback target.
 
-**Housekeeping.** Phase 5D (`42449de`) and 6D.6 offline hardening (`4138055`) are on `main`. The audited 6E.0 branch through `6005b30` was fast-forwarded into `main`, including the shared quota ledger, the evidence-to-packet builder and the [evidence provenance trust root](#6e02--evidence-provenance-trust-root). The merge registers the reviewed DeepSeek-V3.2, Qwen4-35B-A3B and Inkling 2 Mini evidence ledgers. Phase [6E.1](#6e1--discord-intake-and-preview-only-handoff) (authenticated Discord `/add` intake and a mocked preview-only handoff) is on `feat/6e1-discord-intake`, awaiting review; nothing is registered, dispatched or active. Git deployment and automated research remain disabled.
+**Housekeeping.** Phase 5D (`42449de`) and 6D.6 offline hardening (`4138055`) are on `main`. The audited 6E.0 branch through `6005b30` was fast-forwarded into `main`, including the shared quota ledger, the evidence-to-packet builder and the [evidence provenance trust root](#6e02--evidence-provenance-trust-root). The merge registers the reviewed DeepSeek-V3.2, Qwen4-35B-A3B and Inkling 2 Mini evidence ledgers. Phase [6E.1](#6e1--discord-intake-and-preview-only-handoff) was fast-forwarded into `main` through the audited `3e7cf75`. It adds authenticated Discord `/add` intake and a mocked preview-only handoff. Next is 6E.2 on a fresh branch. The workflow stays an inactive template, and Git deployment and automated research remain disabled.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -34,7 +34,8 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 |---|---|---|
 | 4.5 and Waves 1–4 | Built and qualified the 52-model catalog with pinned evidence and [Reader CI](docs/reader-ci.md). | Discovery cannot admit a model. |
 | 6D.6 hardening | Replayed frozen trials, tested provider failures and isolated generated proposals and per-packet vocabulary. | Offline qualification only. New mechanisms still need review. |
-| 6E.0–6E.0.2 | Merged audited automation prerequisites and evidence verification through `6005b30`. | 6E.1 (Discord intake, mocked preview-only handoff) is on `feat/6e1-discord-intake` for review. |
+| 6E.0–6E.0.2 | Merged audited automation prerequisites and evidence verification through `6005b30`. | Discord workflow activation and automated research remain separate. |
+| 6E.1 | Merged authenticated Discord intake, mocked preview dispatch, bounded local retries and redacted logging through `3e7cf75`. | 6E.2 adds durable job state and asynchronous dispatch. |
 | 6D.6E release | Shipped `66dd8f3` after local qualification at `637eb8f`. Reader handles explicit residuals, repeated passes and gated reads and writes. Publisher favicon from thinkingmachines.ai. | Independent qualification of new checkpoints and automation remain separate. |
 | 4.6 | `6589c7e` established Reader at the root and Compare V4.1 at `/compare.html`. | The older reference archive has separate publication holds. |
 | 4.7 | Recovered branch evidence (`f3e32c8`), retired development Gemini calls (`f607073`) and added sparse-indexer recognition (`0e20152`). | Daily discovery is read-only. Keep visitor assistance independent. |
@@ -616,13 +617,15 @@ The Discord acknowledgement deadline stays a 6E.2 requirement before activation:
 
 **External setup (later, owner).** Discord application and guild-scoped `/add`; configured IDs; HTTPS hosting and public key; a token limited to `actions: write`; reviewed activation of the workflow.
 
-**Next — 6E.2.**
+**Independent requalification and merge.** Codex verified `3e7cf75` before the fast-forward. The four-delivery test produced two transport calls. The validator emitted a selector digest on acceptance and schema detail on refusal. The intake suite passed all 89 tests. The full offline suite passed all 1,456 tests with local evidence and shared PostgreSQL required. A clean checkout passed 1,344 tests with 112 skips. All 98 release files matched `main` at `c3f53e1`, and browser checks passed at 1440, 390 and 320 px.
 
-- Durable shared job state replacing the single-host claim table (the 6E.0 PostgreSQL ledger), with states, retries, run reconciliation, claim expiry and audit.
-- Cross-endpoint and repeated-request deduplication.
-- Follow-up messages.
-- The live transport and workflow activation.
-- Hub resolution, evidence collection, packet building and preview builds inside the job. Research stays behind the 6E.0 gates.
+**Next — 6E.2.** Add shared job state and a preview-only Actions handoff on a fresh branch.
+
+- Persist verified requests before acknowledging Discord. Dispatch from a worker outside the acknowledgement path.
+- Use shared job state for claims, retry limits, crash recovery and reconciliation. Deduplicate redeliveries and equivalent active requests across workers.
+- Correlate requests with workflow runs and report status to the authorized requester. Keep selectors and private interaction data out of Actions inputs and logs.
+- Verify the transport, worker and workflow contract locally with mocks and temporary PostgreSQL. Live registration and workflow activation remain separate.
+- Hub resolution, evidence collection and full preview generation follow in later 6E work. Automated research stays disabled.
 
 ### 6E — Codex · Discord to GitHub Actions
 
