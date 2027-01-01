@@ -13,9 +13,10 @@ import re
 import time
 from pathlib import Path
 
+import quota
 import research_guard as guard
 from gemini_packet import QWEN, lean, qwen_packet
-from gemini_trials import MODELS, ROOT, attempt, cached, save
+from gemini_trials import MODELS, ROOT, attempt, cached
 
 # (pattern in a cited line, words that show the description covers it)
 COVERAGE = [
@@ -202,8 +203,8 @@ def main():
     parser.add_argument("draft", type=Path)
     parser.add_argument("--model", choices=MODELS, default="gemini-4-hydrogen")
     parser.add_argument("--send", action="store_true")
-    parser.add_argument("--confirm-free-tier", action="store_true")
-    parser.add_argument("--used-today", type=int)
+    parser.add_argument("--confirm-free-tier", action="store_true",
+                        help="operator declaration for manual runs; recorded as unverified, never proof of billing")  # fmt: skip
     parser.add_argument("--timeout", type=int, default=600)
     args = parser.parse_args()
     folder = ROOT / "build/lab66/qwen"
@@ -212,9 +213,12 @@ def main():
     config = json.loads((folder / "config.json").read_text())
 
     def validate(data):
-        return guard.validate(data, QWEN, config, source)
+        return guard.validate(data, QWEN, config, source, policy=guard.CitationPolicy.new())
 
-    draft = validate(raw)
+    def replay(data):
+        return guard.validate(data, QWEN, config, source, policy=guard.CitationPolicy.historical())
+
+    draft = replay(raw)
     found = findings(draft, source, config)
     body = json.dumps(request(folder, raw, found)).encode()
     digest = hashlib.sha256(body).hexdigest()
@@ -224,24 +228,25 @@ def main():
         )
     )
     root = ROOT / "build/lab66"
-    hit = cached(root, args.model, digest, validate)
+    shared = bool(os.environ.get("ARCHWATCH_QUOTA_DSN"))
+    hit = cached(root, args.model, digest, replay, key=os.environ.get("ARCHWATCH_CACHE_KEY"), require_seal=shared)
     if hit:
         print(hit)
         return
     if not args.send:
         return
-    if not args.confirm_free_tier or args.used_today is None:
-        parser.error("sending requires --send --confirm-free-tier --used-today N")
     if args.timeout <= 0:
         parser.error("timeout must be positive")
-    key = os.environ.get("GEMINI_API_KEY", "").strip() or parser.error("missing GEMINI_API_KEY")
     out = root / f"qwen-correct-{args.model}-{time.time_ns()}"
     out.mkdir(parents=True)
     (out / "findings.json").write_text(json.dumps({"draft": str(args.draft), "findings": found}, indent=1))
     (out / "request.sha256").write_text(digest + "\n")
-    meta, text = attempt(root, body, key, args.model, validate, used=args.used_today, timeout=args.timeout)
-    print(out.name, meta, flush=True)
-    save(out, 0, meta, text)
+    try:
+        record, text = attempt(out, body, os.environ.get("GEMINI_API_KEY", ""), args.model, validate,
+                               declared_free_tier=args.confirm_free_tier, timeout=args.timeout)  # fmt: skip
+    except quota.Refused as refusal:
+        parser.exit(2, f"refused: {refusal}\n")
+    print(out.name, {k: record.get(k) for k in ("status", "http_status", "error")}, flush=True)
     if text is None:
         raise SystemExit(1)
 

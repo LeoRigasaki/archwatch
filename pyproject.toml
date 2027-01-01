@@ -19,6 +19,7 @@ dev = [
     "pre-commit>=4",
     "playwright>=1.65.2",
     "jsonschema>=4.23",
+    "psycopg[binary]>=3.2",
 ]
 
 [tool.setuptools.packages.find]
@@ -26,6 +27,14 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+  "evidence: needs local evidence outside the repository (cache/, build/); see tests/evidence.py",
+  "release: reproduces the 49-model production release",
+  "research_replay: replays frozen research captures under build/",
+  "browser: drives a headless browser",
+  "live_provider: would contact a real provider; never collected by default",
+  "shared_quota: needs a local PostgreSQL install for the shared quota ledger",
+]
 
 [tool.ruff]
 target-version = "py312"

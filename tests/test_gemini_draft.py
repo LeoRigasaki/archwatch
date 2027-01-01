@@ -193,23 +193,36 @@ def test_pinned_scale_dependency_is_repaired_only_for_unique_producer(monkeypatc
 
 
 def test_reservations_persist_and_keep_personal_quota(tmp_path):
+    import datetime as dt
+
     import gemini_trials as t
+    import quota
 
     lite, flash, hydrogen = t.MODELS
+    policy = quota.load_policy()
+    policy["providers"]["gemini"].update(confirmed_on=dt.date.today().isoformat(), project_rpd=1000)
+    ledger = quota.SQLiteLedger(tmp_path / "q.sqlite")
     now = 1800000000
-    t.reserve(tmp_path, flash, "a", 14, now)
-    with pytest.raises(ValueError, match="daily reserve"):
-        t.reserve(tmp_path, flash, "b", 0, now + 90)
-    t.reserve(tmp_path, hydrogen, "a", 8, now)
-    t.reserve(tmp_path, hydrogen, "a", 8, now + 1)
-    with pytest.raises(ValueError, match="minute"):
-        t.reserve(tmp_path, hydrogen, "b", 8, now + 2)
-    with pytest.raises(ValueError, match="experiment"):
-        t.reserve(tmp_path, hydrogen, "a", 8, now + 61)
-    t.reserve(tmp_path, hydrogen, "a", 0, now + 86402)
-    t.reserve(tmp_path, lite, "a", 499, now)
-    with pytest.raises(ValueError, match="daily reserve"):
-        t.reserve(tmp_path, lite, "b", 500, now + 1)
+    digest = lambda c: c * 64  # noqa: E731
+    for i in range(15):  # 20 per day minus a personal reserve of 5
+        ledger.reserve(policy, "gemini", flash, f"{i:064x}", now=now + 61 * i)
+    with pytest.raises(quota.Refused, match="daily_limit"):
+        quota.SQLiteLedger(tmp_path / "q.sqlite").reserve(policy, "gemini", flash, digest("b"), now=now + 61 * 15)
+    first = ledger.reserve(policy, "gemini", hydrogen, digest("a"), now=now)
+    ledger.reserve(policy, "gemini", hydrogen, digest("c"), now=now + 1)
+    with pytest.raises(quota.Refused, match="token_limit|minute_limit"):
+        ledger.reserve(policy, "gemini", hydrogen, digest("d"), now=now + 2)
+    with pytest.raises(quota.Refused, match="duplicate_in_flight"):
+        ledger.reserve(policy, "gemini", hydrogen, digest("a"), now=now + 61)
+    ledger.finish(first, "succeeded", now=now + 62)
+    rid = ledger.reserve(policy, "gemini", hydrogen, digest("a"), now=now + 63)
+    with pytest.raises(quota.Refused, match="duplicate_in_flight"):
+        ledger.reserve(policy, "gemini", hydrogen, digest("a"), now=now + 122)
+    ledger.finish(rid, "failed")
+    with pytest.raises(quota.Refused, match="duplicate_limit"):
+        ledger.reserve(policy, "gemini", hydrogen, digest("a"), now=now + 122)
+    ledger.reserve(policy, "gemini", hydrogen, digest("a"), now=now + 86402)
+    ledger.reserve(policy, "gemini", lite, digest("a"), now=now)
 
 
 @pytest.mark.parametrize("status", [429, 503])
@@ -230,9 +243,18 @@ def test_manual_runner_cache_and_no_retry(tmp_path, monkeypatch, status):
             ("test@pin", {"d": 1}, "source"),
         ),
     )
+    import datetime as dt
+
+    import quota
+
     send = Mock(return_value=({"status": status}, None))
     monkeypatch.setattr(t, "_send", send)
     monkeypatch.setenv("GEMINI_API_KEY", "fake")
+    policy = tmp_path / "research.yaml"
+    policy.write_text(quota.POLICY.read_text().replace("confirmed_on: null", f"confirmed_on: {dt.date.today()}"))
+    monkeypatch.setattr(quota, "POLICY", policy)
+    monkeypatch.setenv("ARCHWATCH_QUOTA_PATH", str(tmp_path / "quota.sqlite"))
+    monkeypatch.delenv("ARCHWATCH_QUOTA_DSN", raising=False)
     argv = ["lab", "paper", "--runs", "2", "--fresh", "--send", "--confirm-free-tier", "--used-today", "4"]
     monkeypatch.setattr(sys, "argv", argv)
     with pytest.raises(SystemExit) as stopped:
@@ -249,7 +271,7 @@ def test_manual_runner_cache_and_no_retry(tmp_path, monkeypatch, status):
     monkeypatch.setattr(sys, "argv", argv[:2])
     with pytest.raises(SystemExit) as exit_info:
         t.main()
-    assert exit_info.value.code == 2  # unsealed, malformed cache cannot qualify
+    assert exit_info.value.code == 2  # malformed cache cannot qualify and sending needs --send
     send.assert_called_once()
 
 

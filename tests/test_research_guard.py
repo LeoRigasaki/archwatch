@@ -1,7 +1,7 @@
 """Offline fault injection for the research runners and qualification writer."""
 
+import datetime as dt
 import json
-import sqlite3
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -11,6 +11,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import gemini_trials as trials
+import quota
 import research_guard as guard
 
 PIN = "toy/model@pin"
@@ -47,6 +48,17 @@ def envelope(parts, finish="STOP"):
     return json.dumps(dict(candidates=[dict(finishReason=finish, content=dict(parts=parts))])).encode()
 
 
+def confirmed_policy():
+    policy = quota.load_policy()
+    policy["providers"]["gemini"]["confirmed_on"] = dt.date.today().isoformat()
+    return policy
+
+
+@pytest.fixture
+def ledger(tmp_path):
+    return quota.SQLiteLedger(tmp_path / "quota.sqlite")
+
+
 @pytest.fixture
 def connection(monkeypatch):
     transport = Mock()
@@ -56,13 +68,17 @@ def connection(monkeypatch):
     return conn
 
 
-def run(tmp_path, connection, data):
+def run(tmp_path, connection, data, ledger=None, folder="trial"):
     connection.getresponse.return_value.read.return_value = data
     body = b"request"
-    meta, raw = trials.attempt(tmp_path, body, "private", MODEL, validate, used=0)
+    ledger = ledger or quota.SQLiteLedger(tmp_path / "quota.sqlite")
+    meta, raw = trials.attempt(tmp_path / folder, body, "private", MODEL, validate, policy=confirmed_policy(),
+                               ledger=ledger, declared_free_tier=True, env={})  # fmt: skip
     connection.request.assert_called_once()
     connection.close.assert_called_once()
     assert "private" not in json.dumps(meta)
+    for row in ledger.audit_log():
+        assert "private" not in json.dumps(row)
     return meta, raw
 
 
@@ -91,10 +107,8 @@ def run(tmp_path, connection, data):
 def test_malformed_never_becomes_a_cache_hit(tmp_path, connection, data):
     meta, raw = run(tmp_path, connection, data)
     assert raw is None and meta["error"] in {"incomplete", "malformed", "invalid_draft"}
-    folder = tmp_path / "trial"
-    folder.mkdir()
-    trials.save(folder, 0, meta, raw)
-    assert not list(folder.glob("*.json"))
+    assert meta["status"] == "failed"
+    assert not list((tmp_path / "trial").glob("response-*.json"))
     assert trials.cached(tmp_path, MODEL, meta["request_sha256"], validate) is None
 
 
@@ -103,54 +117,78 @@ def test_cache_is_bound_to_request_model_contents_and_evidence(tmp_path, connect
     meta, raw = run(
         tmp_path, connection, envelope([{"thought": True, "text": "private"}, {"text": text[:3]}, {"text": text[3:]}])
     )
-    assert raw == text.encode() and meta["scope"] == "research_only"
+    assert raw == text.encode() and meta["status"] == "succeeded"
     folder = tmp_path / "trial"
-    folder.mkdir()
-    trials.save(folder, 0, meta, raw)
     (folder / "1.meta").write_bytes(b"{")
     digest = guard.sha(b"request")
     path = trials.cached(tmp_path, MODEL, digest, validate)
-    assert path == folder / "0.json"
+    assert path == folder / f"response-{meta['attempt']}.json"
     assert not trials.cached(tmp_path, trials.MODELS[0], digest, validate)
     assert not trials.cached(tmp_path, MODEL, "other", validate)
+    with pytest.raises(ValueError, match="ARCHWATCH_CACHE_KEY"):
+        trials.cached(tmp_path, MODEL, digest, validate, require_seal=True)
+    assert not trials.cached(tmp_path, MODEL, digest, validate, key="k", require_seal=True)  # unsealed
+    path.chmod(0o644)
     path.write_bytes(b"{}")
     assert not trials.cached(tmp_path, MODEL, digest, validate)
-    trials.save(folder, 2, dict(meta, response_sha256=guard.sha(b"{}")), b"{}")
+    legacy = tmp_path / "legacy"
+    legacy.mkdir()
+    trials.save(legacy, 2, dict(request_sha256=digest, model=MODEL, status=200, finish="STOP",
+                                response_sha256=guard.sha(b"{}")), b"{}")  # fmt: skip
     assert not trials.cached(tmp_path, MODEL, digest, validate)
+    trials.save(legacy, 3, dict(request_sha256=digest, model=MODEL, status=200, finish="STOP",
+                                response_sha256=guard.sha(text.encode())), text.encode())  # fmt: skip
+    assert trials.cached(tmp_path, MODEL, digest, validate) == legacy / "3.json"
+
+
+def test_sealed_shared_cache(tmp_path, connection):
+    text = json.dumps(draft())
+    connection.getresponse.return_value.read.return_value = envelope([{"text": text}])
+    ledger = quota.SQLiteLedger(tmp_path / "quota.sqlite")
+    meta, raw = trials.attempt(tmp_path / "trial", b"request", "private", MODEL, validate, policy=confirmed_policy(),
+                               ledger=ledger, declared_free_tier=True, env={"ARCHWATCH_CACHE_KEY": "k1"})  # fmt: skip
+    digest = guard.sha(b"request")
+    assert meta["response_hmac"] == guard.seal(raw, "k1")
+    assert trials.cached(tmp_path, MODEL, digest, validate, key="k1", require_seal=True)
+    assert not trials.cached(tmp_path, MODEL, digest, validate, key="other", require_seal=True)
 
 
 def test_429_persists_across_process_boundaries(tmp_path, connection, monkeypatch):
     response = connection.getresponse.return_value
     response.status = 429
-    response.getheader.return_value = "180"
-    now = trials.time.time()
-    monkeypatch.setattr(trials.time, "time", lambda: now)
+    response.getheader.side_effect = lambda name: "180" if name == "Retry-After" else None
     meta, raw = run(tmp_path, connection, b"private")
-    assert raw is None and meta["error"] == "quota"
+    assert raw is None and meta["error"] == "quota" and meta["cooldown_seconds"] == 180
     response.read.assert_not_called()
-    with pytest.raises(ValueError, match="cooldown"):
-        trials.reserve(tmp_path, MODEL, "next", 0, now + 179)
-    trials.reserve(tmp_path, trials.MODELS[0], "next", 0, now + 1)
-    trials.reserve(tmp_path, MODEL, "next", 0, now + 180)
+    fresh = quota.SQLiteLedger(tmp_path / "quota.sqlite")  # a new process opening the same ledger
+    policy = confirmed_policy()
+    now = trials.time.time()
+    with pytest.raises(quota.Refused, match="cooldown"):
+        fresh.reserve(policy, "gemini", MODEL, "b" * 64, now=now + 170)
+    fresh.reserve(policy, "gemini", trials.MODELS[0], "b" * 64, now=now + 1)
+    fresh.reserve(policy, "gemini", MODEL, "c" * 64, now=now + 200)
 
 
 @pytest.mark.parametrize("error", [TimeoutError, ConnectionResetError, trials.HTTPException])
 def test_failed_read_still_charged(tmp_path, connection, error):
     connection.getresponse.return_value.read.side_effect = error("private")
-    meta, raw = run(tmp_path, connection, b"")
+    ledger = quota.SQLiteLedger(tmp_path / "quota.sqlite")
+    meta, raw = run(tmp_path, connection, b"", ledger=ledger)
     assert raw is None and meta["error"] == ("timeout" if error is TimeoutError else "unavailable")
-    with sqlite3.connect(tmp_path / "quota.sqlite") as db:
-        assert db.execute("select used from attempts").fetchall() == [(1,)]
+    assert meta["status"] == "uncertain"
+    assert [r[3] for r in ledger.reservations()] == ["uncertain"]
 
 
 def test_parallel_workers_cannot_spend_same_quota(tmp_path):
+    ledger = quota.SQLiteLedger(tmp_path / "quota.sqlite")
+    policy = confirmed_policy()
     now = trials.time.time()
 
     def reserve(i):
         try:
-            trials.reserve(tmp_path, MODEL, str(i), 0, now)
-        except ValueError as e:
-            assert "minute budget" in str(e)
+            ledger.reserve(policy, "gemini", MODEL, f"{i:064x}", now=now)
+        except quota.Refused as e:
+            assert e.reason in ("token_limit", "minute_limit")
             return False
         return True
 
@@ -204,25 +242,30 @@ def test_unknown_drawing_proposals_stay_outside_yaml(tmp_path, bad, monkeypatch)
     assert report["status"] == "review_required" and report["proposals"][0]["value"] == "novel"
 
 
-def test_retry_after_date_and_invalid_headers(monkeypatch):
-    monkeypatch.setattr(trials.time, "time", lambda: 0)
-    assert trials.retry_delay("Thu, 01 Jan 1970 00:02:00 GMT") >= 120
-    assert trials.retry_delay("not a date") == 0
-
-
 def test_quota_refusal_precedes_transport(tmp_path, connection):
-    with pytest.raises(ValueError, match="daily reserve"):
-        trials.attempt(tmp_path, b"test", "key", MODEL, validate, used=trials.LIMITS[MODEL][1])
+    ledger = quota.SQLiteLedger(tmp_path / "quota.sqlite")
+    policy = confirmed_policy()
+    policy["providers"]["gemini"]["models"][MODEL]["rpd"] = 5  # reserve_rpd 5 leaves nothing
+    with pytest.raises(quota.Refused, match="daily_limit"):
+        trials.attempt(tmp_path / "t", b"test", "key", MODEL, validate, policy=policy, ledger=ledger,
+                       declared_free_tier=True, env={})  # fmt: skip
     connection.request.assert_not_called()
+    (record,) = [json.loads(p.read_text()) for p in (tmp_path / "t/attempts").glob("*.json")]
+    assert record["status"] == "refused" and record["reason"] == "daily_limit"
 
 
 def test_no_credentials_needed_for_valid_cache(tmp_path, connection, monkeypatch):
     payload = {"generationConfig": {"responseJsonSchema": {"properties": {}}}}
     monkeypatch.setattr(trials, "packet", lambda *args, **kw: (payload, (PIN, {"text": {"width": 3}}, "source")))
     monkeypatch.setattr(trials, "ROOT", tmp_path)
+    policy = tmp_path / "research.yaml"
+    policy.write_text(quota.POLICY.read_text().replace("confirmed_on: null", f"confirmed_on: {dt.date.today()}"))
+    monkeypatch.setattr(quota, "POLICY", policy)
+    monkeypatch.setenv("ARCHWATCH_QUOTA_PATH", str(tmp_path / "quota.sqlite"))
+    monkeypatch.delenv("ARCHWATCH_QUOTA_DSN", raising=False)
     connection.getresponse.return_value.read.return_value = envelope([{"text": json.dumps(draft())}])
     monkeypatch.setenv("GEMINI_API_KEY", "private")
-    monkeypatch.setattr(sys, "argv", ["runner", "paper", "--send", "--confirm-free-tier", "--used-today", "0"])
+    monkeypatch.setattr(sys, "argv", ["runner", "paper", "--send", "--confirm-free-tier"])
     trials.main()
     monkeypatch.delenv("GEMINI_API_KEY")
     monkeypatch.setattr(sys, "argv", ["runner", "paper"])
@@ -232,14 +275,15 @@ def test_no_credentials_needed_for_valid_cache(tmp_path, connection, monkeypatch
     connection.request.assert_called_once()
 
 
-@pytest.mark.parametrize("error", ["malformed", "timeout", "quota"])
-def test_failed_correction_freezes_metadata_only(tmp_path, connection, monkeypatch, error):
+@pytest.mark.parametrize("error", ["malformed", "timeout", "quota", "refused"])
+def test_failed_correction_leaves_folder_retryable(tmp_path, connection, monkeypatch, error):
     import inkling_correction as correction
 
     body = b"request"
-    monkeypatch.setenv("GEMINI_API_KEY", "private")
     monkeypatch.setattr(correction, "build", lambda folder: (body, {}, draft()))
-    (tmp_path / "request.json").write_bytes(body)
+    folder = tmp_path / "exchange"
+    folder.mkdir()
+    (folder / "request.json").write_bytes(body)
     response = connection.getresponse.return_value
     if error == "malformed":
         response.read.return_value = envelope([{"text": "{}"}])
@@ -247,88 +291,24 @@ def test_failed_correction_freezes_metadata_only(tmp_path, connection, monkeypat
         response.read.side_effect = TimeoutError
     else:
         response.status = 429
-    with pytest.raises(SystemExit):
-        correction.send(tmp_path, 0, guard.sha(body), tmp_path / "ledger")
-    assert not (tmp_path / "response.json").exists()
-    assert json.loads((tmp_path / "result.json").read_bytes())["error"] == (
-        "invalid_draft" if error == "malformed" else error
-    )
-    for line in (tmp_path / "FREEZE.sha256").read_text().splitlines():
-        digest, name = line.split()
-        assert guard.sha((tmp_path / name).read_bytes()) == digest
-    with pytest.raises(FileExistsError):
-        correction.send(tmp_path, 0, guard.sha(body), tmp_path / "ledger")
-    connection.request.assert_called_once()
-
-
-def test_markup_and_duplicate_keys_cannot_enter_drafts():
-    for raw in ['{"a":1,"a":2}', json.dumps(dict(draft(), unknowns=["</script>"]))]:
-        with pytest.raises(ValueError):
-            guard.strict(raw)
-
-
-def test_preview_rejects_external_renderer(tmp_path):
-    import arch_preview
-
-    with pytest.raises(SystemExit) as stopped:
-        arch_preview.main(
-            ["--name", "scratch", str(tmp_path / "draft.yaml"), "--renderer", str(tmp_path / "external.js")]
-        )
-    assert stopped.value.code == 2
-
-
-def test_invalid_cache_claims_do_not_default_to_bf16():
-    from types import SimpleNamespace
-
-    import arch_generate
-
-    node = SimpleNamespace(op="cache", file="model", lines=[1], attrs={})
-    stack = SimpleNamespace(instances={}, templates={"layer": {"nodes": [node]}}, variants=["layer"])
-    claim = dict(name="state", source_line=1, shape="(B, 8)", dtype="unspecified")
-    with pytest.raises(ValueError, match="unresolved cache"):
-        arch_generate.cache_model(stack, None, {"state": [claim]}, None, None)
-
-
-def test_lowering_isolated_after_failed_packet(monkeypatch):
-    import arch_generate as gen
-
-    def lower(packet, out, *, analysis):
-        assert not gen.lo.SCOPE_TITLES and not gen.lo.CLASS_PREFIX
-        gen.lo.SCOPE_TITLES["shared"] = packet
-        gen.lo.CLASS_PREFIX = packet
-        if packet == "broken":
-            raise ValueError("bad packet")
-        return packet
-
-    monkeypatch.setattr(gen, "_generate", lower)
-    with pytest.raises(ValueError, match="bad packet"):
-        gen.main("broken", None)
-    with ThreadPoolExecutor(2) as pool:
-        assert list(pool.map(lambda name: gen.main(name, None), ["a", "b"])) == ["a", "b"]
-
-
-def test_preview_supplies_only_missing_numeric_contract_fields(tmp_path):
-    import hashlib
-
-    import arch_preview
-
-    config = tmp_path / "config.json"
-    config.write_text(json.dumps({"text_config": {"size": 4, "width": 7, "other": 1, "label": "text"}}))
-    packet = tmp_path / "packet.yaml"
-    packet.write_text(
-        json.dumps(
-            {
-                "checkpoint": PIN,
-                "config": {"path": str(config), "sha256": hashlib.sha256(config.read_bytes()).hexdigest()},
-            }
-        )
-    )
-    params = {"width": 2}
-    entry = {"id": "toy/model", "revision": "pin"}
-    arch_preview.complete_parameters(params, ["size", "width", "label"], packet, entry)
-    assert params == {"size": 4, "width": 2}
-    with pytest.raises(ValueError, match="revision mismatch"):
-        arch_preview.complete_parameters(params, [], packet, dict(entry, revision="other"))
-    config.write_text("{}")
-    with pytest.raises(ValueError, match="changed evidence"):
-        arch_preview.complete_parameters(params, ["size"], packet, entry)
+    policy = confirmed_policy()
+    ledger = quota.SQLiteLedger(tmp_path / "quota.sqlite")
+    if error == "refused":
+        ledger.cooldown(f"gemini:default:{correction.MODEL}", 600, "test")
+    args = dict(declared_free_tier=True, env={"GEMINI_API_KEY": "private"}, policy=policy, ledger=ledger)
+    with pytest.raises(quota.Refused if error == "refused" else SystemExit):
+        correction.send(folder, guard.sha(body), **args)
+    assert not any((folder / n).exists() for n in ("response.json", "result.json", "FREEZE.sha256"))
+    (record,) = [json.loads(p.read_text()) for p in (folder / "attempts").glob("*.json")]
+    expected = {"malformed": "failed", "timeout": "uncertain", "quota": "failed", "refused": "refused"}[error]
+    assert record["status"] == expected and "private" not in json.dumps(record)
+    if error == "refused":
+        connection.request.assert_not_called()
+    # Retry once the cooldown has passed: a valid reply is accepted and frozen without manual cleanup.
+    ledger2 = quota.SQLiteLedger(tmp_path / "quota2.sqlite")
+    response.status, response.read.side_effect = 200, None
+    response.getheader.return_value = None
+    response.read.return_value = envelope([{"text": json.dumps(dict(checkpoint=PIN))}])
+    with pytest.raises(SystemExit):  # the patch schema rejects this reply: still no freeze
+        correction.send(folder, guard.sha(body), **dict(args, ledger=ledger2))
+    assert not (folder / "FREEZE.sha256").exists()

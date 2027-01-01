@@ -4,71 +4,47 @@ import argparse
 import hashlib
 import json
 import os
-import sqlite3
 import time
-from contextlib import closing
-from email.utils import parsedate_to_datetime
 from http.client import HTTPException, HTTPSConnection
 from pathlib import Path
 
+import quota
 import research_guard as guard
+import research_runner as runner
 from gemini_packet import ROOT, packet, qwen_packet
 
 MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen")
 
 
-# Owner dashboard limits. A full pinned packet measured ~30K input tokens.
-# Serialize calls per model with a conservative 125K token allowance per attempt.
-LIMITS = {MODELS[0]: (15, 500), MODELS[1]: (5, 20), MODELS[2]: (5, 20)}
+def cached(root, model, digest, validate, *, key=None, require_seal=False):
+    """Find an earlier valid reply to exactly this request.
 
-
-def reserve(root, model, digest, dashboard, now):
-    """Persist before sending, even if the process subsequently crashes."""
-
-    rpm, daily = LIMITS[model]
-    if type(dashboard) is not int or dashboard < 0:
-        raise ValueError("supply current dashboard RPD usage")
-    root.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(root / "quota.sqlite")) as db, db:
-        db.execute("BEGIN IMMEDIATE")
-        db.execute("CREATE TABLE IF NOT EXISTS attempts(model TEXT, digest TEXT, ts REAL, used INTEGER)")
-        db.execute("CREATE TABLE IF NOT EXISTS cooldown(model TEXT PRIMARY KEY, until REAL)")
-        if db.execute("SELECT 1 FROM cooldown WHERE model=? AND until>?", (model, now)).fetchone():
-            raise ValueError("provider quota cooldown")
-        rows = db.execute(
-            "SELECT digest,ts,used FROM attempts WHERE model=? AND ts>=?", (model, now - 90000)
-        ).fetchall()
-        from datetime import datetime
-        from zoneinfo import ZoneInfo
-
-        midnight = (
-            datetime.fromtimestamp(now, ZoneInfo("America/Los_Angeles"))
-            .replace(hour=0, minute=0, second=0, microsecond=0)
-            .timestamp()
-        )
-        used = max([dashboard] + [r[2] for r in rows if r[1] >= midnight])
-        if used >= daily - (5 if daily == 20 else 0):
-            raise ValueError("daily reserve reached")
-        if sum(d == digest for d, t, _ in rows if t > now - 86400) >= 2:
-            raise ValueError("experiment limit reached")
-        minute = sum(t > now - 60 for _, t, _ in rows)
-        if minute >= rpm or (minute + 1) * 125000 > 250000:
-            raise ValueError("minute budget reached")
-        db.execute("INSERT INTO attempts VALUES(?,?,?,?)", (model, digest, now, used + 1))
-
-
-def cached(root, model, digest, validate):
-    """Treat historical unsealed replies as offline review material only."""
-    for path in sorted(root.glob("*/*.meta"), reverse=True):
+    Historical ``<n>.meta``/``<n>.json`` captures and attempt records written by ``research_runner`` are both read.
+    The SHA-256 beside a reply only detects accidental change. When ``require_seal`` is set (shared or automated
+    runs) a reply is accepted only with a valid HMAC under ``key``; unsealed historical captures are then ignored.
+    A cache hit is research input only and never authorizes anything.
+    """
+    if require_seal and not key:
+        raise ValueError("a shared cache needs ARCHWATCH_CACHE_KEY")
+    candidates = []
+    for path in root.glob("*/*.meta"):
+        candidates.append((path, path.with_suffix(".json")))
+    for path in root.glob("*/attempts/*.json"):
+        candidates.append((path, path.parent.parent / f"response-{path.stem}.json"))
+    for path, reply in sorted(candidates, reverse=True):
         try:
             meta = guard.strict(guard.bounded(path))
             if not isinstance(meta, dict) or meta.get("model") != model or meta.get("request_sha256") != digest:
                 continue
-            if meta.get("finish") != "STOP" or meta.get("status") != 200 or "error" in meta:
+            if "attempt" in meta:
+                if meta.get("status") != "succeeded":
+                    continue
+            elif meta.get("finish") != "STOP" or meta.get("status") != 200 or "error" in meta:
                 continue
-            reply = path.with_suffix(".json")
             raw = guard.bounded(reply)
             if guard.sha(raw) != meta.get("response_sha256"):
+                continue
+            if require_seal and not guard.sealed(raw, meta.get("response_hmac"), key):
                 continue
             validate(raw)
             return reply
@@ -77,30 +53,16 @@ def cached(root, model, digest, validate):
     return None
 
 
-def attempt(root, body, key, model, validate, *, used, timeout=300):
-    """One reserved request. No retries or raw response logging on any failure."""
-    if model not in MODELS or not key.strip() or type(timeout) is not int or timeout <= 0:
-        raise ValueError("invalid request settings")
-    reserve(root, model, guard.sha(body), used, time.time())
-    meta, text = _send(body, key, model, timeout=timeout)
-    if meta.get("status") == 429 or meta.get("retry_after"):
-        until = time.time() + max(60, meta.get("retry_after", 0))
-        with closing(sqlite3.connect(root / "quota.sqlite")) as db, db:
-            db.execute(
-                "INSERT INTO cooldown VALUES(?,?) ON CONFLICT(model) DO UPDATE SET until=max(until,excluded.until)",
-                (model, until),
-            )
-    if text is None:
-        return meta, None
-    try:
-        raw = text.encode()
-        validate(raw)
-    except (ValueError, RecursionError):
-        meta["error"] = "invalid_draft"
-        return meta, None
-    meta["response_sha256"] = guard.sha(raw)
-    meta["scope"] = "research_only"
-    return meta, raw
+def attempt(folder, body, key, model, validate, *, mode="manual", declared_free_tier=False, timeout=300,
+            policy=None, ledger=None, env=None, transport=None):  # fmt: skip
+    """One reserved request through the shared attempt state machine. No retries, no raw response logging."""
+    if model not in MODELS:
+        raise ValueError("unknown model")
+    env = os.environ if env is None else env
+    policy = quota.load_policy() if policy is None else policy
+    ledger = quota.open_ledger(mode, env) if ledger is None else ledger
+    return runner.run(folder, body, key, model, validate, mode=mode, policy=policy, ledger=ledger,
+                      transport=transport or _send, declared_free_tier=declared_free_tier, timeout=timeout, env=env)  # fmt: skip
 
 
 def save(folder, index, meta, raw):
@@ -109,19 +71,6 @@ def save(folder, index, meta, raw):
             stream.write(raw)
     with (folder / f"{index}.meta").open("x") as stream:
         json.dump(meta, stream)
-
-
-def retry_delay(value):
-    if not isinstance(value, str):
-        return 0
-    value = value.strip()
-    if value.isascii() and value.isdigit() and len(value) <= 10:
-        return int(value)
-    try:
-        date = parsedate_to_datetime(value)
-        return max(0, int(date.timestamp() - time.time()) + 1) if date.tzinfo else 0
-    except (ValueError, OverflowError, OSError, TypeError):
-        return 0
 
 
 def _send(body, key, model=MODELS[0], timeout=300):
@@ -142,12 +91,15 @@ def _send(body, key, model=MODELS[0], timeout=300):
         )
         response = connection.getresponse()
         meta["status"] = response.status
+        meta["date"] = response.getheader("Date")
         if response.status != 200:
             meta["error"] = "quota" if response.status == 429 else "http"
-            if delay := retry_delay(response.getheader("Retry-After")):
-                meta["retry_after"] = delay
+            meta["retry_after_raw"] = response.getheader("Retry-After")
             return meta, None
-        data = guard.strict(response.read(guard.MAX_REPLY + 1))
+        data = guard.parse(response.read(guard.MAX_REPLY + 1))  # envelope: structure only, content checked later
+        usage = data.get("usageMetadata") if isinstance(data, dict) else None
+        if isinstance(usage, dict) and type(usage.get("totalTokenCount")) is int:
+            meta["tokens"] = usage["totalTokenCount"]
         if "error" in data or len(data["candidates"]) != 1 or data.get("promptFeedback", {}).get("blockReason"):
             raise ValueError("blocked or ambiguous")
 
@@ -186,8 +138,9 @@ def main():
     parser.add_argument("paper", type=Path, help="Pinned paper or --qwen source directory")
     parser.add_argument("--qwen", action="store_true")
     parser.add_argument("--send", action="store_true")
-    parser.add_argument("--confirm-free-tier", action="store_true")
-    parser.add_argument("--used-today", type=int)
+    parser.add_argument("--confirm-free-tier", action="store_true",
+                        help="operator declaration for manual runs; recorded as unverified, never proof of billing")  # fmt: skip
+    parser.add_argument("--used-today", type=int, help="optional current dashboard usage; refuses at the ceiling")
     parser.add_argument("--fresh", action="store_true", help="explicit independent replication")
     parser.add_argument("--model", choices=MODELS, default=MODELS[0])
     parser.add_argument("--medium", action="store_true", help="Use medium thinking and a 40K response budget")
@@ -195,8 +148,11 @@ def main():
     args = parser.parse_args()
     payload, evidence = (qwen_packet if args.qwen else packet)(args.paper, with_evidence=True)
 
+    def replay(raw):
+        guard.validate(raw, *evidence, policy=guard.CitationPolicy.historical())
+
     def validate(raw):
-        guard.validate(raw, *evidence)
+        guard.validate(raw, *evidence, policy=guard.CitationPolicy.new())
 
     if args.medium:
         payload["generationConfig"].update(thinkingConfig={"thinkingLevel": "MEDIUM"}, maxOutputTokens=40000)
@@ -209,27 +165,35 @@ def main():
     body = json.dumps(payload).encode()
     root = ROOT / "build/lab66"
     digest = hashlib.sha256(body).hexdigest()
-    hit = cached(root, args.model, digest, validate)
+    shared = bool(os.environ.get("ARCHWATCH_QUOTA_DSN"))
+    hit = cached(root, args.model, digest, replay, key=os.environ.get("ARCHWATCH_CACHE_KEY"), require_seal=shared)
     if hit and not args.fresh:
         print(hit)
         raise SystemExit
-    if not args.send or not args.confirm_free_tier or args.used_today is None:
-        parser.error("offline cache miss or fresh trial: sending requires --send --confirm-free-tier --used-today N")
+    if not args.send:
+        parser.error("offline cache miss or fresh trial: sending requires --send")
     if args.runs == 2 and not args.fresh:
         parser.error("replications require --fresh")
-    if not os.environ.get("GEMINI_API_KEY", "").strip():
-        parser.error("missing GEMINI_API_KEY")
-    key = os.environ["GEMINI_API_KEY"]
-    folder = root / f"{args.model}-{time.time_ns()}"
-    folder.mkdir(parents=True)
-    (folder / "settings.txt").write_text("medium-40000" if args.medium or args.qwen else "high-24000")
+    policy = quota.load_policy()
+    if args.used_today is not None:
+        _, m = quota.provider(policy, "gemini", args.model)
+        if args.used_today < 0 or args.used_today >= m["rpd"] - m["reserve_rpd"]:
+            parser.error("dashboard usage is at or above the configured daily ceiling")
+    key = os.environ.get("GEMINI_API_KEY", "")
+    stamp = time.time_ns()
     for i in range(args.runs):
         if i:
             time.sleep(61)
-        meta, text = attempt(root, body, key, args.model, validate, used=args.used_today)
-        print(folder.name, i, meta, flush=True)
-        save(folder, i, meta, text)
-        if text is None:
+        folder = root / f"{args.model}-{stamp}-{i}"
+        folder.mkdir(parents=True)
+        (folder / "settings.txt").write_text("medium-40000" if args.medium or args.qwen else "high-24000")
+        try:
+            record, raw = attempt(folder, body, key, args.model, validate, policy=policy,
+                                  declared_free_tier=args.confirm_free_tier)  # fmt: skip
+        except quota.Refused as refusal:
+            parser.exit(2, f"refused: {refusal}\n")
+        print(folder.name, i, {k: record.get(k) for k in ("status", "http_status", "error", "tokens")}, flush=True)
+        if raw is None:
             raise SystemExit(1)
 
 

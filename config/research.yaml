@@ -1,0 +1,39 @@
+# Research provider policy (Phase 6E.0). Owner-maintained.
+#
+# Every number here is a LOCAL CEILING that ArchWatch enforces on itself. None of them is a provider quota, and none
+# proves what a provider will allow or bill. The provider enforces its own limits independently; other applications
+# using the same provider project consume the same provider allowance without appearing in this ledger.
+#
+# Ceilings expire: research is refused when `confirmed_on` is missing or older than `max_age_days`, so a figure read
+# from a dashboard once cannot become a permanent setting. Re-read the provider console and update the date to renew.
+version: 1
+
+automated_research:
+  # Automated (unattended) research also needs ARCHWATCH_AUTOMATED_RESEARCH=1, verified billing below and the shared
+  # ledger (ARCHWATCH_QUOTA_DSN). All four are required; any one missing refuses every automated request.
+  enabled: false
+
+billing:
+  # unknown | owner_verified_free_tier | owner_verified_budget
+  # A manual --confirm-free-tier flag is recorded as a declaration for one manual run. It never changes this field.
+  status: unknown
+  verified_on: null # YYYY-MM-DD, set by the owner after checking the provider billing page
+  evidence: null # where the owner recorded the check (issue or document link)
+  max_age_days: 30
+
+providers:
+  gemini:
+    project: default
+    confirmed_on: null # YYYY-MM-DD the ceilings below were last compared with the provider console
+    max_age_days: 30
+    reset: { timezone: America/Los_Angeles, hour: 0 } # daily-window boundary used for request-per-day ceilings
+    retry_after: { min_seconds: 60, max_seconds: 86400 } # longer delays suspend research; unreadable ones use the minimum
+    reservation_ttl_seconds: 900 # an unfinished reservation is then expired, and still counted
+    duplicate_requests_per_day: 2 # identical request bodies allowed per rolling day
+    project_rpd: 30 # all models together
+    models:
+      # rpm / rpd: requests per minute / day; tpm: tokens per minute; tokens_per_request: conservative estimate
+      # charged at reservation when the request's own size does not imply more.
+      gemini-3.5-flash-lite: { rpm: 15, tpm: 250000, rpd: 500, reserve_rpd: 0, tokens_per_request: 125000 }
+      gemini-3.8-flash: { rpm: 5, tpm: 250000, rpd: 20, reserve_rpd: 5, tokens_per_request: 125000 }
+      gemini-4-hydrogen: { rpm: 5, tpm: 250000, rpd: 20, reserve_rpd: 5, tokens_per_request: 125000 }

@@ -115,17 +115,17 @@ def build(folder):
     return body, lines, draft
 
 
-def send(folder, used, digest, ledger):
+def send(folder, digest, *, declared_free_tier=False, env=None, policy=None, ledger=None, transport=None):
+    """Send the prepared request once through the shared attempt state machine.
+
+    A refused reservation records ``attempts/<id>.json`` and sends nothing; the folder stays usable. Only a
+    succeeded exchange is frozen (FREEZE.sha256), after which the folder refuses further attempts.
+    """
     body, lines, prior = build(folder)
     if sha(body) != digest or body != (folder / "request.json").read_bytes():
         raise ValueError("request changed")
-    key = os.environ["GEMINI_API_KEY"]
-    if not key.strip():
-        raise ValueError("missing credential")
-    if any((folder / name).exists() for name in ("response.json", "result.json", "FREEZE.sha256")):
-        raise FileExistsError("previous exchange exists")
-    with (folder / "attempt.json").open("x") as out:
-        json.dump(dict(model=MODEL, digest=digest, used_floor=used), out)
+    env = os.environ if env is None else env
+    key = env.get("GEMINI_API_KEY", "")
 
     def validate(raw):
         from inkling_review import check_graph, citations
@@ -154,38 +154,36 @@ def send(folder, used, digest, ledger):
         if not merged or check_graph(merged) or citations([*patch["nodes"], *patch["state"], patch["schedule"]], lines):
             raise ValueError("invalid patch edges or citations")
 
-    meta, response = trials.attempt(ledger, body, key, MODEL, validate, used=used, timeout=600)
-    print(meta, flush=True)
-    if response:
-        raw = response
-        meta["response_sha256"] = sha(raw)
-        (folder / "response.json").write_bytes(raw)
-    (folder / "result.json").write_bytes(encode(meta))
-    files = [
-        folder / n
-        for n in ["inputs.json", "request.json", "attempt.json", "result.json", "response.json"]
-        if (folder / n).exists()
-    ]
-    manifest = folder / "FREEZE.sha256"
-    manifest.write_text("".join(f"{sha(f.read_bytes())}  {f.name}\n" for f in files))
-    for f in [*files, manifest]:
-        f.chmod(0o444)
+    record, response = trials.attempt(folder, body, key, MODEL, validate, declared_free_tier=declared_free_tier,
+                                      timeout=600, env=env, policy=policy, ledger=ledger, transport=transport)  # fmt: skip
+    print({k: record.get(k) for k in ("attempt", "status", "http_status", "error")}, flush=True)
     if response is None:
         raise SystemExit(1)
+    (folder / "response.json").write_bytes(response)
+    (folder / "result.json").write_bytes(encode(record))
+    files = [
+        folder / n for n in ["inputs.json", "request.json", "result.json", "response.json"] if (folder / n).exists()
+    ]
+    files += sorted((folder / "attempts").glob("*.json"))
+    manifest = folder / "FREEZE.sha256"
+    manifest.write_text("".join(f"{sha(f.read_bytes())}  {f.relative_to(folder)}\n" for f in files))
+    for f in [*files, manifest]:
+        f.chmod(0o444)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
     parser.add_argument("--send")
-    parser.add_argument("--used", type=int)
-    parser.add_argument("--confirm-free-tier", action="store_true")
+    parser.add_argument("--confirm-free-tier", action="store_true",
+                        help="operator declaration for manual runs; recorded as unverified, never proof of billing")  # fmt: skip
     a = parser.parse_args()
     Draft202012Validator.check_schema(SCHEMA)
     if a.send:
-        if not a.confirm_free_tier or a.used is None:
-            parser.error("sending requires --confirm-free-tier and --used N")
-        return send(a.folder, a.used, a.send, trials.ROOT / "build/lab66")
+        try:
+            return send(a.folder, a.send, declared_free_tier=a.confirm_free_tier)
+        except trials.quota.Refused as refusal:
+            parser.exit(2, f"refused: {refusal}\n")
     data, _, _ = build(a.folder)
     print(len(data), sha(data))
     with (a.folder / "request.json").open("xb") as fp:

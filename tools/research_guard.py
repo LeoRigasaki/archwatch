@@ -1,18 +1,41 @@
-"""Data-only boundary between provider replies, local research and rendering."""
+"""Data-only boundary between provider replies, local research and rendering.
+
+Four independent checks, in order:
+
+1. ``parse``: bounded size, strict JSON (no duplicate keys, finite numbers, encodable text).
+2. Schema: the closed research-v1 JSON Schema.
+3. ``research_content.check``: no active markup or executable URL schemes in any string (field and reason reported).
+4. Semantics against pinned evidence: checkpoint, integer configuration claims, topological dependencies, stages and
+   citations under a ``CitationPolicy``.
+
+New research uses ``CitationPolicy.new()`` (narrow spans on code lines). Frozen historical captures are replayed with
+``CitationPolicy.historical()`` (line bounds only) and are never rewritten to satisfy newer rules.
+
+Cache integrity. A plain SHA-256 stored beside a reply only detects accidental change: anyone who can write both files
+can recompute it. Replies are untrusted research input in every case and never authorize publication, approval or
+evidence substitution. A shared cache additionally requires ``seal``/``sealed`` with an HMAC-SHA256 key supplied by
+the environment (``ARCHWATCH_CACHE_KEY``); without the key a shared cache entry is refused.
+"""
+
+from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import math
-import re
+from dataclasses import dataclass
 from pathlib import Path
 
+import research_content
 from gemini_draft import SCHEMA, unique
 from jsonschema import Draft202012Validator
+from jsonschema.exceptions import best_match
 
 MAX_REPLY = 2**20
 
 
-def strict(data):
+def parse(data):
+    """Strict JSON for provider envelopes and research replies. No content judgement here."""
     if len(data) > MAX_REPLY:
         raise ValueError("oversized reply")
 
@@ -23,18 +46,47 @@ def strict(data):
         return n
 
     result = json.loads(data, object_pairs_hook=unique, parse_constant=number, parse_float=number)
-    # Reject lone surrogates before persistence.
-    encoded = json.dumps(result, ensure_ascii=False)
-    encoded.encode()
-    if re.search(r"<\s*/?\s*(?:script|iframe|object|embed|svg|img|style|link)\b", encoded, re.I):
-        raise ValueError("active markup in research data")
+    json.dumps(result, ensure_ascii=False).encode()  # rejects lone surrogates before persistence
     return result
 
 
-def validate(data, checkpoint, config, source):
-    draft = strict(data)
-    if not Draft202012Validator(SCHEMA).is_valid(draft):
-        raise ValueError("invalid research schema")
+def strict(data):
+    """Parse and refuse active content anywhere in the value (research data and frozen captures)."""
+    result = parse(data)
+    research_content.check(result)
+    return result
+
+
+@dataclass(frozen=True)
+class CitationPolicy:
+    max_span: int | None  # None: line bounds only
+    code_lines: bool  # a cited span must contain at least one non-blank, non-comment line
+
+    @classmethod
+    def new(cls, max_span=60):
+        return cls(max_span=max_span, code_lines=True)
+
+    @classmethod
+    def historical(cls):
+        return cls(max_span=None, code_lines=False)
+
+
+def check_citation(a, b, lines, policy, where):
+    if type(a) is not int or type(b) is not int or not 1 <= a <= b <= len(lines):
+        raise ValueError(f"invalid citation at {where}: {a}-{b} outside 1-{len(lines)}")
+    if policy.max_span is not None and b - a + 1 > policy.max_span:
+        raise ValueError(f"citation too broad at {where}: {b - a + 1} lines (limit {policy.max_span})")
+    if policy.code_lines and not any(line.strip() and not line.strip().startswith("#") for line in lines[a - 1 : b]):
+        raise ValueError(f"citation at {where} covers no code")
+
+
+def validate(data, checkpoint, config, source, policy=None):
+    policy = policy or CitationPolicy.historical()
+    draft = parse(data)
+    error = best_match(Draft202012Validator(SCHEMA).iter_errors(draft))
+    if error is not None:
+        raise ValueError(f"invalid research schema at {error.json_path}: {error.validator}")
+    research_content.check(draft)
     if draft["checkpoint"] != checkpoint:
         raise ValueError("checkpoint mismatch")
     for category, key in (("configuration", "key"), ("state", "name"), ("nodes", "id")):
@@ -45,29 +97,37 @@ def validate(data, checkpoint, config, source):
         for key in claim["key"].split("."):
             value = value.get(key) if isinstance(value, dict) else None
         if type(value) is not int or type(claim["value"]) is not int or value != claim["value"]:
-            raise ValueError("unsupported configuration")
-    length = len(source.splitlines())
+            raise ValueError(f"unsupported configuration {claim['key']}")
+    lines = source.splitlines()
     seen = set()
-    for node in draft["nodes"]:
+    for i, node in enumerate(draft["nodes"]):
         refs = node["inputs"]
         if len(set(refs)) != len(refs) or not set(refs) <= seen:
-            raise ValueError("invalid dependency")
+            raise ValueError(f"invalid dependency at nodes[{i}]")
         seen.add(node["id"])
         stages = node["stages"]
         if len(set(stages)) != len(stages) or ("unknown" in stages and len(stages) > 1):
-            raise ValueError("ambiguous stage")
-        a, b = node["start_line"], node["end_line"]
-        if type(a) is not int or type(b) is not int or not 1 <= a <= b <= length:
-            raise ValueError("invalid citation")
-    for state in draft["state"]:
-        line = state["source_line"]
-        if type(line) is not int or not 1 <= line <= length:
-            raise ValueError("invalid state citation")
+            raise ValueError(f"ambiguous stage at nodes[{i}]")
+        check_citation(node["start_line"], node["end_line"], lines, policy, f"nodes[{i}]")
+    for i, state in enumerate(draft["state"]):
+        check_citation(state["source_line"], state["source_line"], lines,
+                       CitationPolicy(max_span=policy.max_span, code_lines=policy.code_lines), f"state[{i}]")  # fmt: skip
     return draft
 
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def seal(data, key):
+    """HMAC-SHA256 over a reply, for caches shared between machines. ``key`` comes from the environment."""
+    if not key:
+        raise ValueError("a shared cache needs ARCHWATCH_CACHE_KEY")
+    return hmac.new(key.encode(), data, hashlib.sha256).hexdigest()
+
+
+def sealed(data, tag, key):
+    return bool(key) and isinstance(tag, str) and hmac.compare_digest(seal(data, key), tag)
 
 
 def bounded(path):

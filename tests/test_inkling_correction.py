@@ -42,16 +42,29 @@ def test_sources_and_schedule():
 
 
 def test_budget_refusal_and_no_replay(tmp_path, monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "fake")
+    import datetime as dt
+
+    import quota
+
     monkeypatch.setattr(ic, "build", lambda f: (b"abc", None, None))
     monkeypatch.setattr(ic.trials, "_send", lambda *a, **k: pytest.fail("unexpected send"))
     (tmp_path / "request.json").write_bytes(b"abc")
+    policy = quota.load_policy()
+    policy["providers"]["gemini"]["confirmed_on"] = dt.date.today().isoformat()
+    policy["providers"]["gemini"]["models"][ic.MODEL]["rpd"] = 5
+    ledger = quota.SQLiteLedger(tmp_path / "q.sqlite")
+    args = dict(declared_free_tier=True, env={"GEMINI_API_KEY": "fake"}, policy=policy, ledger=ledger)
     with pytest.raises(ValueError, match="request changed"):
-        ic.send(tmp_path, 0, "wrong", tmp_path)
-    with pytest.raises(ValueError, match="daily reserve"):
-        ic.send(tmp_path, 15, ic.sha(b"abc"), tmp_path)
-    with pytest.raises(FileExistsError):
-        ic.send(tmp_path, 0, ic.sha(b"abc"), tmp_path)
+        ic.send(tmp_path, "wrong", **args)
+    for _ in range(2):  # a refusal sends nothing and never blocks the folder
+        with pytest.raises(quota.Refused, match="daily_limit"):
+            ic.send(tmp_path, ic.sha(b"abc"), **args)
+    assert len(list((tmp_path / "attempts").glob("*.json"))) == 2
+    with pytest.raises(quota.Refused, match="billing_unverified"):
+        ic.send(tmp_path, ic.sha(b"abc"), **dict(args, declared_free_tier=False))
+    (tmp_path / "FREEZE.sha256").write_text("")
+    with pytest.raises(quota.Refused, match="frozen_exchange"):
+        ic.send(tmp_path, ic.sha(b"abc"), **args)
 
 
 def test_restart_producers():
