@@ -1,6 +1,6 @@
 # ArchWatch
 
-[Reader](https://archwatch.vercel.app/) · [Compare](https://archwatch.vercel.app/compare.html) · [Concept guides](https://archwatch.vercel.app/concepts/)
+[Reader](https://archwatch.vercel.app/) · [Compare](https://archwatch.vercel.app/compare) · [Concept guides](https://archwatch.vercel.app/concepts/)
 
 ArchWatch explains model architectures through interactive diagrams, tensor dimensions, layer schedules and worked examples. The public catalog is now 49 models including DeepSeek-V3.2, Qwen4-35B-A3B and Inkling 2 Mini. Six were removed by decision in [Phase 6A](docs/catalog-integrity-6a.md). Daily discovery produces a review report only. The release builds offline from reviewed inputs. The separate research tools support model-assisted drafts. The visitor assistant remains separate.
 
@@ -18,13 +18,13 @@ uv run --frozen python tools/check_routes.py
 uv run --frozen python tools/preview.py 8000
 ```
 
-The browser check needs Chrome. The build replaces the generated site directory. Open http://127.0.0.1:8000/ for the homepage or /sitemap for the full route list. Use the preview server for clean URLs. The release packages Reader at /models/{publisher}/{model}, Compare at /compare, the searchable finder at /models, rankings, concept guides and the feed. Legacy archive tests write only to build/reference.
+The browser check needs Chrome. The build replaces the generated site directory. `tools/release.py` refuses any output whose Reader or Compare page differs from [the reviewed checksums](reader/integrated/checksums.sha256) or whose membership differs from the approved list, so a successful build from a clean checkout is the reviewed release. It writes 98 public files to `site/`. Open http://127.0.0.1:8000/ for the homepage or /sitemap for the full route list. Use the preview server for clean URLs. The release packages Reader at /models/{publisher}/{model}, Compare at /compare, the searchable finder at /models, rankings, concept guides and the feed. Legacy archive tests write only to build/reference.
 
 ## Release policy
 
-The baseline catalog had 25 entries; 19 remain after the Phase 6A removals. The first 14 graph specifications replace one entry and add 13. Seven Gemma and eight hybrid specifications replace one more entry and add 14. The Qwen3.5-0.8B-Base migration replaces the existing diagram in place.
+The baseline catalog had 25 entries; 19 remain after the Phase 6A removals, which reader/release.json records as six exact-ID exclusions. The first 14 graph specifications replace one entry and add 13. Seven Gemma and eight hybrid specifications replace one more entry and add 14. The Qwen3.5-0.8B-Base migration replaces the existing diagram in place. DeepSeek-V3.2 is an individually approved record in reader/approved. Qwen4-35B-A3B and Inkling 2 Mini are generated entries whose reviewed YAML snapshots are pinned by hash. The release lists all 49 IDs.
 
-The production compiler checks the 15 reviewed exceptions against exact revisions and canonical specification hashes in reader/release.json. Family holds remain active for other inputs. The preview compiler alone cannot publish. The release must also match the complete ID list and both reviewed HTML hashes in reader/integrated/checksums.sha256. Investigate differences before changing any pins.
+The production compiler checks the 17 reviewed exceptions against exact revisions and canonical specification hashes in reader/release.json. Family holds remain active for other inputs. The preview compiler alone cannot publish. The release must also match the complete ID list and both reviewed HTML hashes in reader/integrated/checksums.sha256. Investigate differences before changing any pins.
 
 ## Verification and deployment
 

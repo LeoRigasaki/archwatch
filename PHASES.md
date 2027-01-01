@@ -6,7 +6,7 @@
 
 **Release state.** 49 models passed local browser checks at 1440, 390 and 320 px across 88 routes. All 47 prior Reader and Compare records match. The full offline suite, lint and formatting passed. All 98 public files matched the local release after promotion to [ArchWatch](https://archwatch.vercel.app). Reader and Compare matched [the reviewed checksums](reader/integrated/checksums.sha256) again at merge. Previous production revision `d48acce` remains the rollback target.
 
-**Housekeeping.** Retired the superseded local lab tools and their tests. Git deployment stays disabled. Next, reconcile the clean-checkout instructions in 5D and finish the 6D.6 failure tests before 6E automation.
+**Housekeeping.** Phase 5D maintenance is complete on branch `chore/5d-maintenance` (see [5D](#phase-5d--maintenance)): a clean checkout of `8591caa` reproduces all 98 public files byte for byte, the superseded visit explorer and `requirements.txt` are removed, and the README counts are reconciled. Git deployment stays disabled. Next, finish the 6D.6 failure tests before 6E automation.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -65,11 +65,30 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 
 ## Phase 5D — Maintenance
 
-- [ ] Trace each remaining watcher, notification helper, workflow and secret name to its consumers. Check manual use before retiring anything.
-- [ ] Reconcile setup, catalog counts and release instructions with a clean checkout. Preserve source provenance and reproducibility guides.
-- [ ] Remove confirmed obsolete dependencies with their references and tests. Review external secret changes separately.
+- [x] Trace each remaining watcher, notification helper, workflow and secret name to its consumers. Check manual use before retiring anything.
+- [x] Reconcile setup, catalog counts and release instructions with a clean checkout. Preserve source provenance and reproducibility guides.
+- [x] Remove confirmed obsolete dependencies with their references and tests. Review external secret changes separately.
 
-**Exit** — a clean checkout can reproduce the reviewed site using the documented steps. Each retained integration has a purpose and owner.
+**Exit** — a clean checkout can reproduce the reviewed site using the documented steps. Each retained integration has a purpose and owner. **Met** on `chore/5d-maintenance` from `main` at `8591caa`.
+
+**Clean-checkout reproduction.** A fresh `git worktree` of `8591caa`, with no ignored build, cache or evidence files, followed the README steps: `uv sync --locked --python 3.12` then `tools/release.py` built 49 models with no credentials. The Reader and Compare hashes matched [the reviewed checksums](reader/integrated/checksums.sha256) and membership matched `reader/release.json`. All 98 files in `site/` were byte-identical to the live [ArchWatch](https://archwatch.vercel.app) deployment. `tools/check_release.py` passed at 1440, 390 and 320 px and `tools/check_routes.py` passed 88 routes. The local static server's `BrokenPipeError` trace is a closed browser connection, not a failed route.
+
+**Retained integrations and owners.**
+
+| Integration | Purpose | Consumers | Secret |
+|---|---|---|---|
+| `.github/workflows/reader.yml` | PR and main verification: lint, tests, release hashes, browser checks | Every PR and main push | `HF_TOKEN` (read-only, fetch step on trusted main pushes only) |
+| `.github/workflows/discovery.yml` | Daily read-only Hub discovery report (04:37 UTC), replay check | `tools/discovery.py`, `archwatch.watcher`, `archwatch.selection` | none |
+| `.github/workflows/reference-audit.yml` | Manual deterministic audit against a named reference sheet | `tools/reference_audit.py` | `HF_TOKEN` |
+| `watch.py`, `archwatch.notifications`, `tools/notify_discord.py` | Manual watcher run and optional Discord summary ([docs](docs/DISCORD_NOTIFICATIONS.md)); planned input for 6E | Manual use only; no workflow | `DISCORD_WEBHOOK_URL` read from a local `.env` |
+| `run.py`, `reference_pages.py`, `data/`, `diagrams/` | Legacy record pipeline and reference archive, written only to `build/reference` | Tests and manual use | none |
+| Vercel (`vercel.json`) | Manual deployment of a verified commit; Git deployments disabled | Owner | Vercel project access |
+
+**Removed in 5D.** `tools/visit_flow.py`, `tools/visit_preview.py`, `tools/visit_preview.js`, `tools/visit_review.py`, `tools/visit_score.py` and `tests/test_visit_preview.py`: the 6D.6E.9 visit explorer, superseded by the generated Reader path (`tools/arch_preview.py`, `reader/diagram/stack.js`) and reachable only from itself. `inkling_review.py` stays because `tools/arch_eval.py` uses it. `requirements.txt`: no build, CI or deployment path read it, it omitted ruff, playwright and jsonschema, and `uv.lock` is authoritative. The historical prototype snapshot that cites it is unchanged.
+
+**Kept after review.** Every `src/archwatch` module and all five declared dependencies have consumers. `tools/summarize_prototype.py` has no caller but produces the tracked `docs/progress-snapshot.json` and `results/README.md`, so it stays as their provenance. Low-traffic tools (`count_rule_compare`, `check_benchmark_controls`, `check_catalog_change`, `qualification_reextract`, `selection_main_runner`, `check_arch_preview`) are documented reproduction or audit commands. `docs/history/` and the imported-prototype documents are dated records and were not rewritten.
+
+**Remaining issues.** No workflow passes `DISCORD_WEBHOOK_URL`; whether the GitHub secret of that name still exists and should be deleted is an external change for the owner. `tools/arch_preview.py` still ignores a `--renderer tools/arch_stack.js` argument for compatibility with old commands. The 6D.6 failure tests remain open.
 
 ## Phase 5E — Mobile performance
 
@@ -486,7 +505,7 @@ Flash failed raw validation. A local copy corrected the freqs_cis declaration, q
 - **Matching:** by kind, scope, dims, citation window and facts, never by name or node count. Declared fusions are expanded; dependencies are checked by path, so V through RoPE fails. Unverifiable on a blocking invariant blocks admission. Evidence that was not supplied is excluded from recall, and claims about it count as unsupported.
 - **Anchor coverage:** the corrected Hydrogen draft cites code for 67 of 69 ops (blind: 66).
 - **Recommendation:** decompose the text and vision paths deterministically from those citations, the pinned code, config and headers, verifying Gemini's prose facts with the invariants. Send one targeted Gemini request only for MTP, after adding its code to the packet. New kinds need human review.
-- **6D.6E initial offline milestone.** Run .venv/bin/python tools/lab_decompose.py build/lab66/qwen-correct-gemini-4-hydrogen-1798661808317033000/0.json then .venv/bin/python tools/lab_eval.py. Requires the local evaluation pack and two digest-pinned raw inputs copied from sources (tensors.json and tf/modeling_layers.py) into build/lab66/qwen. The later manual illustration was developed with reference knowledge. build/6d6/dataflow.yaml is research-only. The corrected draft supplies anchors and claims, the pinned Python supplies function-local expression graphs. All 69 evidence windows intersect source operations. Selected path checks cover RoPE bypass, both residual joins, conditional router division, schedule and MTP fusion. Header recount 56,823,261,808 stored floating parameters, BF16 cache growth 21,120 bytes/token amortized excluding fixed state.
+- **6D.6E initial offline milestone.** (Historical record: the `tools/lab_*.py` tools, `tools/check_lab_preview.py` and `tests/test_lab_eval.py` named here were local-only, never committed and have been retired; the commands cannot be replayed from a clean checkout.) Run .venv/bin/python tools/lab_decompose.py build/lab66/qwen-correct-gemini-4-hydrogen-1798661808317033000/0.json then .venv/bin/python tools/lab_eval.py. Requires the local evaluation pack and two digest-pinned raw inputs copied from sources (tensors.json and tf/modeling_layers.py) into build/lab66/qwen. The later manual illustration was developed with reference knowledge. build/6d6/dataflow.yaml is research-only. The corrected draft supplies anchors and claims, the pinned Python supplies function-local expression graphs. All 69 evidence windows intersect source operations. Selected path checks cover RoPE bypass, both residual joins, conditional router division, schedule and MTP fusion. Header recount 56,823,261,808 stored floating parameters, BF16 cache growth 21,120 bytes/token amortized excluding fixed state.
 - **Verification boundary.** tests/test_lab_eval.py exercises 56 canonical mutations and accepted variants represented as normalized declarations, plus renamed operation matching. These are local controls, not an end-to-end score. Source parsing is static and does not fully model side effects or control flow. The initial plan was to lower local expression graphs into typed operations with explicit ports, evidence and layer scopes. Verify all invariants and cross-function paths independently, including MTP selection and sharing, before Reader YAML or a preview. Flash comparison still deferred. No API calls or catalog edits.
 
 **6D.6E manual Qwen4 comparison only.** Qwen/Qwen4-35B-A3B at c93e56b88723044caa5fb44d752795e41f7a0cc8 is preview-only. The publication hold and 47 approved records remain unchanged.
@@ -537,7 +556,7 @@ b=build/6d6e9
 .venv/bin/python tools/arch_generate.py "$b/packet/extended.yaml" "$b/generated/inkling-2-mini.yaml"
 .venv/bin/python tools/arch_evidence.py "$b/packet/extended.yaml" "$b/generated/inkling-2-mini.yaml" "$b/evidence.json"
 .venv/bin/python tools/arch_eval.py "$b/eval.json"
-.venv/bin/python tools/arch_preview.py --name inkling-reader --packet "$b/packet/extended.yaml" --renderer tools/arch_stack.js "$b/generated/inkling-2-mini.yaml"
+.venv/bin/python tools/arch_preview.py --name inkling-reader --packet "$b/packet/extended.yaml" "$b/generated/inkling-2-mini.yaml"
 .venv/bin/python tools/preview_release.py --serve inkling-reader --port 8795
 ```
 
@@ -553,7 +572,7 @@ Two hash seeds reproduced the saved YAML (d068214f…). Six manifests verified. 
 
 *Drafter.* 3 layers, all non-causal within a block (SGLang `configs/inkling2.py` sets `is_causal=False`; `dflash.py` 159–165 maps it to encoder attention), windows of 1024 on draft layers 1 and 3, block 8 with 7 drafted tokens, mask token 0, taps at visits 6, 24, 42 and the final normalized state, Markov RNN head folded into the shared LM head. 317,897,872 parameters reconcile with the MTP header. Uncertain: whether a tap reads a visit's input or output (target capture code is not pinned). 29 accelerated or unresolved branches follow the portable path and are listed.
 
-*Preview.* `tools/arch_preview.py --name inkling-reader --packet build/6d6e9/packet/packet.yaml --renderer tools/arch_stack.js build/6d6e9/generated/inkling-2-mini.yaml`, then `tools/preview_release.py --serve inkling-reader --port 8795`. The approved inputs compile as released; the 47 approved Reader records and colours are identical. `tools/arch_stack.js` is preview-only: explicit-residual branches draw no extra Add or arc, looped groups say "3 passes", generated single-layer captions keep their first word. A neutral placeholder glyph stands in for the publisher icon the catalog lacks. Checked in Chrome at 1440, 390 and 320 px: Finder search, Overview, Reader (input with vision, layers, loop state, output, draft model), worked examples, source links, Compare and Memory, without console errors or horizontal overflow.
+*Preview.* `tools/arch_preview.py --name inkling-reader --packet build/6d6e9/packet/packet.yaml build/6d6e9/generated/inkling-2-mini.yaml` (the preview renderer module then at `tools/arch_stack.js` moved into `reader/diagram/stack.js` at release `66dd8f3`; the `--renderer` flag is no longer needed), then `tools/preview_release.py --serve inkling-reader --port 8795`. The approved inputs compile as released; the 47 approved Reader records and colours are identical. `tools/arch_stack.js` is preview-only: explicit-residual branches draw no extra Add or arc, looped groups say "3 passes", generated single-layer captions keep their first word. A neutral placeholder glyph stands in for the publisher icon the catalog lacks. Checked in Chrome at 1440, 390 and 320 px: Finder search, Overview, Reader (input with vision, layers, loop state, output, draft model), worked examples, source links, Compare and Memory, without console errors or horizontal overflow.
 
 *Evaluation.* `tools/arch_eval.py build/6d6e9/eval.json` reads the frozen pack after its manifest check. Types and scope come from the serialized op and kind or from the static trace at the cited lines, never from labels. Generated YAML: 52/70 operations under the frozen criteria (blocking 25/28, major 13/16, minor 14/21 with 5 optional absent); 10 more are adjudicated with code evidence (call site versus definition, call-path frame, a one-line-off ln2 window). 23/26 invariants pass; VIS-01 (CLS insertion drawn as a scatter into a CLS-filled buffer), VIS-02 (image preprocessing not generated) and EVID-02 fail as frozen. EVID-02 is adjudicated as passing from the pinned SGLang code. Required paths 9/15 frozen, 14/15 adjudicated; no forbidden path; all four port checks; 9 numbers and 16 cache figures exact. All 30 negatives fail; 28 for the frozen reason, and N25 and N29 mutate invariants already failing in the baseline. Hydrogen, scored by the same procedure: original 17/70 (1 invariant passes), corrected 5/70 with raw citations and 26/70 repaired (4 pass), 1/15 paths each.
 
