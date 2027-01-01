@@ -1,6 +1,3 @@
-// Preview-only Reader addition (tools/arch_preview.py): a worked example for one generated operation on sample
-// values, used by parts that no shared library example describes. Not in the reviewed renderer: adopting it in
-// reader/diagram/graph.js is a production change that needs review.
 graphExamples.op_step=(c,a,item)=>{
   const op=a.op,d=item.entry.d||'',ex=(text,pair,answer,label='Input',min=-4,max=4,step=.25,start=2)=>c.out((d&&!/[.!?)]$/.test(d)?d+'.':d)+' Example: '+text,pair,answer,label,min,max,step,start);
   const unit=(text,f,head='Input',tail='Output')=>ex(text,x=>transformPair([x],[f(x)],head,tail),x=>c.f(x)+' → '+c.f(f(x),3));
@@ -44,13 +41,13 @@ graphExamples.op_step=(c,a,item)=>{
   return ex('this step is not simulated here; its code is cited under Details.',x=>transformPair([x],[],'Input',''),()=>'see Details');
  };
 
-// Keep preview presentation local to the generated records.
+// Keep presentation local to the generated records.
 operationList=(base=>function(i){
  const r=base(i);
  if(graphBranches()?.[0]?.gated_residual){
   for(const item of r.items){
    if(item.kind==='add'){item.label=item.detail='GR Write';item.pic=icon('gate');item.kind='gate'}
-   else if(item.a){item.label=item.detail=graphSection(i,item.a).label}
+   else if(item.a){item.label=item.detail='GR Read · '+graphSection(i,item.a).label}
   }
  }
  return r
@@ -63,7 +60,7 @@ detailList=(base=>function(){
 
 // Wrap only generated diagrams. Preserve the original topology and reroute long edges between rows.
 measureNode=(base=>function(v,limit=1080,route=[]){
- if(!graphOf()?.autoPreview||!graphLaned(v))return base(v,limit,route);
+ if(!graphOf()?.generatedLayout||!graphLaned(v))return base(v,limit,route);
  const kids=v.children(),ns=kids.nodes;
  if(!ns.length||!ns.every(n=>n.entry?.lane!=null))return base(v,limit,route);
  const cols=Math.max(3,Math.min(7,Math.floor((limit-42)/119)));

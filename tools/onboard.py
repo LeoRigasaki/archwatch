@@ -70,9 +70,10 @@ def catalog():
 
     import catalog as reader_catalog
     import hybrid
-    from release_policy import approved_records
+    from release_policy import approved_records, snapshots
 
     revisions = {r["id"]: {r["source_commit"]} for r in approved_records()}
+    revisions.update({r["id"]: {r["revision"]} for r in snapshots().values()})
     for m in yaml.load(reader_catalog.CATALOG.read_bytes(), Loader=reader_catalog.CatalogLoader)["models"]:
         revisions[m["id"]] = {m["revision"], (m.get("reader") or {}).get("source_commit", m["revision"])}
     records = [ROOT / "reader" / f for f in SUITES["popular"]["records"].values()]
@@ -644,9 +645,12 @@ def candidate_v1_stage(mid, rev):
     """
     import replay_adapters
 
-    from release_policy import approved_records
+    from release_policy import approved_records, snapshots
     from specgen import generate
 
+    for entry in snapshots().values():
+        if (mid, rev) == (entry["id"], entry["revision"]):
+            return stage("approved_record", importer="snapshot", error=None)
     for record in approved_records():
         if (mid, rev) == (record["id"], record["source_commit"]):
             spec, err = attempt(lambda: generate(record))

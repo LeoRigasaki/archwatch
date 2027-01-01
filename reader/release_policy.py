@@ -41,8 +41,22 @@ def approved_records():
     return [json.loads(p.read_bytes()) for p in sorted((POLICY.parent / "approved").glob("*.json"))]
 
 
+def snapshots():
+    import yaml
+
+    result = {}
+    for name, digest in release()["snapshots"].items():
+        path = POLICY.parent / "snapshots" / name
+        doc = yaml.load(path.read_bytes(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        (entry,) = doc["models"]
+        if fingerprint(doc) != digest or not approved(entry):
+            raise ValueError(f"Unreviewed graph snapshot {name}")
+        result[path] = entry
+    return result
+
+
 def check_replay_membership(ids):
-    check_membership([*ids, *(r["id"] for r in approved_records())])
+    check_membership([*ids, *(r["id"] for r in snapshots().values()), *(r["id"] for r in approved_records())])
 
 
 def approved(entry):

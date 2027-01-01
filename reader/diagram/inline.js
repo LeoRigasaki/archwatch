@@ -39,7 +39,7 @@ function rootNode(id){
   if(!hasRepeat(q))return {nodes:list(q.start,q.end-q.start)};
   return {nodes:Array.from({length:q.n},(_,j)=>{
    let i=q.start+j*q.period;
-   return {id:repKey(i),tier:1,title:'Repeat '+(j+1)+' · '+range(i,i+q.period),label:range(i,i+q.period),
+   return {id:repKey(i),tier:1,title:(rec?.graph?.execution?'Block ':'Repeat ')+(j+1)+' · '+range(i,i+q.period),label:range(i,i+q.period),
     pic:stack(i,q.period,8),hot:mark(i,q.period),children:()=>({nodes:list(i,q.period)})}
   })}
  }}
@@ -69,7 +69,9 @@ function measureNode(v,limit=1080,route=[]){
  const pageable=v.tier<2&&!nodes[0].entry;
 /*@site*/ if(pageable&&v.tier===0&&groups[v.root]?.n>1){
  const q=groups[v.root],n=nodes.find(a=>route.includes(a.id))||nodes.find(a=>openings.has(a.id))||nodes[0];
- v.title=range(q.start,q.end)+' · '+q.n+'× · '+(hasRepeat(q)?n.label:'Layer '+(n.i+1));
+ const visits=rec?.graph?.execution?.visits;
+ const passes=visits?.filter(v=>v.layer===q.start).length;
+ v.title=range(q.start,q.end)+' · '+(passes>1?passes+' passes':q.n+'×')+' · '+(hasRepeat(q)?n.label:'Layer '+(n.i+1));
  nodes=[n];v.total=1
  }
 /*@classic:@end*/ v.count=pageable?Math.max(5,Math.min(8,Math.floor(limit/127))):nodes.length;

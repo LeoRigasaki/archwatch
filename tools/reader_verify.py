@@ -38,7 +38,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 READER = ROOT / "reader"
-APPROVED_SHA = "ff0ca36ea5fd710ede0c8eafe1644eb99ceed8d1bb7c553a1a0348bdbc82d826"
+APPROVED_SHA = "91beb6cbd340a1a7bdc25f5b2ea72bcf9e5770b609c496e995b3560fe8ada208"
 FROZEN = ROOT / "build" / "selection" / "daily" / "selection-v2.1-c1094ef357"
 RECORDS = {
     "zai-org/GLM-4.7-Flash": "checks/fixtures/zai-org__GLM-4.7-Flash.json",

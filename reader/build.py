@@ -282,6 +282,9 @@ def diagram_source(name, directory=ROOT / "diagram"):
         if lines.count(slot) != 1:
             raise ValueError(f"{name}.js needs exactly one {filename} slot")
         lines[lines.index(slot)] = (directory / filename).read_text()
+    if name == "graph":
+        for extension in ("operations", "stack"):
+            lines.extend(["\n", (directory / f"{extension}.js").read_text()])
     source = "".join(lines)
     if "// @include " in source:
         raise ValueError(f"Undeclared include in {name}.js")

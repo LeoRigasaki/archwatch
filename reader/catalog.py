@@ -61,6 +61,16 @@ def compile_model(entry, *, concepts=None, library=None, allow_graph=False, appr
     } | ({"graph", "replaces", "qualification"} if allow_graph else set())
     if unknown := entry.keys() - fields:
         raise ValueError(f"Unknown model keys {unknown}")
+    if allow_graph and "compiled" in entry.get("graph", {}):
+        from release_policy import approved as pinned
+
+        if not pinned(entry):
+            raise ValueError("Unapproved compiled graph")
+        model, drawing = compile_model(
+            {k: v for k, v in entry.items() if k not in ("graph", "qualification")}, concepts=concepts
+        )
+        drawing["graph"] = entry["graph"]["compiled"]
+        return model, drawing
     if allow_graph and "hybrid" in entry.get("graph", {}):
         from hybrid import compile_hybrid
 

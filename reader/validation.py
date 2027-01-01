@@ -138,6 +138,26 @@ def validate_linear_attention(p, cache):
     layers = p["layer_types"]
     if "linear_attention" not in layers:
         return
+    if p.get("model_type") == "qwen4_moe":
+        # Pinned Qwen4 uses bf16 convolution buffers, fp32 recurrent state and int64 token history.
+        ple = layers.count("linear_attention+ple")
+        linear = layers.count("linear_attention") + ple
+        full = layers.count("full_attention")
+        if linear + full != len(layers) or ple != len(p["per_layer_embeddings"]["source_layer_ids"]):
+            raise ArchitectureError("Unsupported sparse attention schedule")
+        k = p["linear_num_key_heads"] * p["linear_key_head_dim"]
+        v = p["linear_num_value_heads"] * p["linear_value_head_dim"]
+        fixed = linear * ((2 * k + v) * p["linear_conv_kernel"] * 2 + v * p["linear_key_head_dim"] * 4)
+        width = p["hidden_size"] * p["hyper_connection_multiplier"]
+        history = (p["ple_conv_kernel_size"] - 1) * p["ngram_size"]
+        fixed += ple * (width * history * 2 + (p["ngram_size"] - 1) * 8)
+        ratio = p["indexer_compress_ratio"]
+        index = p["indexer_kv_heads"] * p["indexer_head_dim"] * 2
+        fixed += full * ratio * (index + 4 * int(p["head_dim"] * p["rope"]["partial_rotary_factor"]))
+        grow = full * (4 * p["num_kv_heads"] * p["head_dim"] + index / ratio)
+        if cache != dict(grow=grow, fixed=fixed, window=0, window_full=0):
+            raise ArchitectureError(f"Sparse cache differs from expected {fixed} fixed and {grow} per token")
+        return
     contract = LINEAR_MIXERS.get(p.get("model_type"))
     if contract is None:
         raise ArchitectureError(f"No linear-attention implementation contract for {p.get('model_type')}")

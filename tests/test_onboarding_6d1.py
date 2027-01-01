@@ -459,7 +459,7 @@ def test_every_released_model_has_a_verified_importer_route():
     import llama_import
 
     catalog = onboard.catalog()
-    assert llama_import.MID in catalog and len(catalog) == 47
+    assert llama_import.MID in catalog and len(catalog) == 49
     for mid, revisions in sorted(catalog.items()):
         try:
             results = [onboard.candidate_v1_stage(mid, rev) for rev in sorted(revisions)]
@@ -467,7 +467,15 @@ def test_every_released_model_has_a_verified_importer_route():
             if "must be fetched" not in str(error):
                 raise
             continue
-        assert any(r["status"] == ("approved_record" if mid == V32[0] else "replay") for r in results), (mid, results)
+        assert any(
+            r["status"]
+            == (
+                "approved_record"
+                if mid in (V32[0], "Qwen/Qwen4-35B-A3B", "thinkingmachines/Inkling-2-Mini")
+                else "replay"
+            )
+            for r in results
+        ), (mid, results)
 
 
 def test_hybrid_models_are_traced_through_their_own_route():

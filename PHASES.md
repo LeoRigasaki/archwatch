@@ -1,12 +1,12 @@
 # ArchWatch phases and research record
 
-**Current checkpoint — 47 approved models.** The owner approved DeepSeek-V3.2 at `a7e62ac04ecb2c0a54d736dc46601c5606cf10a6` as model 47. Phase 6D.5 is complete. 6D.6E.1–6D.6E.3 complete for two local previews. 6D.6E.4 blind Inkling 2 Mini attempt frozen. 6D.6E.5–7 complete for offline analysis. The .8 Hydrogen correction returned. 6D.6E.11 passes local qualification after evidence review. The frozen score remains separate. Inkling is preview-only pending owner review (see [6D.6E automated generator](#6d6e-automated-generator)). Inkling and Qwen4 remain outside the release. Qwen4 is held, and the release validator has no Qwen4 linear-attention contract. No Gemini output participates in the release.
+**Current checkpoint — 49 reviewed models.** The owner requested release of Qwen4-35B-A3B and Inkling 2 Mini alongside DeepSeek-V3.2. Only exact reviewed snapshots and revisions are approved. The general architecture holds remain. The offline build needs no Gemini requests.
 
 **Model selection is the owner's.** The owner chooses which real models ArchWatch investigates and adds, guided by their Sebastian Raschka gallery CSV (`LLM Architecture Gallery models - Popularity.csv`, 146 rows, SHA-256 `bc784b40aaa1c2005b0513ccd8423388664da1276cf3746d2778046c272522f6`, supplied separately) and their publisher preferences. Agents never select real checkpoints on their own, whether for testing, research, previews or admission. Regression tests use synthetic fixtures (`tests/synthetic_models.py`) and existing approved models. A new real-world experiment needs a model the owner named explicitly. Check the exact checkpoint against the CSV before building, and leave ambiguous variants pending. A listed publisher alone gives no approval; if the CSV is unavailable, pause new model builds. Temporary experiments do not leave evidence behind: when an experiment ends, its fixtures, caches and previews are removed, and only a short record stays here. DeepSeek-V3.2 is row 24. V2.1 stays read-only. Preserve the 46-model baseline, 25 holds and approval rules. Human benchmarking remains out of scope.
 
-**Release state.** The 47-model build passed Reader and Compare checks at 1440, 390 and 320 px and all 86 local routes. Released `d48acce` to https://archwatch.vercel.app. All 98 live files matched the local build byte for byte. Chrome opened the homepage, finder, DeepSeek-V3.2 and Compare without page errors.
+**Release state.** 49 models passed local browser checks at 1440, 390 and 320 px across 88 routes. All 47 prior Reader and Compare records match. Verify the public deployment against reader/integrated/checksums.sha256. Previous production revision d48acce remains the rollback target.
 
-**Housekeeping.** Removed ten merged local branches, four merged remote branches and both benchmark previews. [Vercel configuration](vercel.json) disables automatic Git deployments on every branch. Release manually only with explicit approval. Homepage and finder approved. No new models or provider calls in this change.
+**Housekeeping.** Retired the superseded local lab tools and their tests. Git deployment stays disabled. The next roadmap work is 5D cleanup and 6E automation.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -33,6 +33,7 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 | Phase | Result | What remains separate |
 |---|---|---|
 | 4.5 and Waves 1–4 | Built and qualified the 52-model catalog with pinned evidence and [Reader CI](docs/reader-ci.md). | Discovery cannot admit a model. |
+| 6D.6E release | Promoted reviewed snapshots after local qualification at 637eb8f. Reader handles explicit residuals, repeated passes and gated reads and writes. Publisher favicon from thinkingmachines.ai. | Independent qualification of new checkpoints and automation remain separate. |
 | 4.6 | `6589c7e` established Reader at the root and Compare V4.1 at `/compare.html`. | The older reference archive has separate publication holds. |
 | 4.7 | Recovered branch evidence (`f3e32c8`), retired development Gemini calls (`f607073`) and added sparse-indexer recognition (`0e20152`). | Daily discovery is read-only. Keep visitor assistance independent. |
 | 4.7.6 · parked | Claude Cloud returned GLM-4.7-Flash research. The private pilot merge displayed Claude as co-author. Local Gemini tests followed. | No provider selected for automatic research, commits or publication. |
@@ -497,6 +498,13 @@ Flash failed raw validation. A local copy corrected the freqs_cis declaration, q
 - All 1,466 tensor entries across 33 headers match the inventory. The 31 MTP tensors map to one QSA block, separate token and hidden projections and a dedicated mixer. The draft uses the four streams before the final mix and shares the embedding and output head. The additional meaning of `mtp.hybrid` remains unknown. Verification was static, with no inference, publisher code execution or further Gemini calls.
 - Stored floating parameters total 56,823,261,808 including 858,624,768 MTP. The main count includes 63,744 padded lookup parameters. Active text parameters total 3,323,425,920 excluding input embedding, lookup, vision and MTP. BF16 cache growth averages 21,120 bytes/token plus 65,048,592 bytes of fixed state per sequence, excluding speculative decoding and workspace.
 - Two builds matched byte for byte for YAML, Reader and Compare. Desktop and mobile checks cover Finder, Reader, Compare and Memory. Review novel operations before any promotion. Generalization and Flash evaluation remain separate research questions.
+
+### Release comparison with the three owner-supplied Gallery diagrams
+
+- DeepSeek-V3.2 retains three dense layers then 58 routed layers with indexed latent attention, eight selected experts and one shared. Its 671.878B main and 37.477B active counts use exact shapes.
+- Qwen4 combines 30 DeltaNet layers with 10 sparse layers, four gated streams and a layer-two n-gram table. The 35B name excludes the 20.48B table. The 56.823B stored count includes MTP. The cache contract accounts for dilated history, compression tails and index growth.
+- Inkling uses 6 + 12 × 3 + 6 visits. The middle layers restart from the saved boundary with messages from the previous pass. Output width is 200,058 despite 201,024 stored rows. The Gallery's 3.4B and 5.4B figures differ from our 3.456B unique and 5.696B repeated counts including vision and padded tables. Drafter tap timing and accelerated paths remain uncertain.
+- Rebuild with the release checklist. Snapshot fingerprints cover the graph and kind labels. Frozen research scores below describe the historical experiments.
 
 ### 6D.6E automated generator
 

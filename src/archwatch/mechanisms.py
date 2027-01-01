@@ -467,6 +467,11 @@ def assess(kinds, facts: dict | None = None, checks: dict | None = None) -> dict
         cap = capabilities(kind)
         fields = {f: field_evidence(f, facts, checks) for f in layer_kinds()[kind]["config"]}
         cap["capability"] = "supported" if all(ops[op]["supported"] for op in cap["operations"]) else "unsupported"
+        # A qualified drawing label identifies its base mixer, but its extra paths
+        # are valid only inside the fingerprinted graph. Never compose them as ordinary attention.
+        if name != kind and ("__" in name or "+" in name):
+            cap["missing"] = [*cap["missing"], "reviewed_graph"]
+            cap["capability"] = "unsupported"
         cap["config_evidence"] = fields
         cap["config_missing"] = [f for f, e in fields.items() if e == "missing"]
         cap["config_conflicting"] = [f for f, e in fields.items() if e == "conflicting"]
@@ -483,7 +488,9 @@ def assess(kinds, facts: dict | None = None, checks: dict | None = None) -> dict
     return {
         "layer_kinds": report,
         "unregistered": unknown,
-        "capability": "unsupported" if unknown or missing else ("supported" if report else "unknown"),
+        "capability": "unsupported"
+        if unknown or missing or any(c["capability"] == "unsupported" for c in report.values())
+        else ("supported" if report else "unknown"),
         "evidence": EVIDENCE_ORDER[worst] if worst is not None else "incomplete",
         "missing_capabilities": {n: c["missing"] for n, c in report.items() if c["missing"]},
         "missing_operations": {op: ops[op].get("note", "") for op in missing},

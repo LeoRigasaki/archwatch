@@ -439,7 +439,7 @@ def test_isolated_preview_keeps_every_approved_model_and_colour(positives, tmp_p
     s, _ = positives["plain"]
     summary = compose.preview([(s.mid, s.rev)], "synthetic")
     out = tmp_path / "previews" / "synthetic"
-    assert summary["approved_models"] == 47 and summary["models_in_preview"] == 48
+    assert summary["approved_models"] == 49 and summary["models_in_preview"] == 50
     assert summary["approved_outputs_identical"] and set(summary["composed"]) == {s.mid}
     assert preview_dirs.owned(out, "synthetic") and (out / "site/index.html").exists()
     assert s.mid in (out / "site/compare.html").read_text()

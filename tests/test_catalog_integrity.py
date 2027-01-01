@@ -45,11 +45,13 @@ def registry():
     return json.loads(PALETTE.read_text())
 
 
-def test_release_is_the_approved_6a_set_plus_deepseek_v32():
+def test_release_is_the_approved_6a_set_plus_reviewed_additions():
     old, rel = baseline_52(), release()
     assert len(old) == len(set(old)) == 52
     assert set(rel["excluded"]) == EXCLUDED <= set(old)
-    assert rel["models"] == sorted((set(old) - EXCLUDED) | {"deepseek-ai/DeepSeek-V3.2"})
+    assert rel["models"] == sorted(
+        (set(old) - EXCLUDED) | {"deepseek-ai/DeepSeek-V3.2", "Qwen/Qwen4-35B-A3B", "thinkingmachines/Inkling-2-Mini"}
+    )
 
 
 def test_exclusions_are_exact_ids_with_reasons():
@@ -111,6 +113,8 @@ def test_retained_colours_match_the_approved_release():
     reg = registry()
     assert sorted(reg["models"]) == ids
     approved["deepseek-ai/DeepSeek-V3.2"] = shades(52, reg["generator"])
+    approved["Qwen/Qwen4-35B-A3B"] = shades(53, reg["generator"])
+    approved["thinkingmachines/Inkling-2-Mini"] = shades(54, reg["generator"])
     assert model_colours(ids) == {m: approved[m] for m in ids}
     assert reg["models"]["deepseek-ai/DeepSeek-R1"]["palette"] == ["#ffe8de", "#ffae92", "#f27655", "#ab3a22"]
     assert reg["models"]["moonshotai/Kimi-K2-Base"]["palette"] == ["#d7f9ea", "#83deba", "#31b78c", "#057153"]
@@ -125,7 +129,7 @@ def test_colours_survive_additions_and_removals():
     grown = model_colours(ids + ["new/Model-A", "new/Model-B"])
     assert {m: grown[m] for m in ids} == before
     used = {e["index"] for e in registry()["models"].values()} | set(registry()["retired"].values())
-    assert grown["new/Model-A"] == shades(53, registry()["generator"]) and 53 not in used  # retired never reused
+    assert grown["new/Model-A"] == shades(55, registry()["generator"]) and 55 not in used  # retired never reused
     assert model_colours(["new/Model-B", "new/Model-A"]) == {m: grown[m] for m in ["new/Model-B", "new/Model-A"]}
     shrunk = model_colours(ids[::3])
     assert shrunk == {m: before[m] for m in ids[::3]}

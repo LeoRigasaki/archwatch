@@ -102,7 +102,7 @@ def check(out):
     palette = json.JSONDecoder().raw_decode((after / "index.html").read_text().split("const modelPalette=", 1)[1])[0]
     original = json.loads((common.ROOT / "tests/fixtures/palette-52.json").read_text())
     expected = {mid: original[mid] for mid in routes}
-    for record in adapters.release_policy.approved_records():
+    for record in [*adapters.release_policy.approved_records(), *adapters.release_policy.snapshots().values()]:
         expected[record["id"]] = json.loads((common.ROOT / "reader/integrated/palette.json").read_text())["models"][
             record["id"]
         ]["palette"]

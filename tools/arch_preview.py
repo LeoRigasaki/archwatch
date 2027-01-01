@@ -26,7 +26,6 @@ from unittest import mock
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-EXAMPLES = ROOT / "tools/arch_examples.js"  # preview-only worked example for generated operations (op_step)
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tools"), str(ROOT / "reader")]
 # A plain circle, not any publisher's mark: used in previews only when the catalog has no icon for a publisher.
 PLACEHOLDER_ICON = ("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAy"
@@ -106,7 +105,7 @@ def compile_generated(entry, concepts, approved=None):
     if approved is not None and any(model[k] != approved[k] for k in ("layers", "context", "params")):
         raise ValueError(f"{entry['id']}: the generated entry conflicts with the approved one: "
                          + ", ".join(k for k in ("layers", "context", "params") if model[k] != approved[k]))  # fmt: skip
-    drawing["graph"] = dict(entry["graph"]["hybrid"], autoPreview=True)
+    drawing["graph"] = dict(entry["graph"]["hybrid"], generatedLayout=True)
     return model, drawing
 
 
@@ -183,7 +182,7 @@ def build(name, files, replace=False, packets=None, renderer=None):
         gaps, guarded = release_gaps()
         reviewed_source = wave4.build.diagram_source
 
-        additions = [EXAMPLES, *(renderer or [])]
+        additions = [p for p in renderer or [] if p.name != "arch_stack.js"]
 
         def with_preview_examples(name, *args, **kwargs):  # appended after graph.js, as hybrid.js adds its examples
             source = reviewed_source(name, *args, **kwargs)

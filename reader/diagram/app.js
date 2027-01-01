@@ -84,7 +84,7 @@ function collapsed(id){
 /*@site*/ if(q&&!mgVision()){
  title=q.period===1?(q.n+(isMoE(q.start)?'× MoE':q.n===1?' layer':' layers')):q.n+' × '+q.period;
  desc=range(q.start,q.end)+(q.period===1?' · '+compact(name(p.layer_types[q.start])):' · '+q.period+' layers')
- }else if(!q&&!trace&&!mgVision()&&p.vocab_size&&['head','embed'].includes(id))desc=(id==='head'?[p.hidden_size,p.vocab_size]:[p.vocab_size,p.hidden_size]).map(fmt).join(' → ');
+ }else if(!q&&!trace&&!mgVision()&&p.vocab_size&&['head','embed'].includes(id))desc=(id==='head'?[p.hidden_size,p.unpadded_vocab_size??p.vocab_size]:[p.vocab_size,p.hidden_size]).map(fmt).join(' → ');
  let caption=txt(side*(offset+13),desc?-2:5,esc(title),q&&(!mg()||title.length<7)?17:16,c,side>0?'start':'end',false,650);
 /*@classic: let caption=txt(side*(offset+13),desc?-2:5,esc(title),q&&(!mg()||title.length<7)?23:16,c,side>0?'start':'end',false,650);
 @end*/ if(desc)caption+=mono(side*(offset+13),19,esc(desc),hot?blue:'#536780',side>0?'start':'end',12);

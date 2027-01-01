@@ -499,3 +499,12 @@ def test_a_registry_alias_never_hides_a_hold(tmp_path):
         if canonical in holds:
             assert publication.held({"model_type": reported}), reported
     assert json.dumps(copy.deepcopy(holds))  # holds are data, unchanged by the registry
+
+
+def test_snapshot_labels_do_not_enable_new_compositions():
+    for kind in KINDS.values():
+        for label in kind["aliases"]:
+            if "__" in label or "+" in label:
+                report = mechanisms.assess([label])
+                assert report["capability"] == "unsupported"
+                assert "reviewed_graph" in report["missing_capabilities"][label]

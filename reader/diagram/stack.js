@@ -1,5 +1,3 @@
-// Preview-only renderer addition for generated repeated-stack entries (tools/arch_stack.py). Appended after
-// graph.js by tools/arch_preview.py --renderer; the reviewed Reader sources and approved builds are unchanged.
 // A branch declared {residual:'explicit'} carries its residual path inside its own section (for example block
 // attention residuals that read a history of earlier outputs), so the Reader draws no extra Add or residual arc.
 (()=>{

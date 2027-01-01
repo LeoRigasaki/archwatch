@@ -10,7 +10,7 @@
    0.29
   ]
  },
- "next_index": 52,
+ "next_index": 55,
  "retired": {
   "Aleph-Alpha/Bienenelfe-Mini": 0,
   "PaddlePaddle/PaddleOCR-VL-1.8": 4,
@@ -443,6 +443,24 @@
     "#e8d88c",
     "#d9be3f",
     "#7b6a18"
+   ]
+  },
+  "Qwen/Qwen4-35B-A3B": {
+   "index": 53,
+   "palette": [
+    "#ecddf8",
+    "#bd8ce8",
+    "#923fd9",
+    "#4d187b"
+   ]
+  },
+  "thinkingmachines/Inkling-2-Mini": {
+   "index": 54,
+   "palette": [
+    "#ddf8e4",
+    "#8ce8a2",
+    "#3fd965",
+    "#187b30"
    ]
   }
  }

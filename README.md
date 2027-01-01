@@ -2,7 +2,7 @@
 
 [Reader](https://archwatch.vercel.app/) · [Compare](https://archwatch.vercel.app/compare.html) · [Concept guides](https://archwatch.vercel.app/concepts/)
 
-ArchWatch explains model architectures through interactive diagrams, tensor dimensions, layer schedules and worked examples. The public catalog is now 47 models including DeepSeek-V3.2; six were removed by decision in [Phase 6A](docs/catalog-integrity-6a.md). Daily discovery produces a review report only. The development pipeline uses no generative service. The visitor assistant remains separate.
+ArchWatch explains model architectures through interactive diagrams, tensor dimensions, layer schedules and worked examples. The public catalog is now 49 models including DeepSeek-V3.2, Qwen4-35B-A3B and Inkling 2 Mini. Six were removed by decision in [Phase 6A](docs/catalog-integrity-6a.md). Daily discovery produces a review report only. The release builds offline from reviewed inputs. The separate research tools support model-assisted drafts. The visitor assistant remains separate.
 
 [Current phase, roadmap and verification](PHASES.md) · [Gemini pilot results and files](PHASES.md#gemini-lab)
 

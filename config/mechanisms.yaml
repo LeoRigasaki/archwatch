@@ -65,7 +65,7 @@ serialized_defaults:
 layer_kinds:
   full_attention:
     role: mixer
-    aliases: []
+    aliases: ["full_attention__messages_on_later_passes"]
     weight_kind: attention
     concept: null
     config: [num_attention_heads, num_kv_heads, head_dim]
@@ -75,7 +75,7 @@ layer_kinds:
     operations: [attention]
   sliding_attention:
     role: mixer
-    aliases: []
+    aliases: ["sliding_attention__block_boundary", "sliding_attention__block_boundary__messages_on_later_passes", "sliding_attention__messages_on_later_passes", "sliding_attention__no_attention_input__block_boundary"]
     weight_kind: attention
     concept: sliding-window
     config: [num_attention_heads, num_kv_heads, head_dim, sliding_window]
@@ -145,7 +145,7 @@ layer_kinds:
     operations: [kv_compressor, lightning_indexer, topk_select, sparse_attend, sliding_window]
   linear_attention:
     role: mixer
-    aliases: []
+    aliases: ["linear_attention+ple"]
     weight_kind: linear_delta
     concept: linear-attention
     config: [linear_num_key_heads, linear_num_value_heads]

@@ -20,7 +20,14 @@ FEATURED = [
     "zai-org/GLM-4.7-Flash",
     "microsoft/phi-2",
 ]
-ICONS = {"Moonshot AI": "kimi", "Z.ai": "zai", "Liquid AI": "liquid", "Mistral AI": "mistral", "Alibaba Qwen": "qwen"}
+ICONS = {
+    "Thinking Machines Lab": "thinkingmachines",
+    "Moonshot AI": "kimi",
+    "Z.ai": "zai",
+    "Liquid AI": "liquid",
+    "Mistral AI": "mistral",
+    "Alibaba Qwen": "qwen",
+}
 
 
 def finder(data):

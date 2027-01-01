@@ -59,6 +59,14 @@
     "moonshotai/Kimi-Linear-48B-A3B-Base": {
       "revision": "3b171c17bfc4ee348599b6781a2ca8715c21c8dc",
       "sha256": "c8cbfb9345c826af4331c8ac54b7664f38816cff6ceea2e8cf445c9cbeba5ee4"
+    },
+    "Qwen/Qwen4-35B-A3B": {
+      "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+      "sha256": "ccf7ea41b5fce581951a74633274ee18cb88f74607fe8ec46f98f4eaa36cfe98"
+    },
+    "thinkingmachines/Inkling-2-Mini": {
+      "revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+      "sha256": "57b1a63fdc81c969421e8f4c30fbff9b3259ef6c96f9a8c0e8239c8453f399c9"
     }
   },
   "excluded": {
@@ -108,6 +116,7 @@
     "Qwen/Qwen3.6-35B-A3B",
     "Qwen/Qwen3.8-2.4T-A95B",
     "Qwen/Qwen3.8-27B",
+    "Qwen/Qwen4-35B-A3B",
     "deepseek-ai/DeepSeek-R1",
     "deepseek-ai/DeepSeek-V2-Lite",
     "deepseek-ai/DeepSeek-V3",
@@ -139,7 +148,12 @@
     "moonshotai/Kimi-Linear-48B-A3B-Base",
     "nvidia/Nemotron-H-8B-Base-8K",
     "openai/gpt-oss-20b",
+    "thinkingmachines/Inkling-2-Mini",
     "zai-org/GLM-4-9B-0414",
     "zai-org/GLM-4.7-Flash"
-  ]
+  ],
+  "snapshots": {
+    "qwen4-35b-a3b.yaml": "638e1c80f7628e882f4afa0d31b637d026fa315025e03f7478bdbee986972db7",
+    "inkling-2-mini.yaml": "f4c10a168b8000493634259edc0337c098803accdac82ccb0b43f37e038cae16"
+  }
 }
