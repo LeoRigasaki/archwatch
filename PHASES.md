@@ -6,7 +6,7 @@
 
 **Release state.** 49 models passed local browser checks at 1440, 390 and 320 px across 88 routes. All 47 prior Reader and Compare records match. The full offline suite, lint and formatting passed. All 98 public files matched the local release after promotion to [ArchWatch](https://archwatch.vercel.app). Reader and Compare matched [the reviewed checksums](reader/integrated/checksums.sha256) again at merge. Previous production revision `d48acce` remains the rollback target.
 
-**Housekeeping.** Phase 5D (`42449de`) and 6D.6 offline hardening (`4138055`) are on `main`. The audited 6E.0 branch through `6005b30` was fast-forwarded into `main`, including the shared quota ledger, the evidence-to-packet builder and the [evidence provenance trust root](#6e02--evidence-provenance-trust-root). The merge registers the reviewed DeepSeek-V3.2, Qwen4-35B-A3B and Inkling 2 Mini evidence ledgers. Phase [6E.1](#6e1--discord-intake-and-preview-only-handoff) was fast-forwarded into `main` through the audited `3e7cf75`. It adds authenticated Discord `/add` intake and a mocked preview-only handoff. Phase [6E.2](#6e2--durable-preview-jobs-and-asynchronous-dispatch) (durable job state, asynchronous preview dispatch, run reconciliation and requester updates) is on `feat/6e2-durable-preview-jobs` for review. The workflow stays an inactive template, and Git deployment and automated research remain disabled.
+**Housekeeping.** Phase 5D (`42449de`) and 6D.6 offline hardening (`4138055`) are on `main`. The audited 6E.0 branch through `6005b30` was fast-forwarded into `main`, including the shared quota ledger, the evidence-to-packet builder and the [evidence provenance trust root](#6e02--evidence-provenance-trust-root). The merge registers the reviewed DeepSeek-V3.2, Qwen4-35B-A3B and Inkling 2 Mini evidence ledgers. Phase [6E.1](#6e1--discord-intake-and-preview-only-handoff) was fast-forwarded into `main` through the audited `3e7cf75`. It adds authenticated Discord `/add` intake and a mocked preview-only handoff. Phase [6E.2](#6e2--durable-preview-jobs-and-asynchronous-dispatch) was fast-forwarded into `main` through the audited `f5e42f0`. It adds durable job state, asynchronous preview dispatch and run reconciliation. Next is one offline slice from `/add` through a verified preview to manual approval. The workflow stays an inactive template, and Git deployment, live follow-ups and automated research remain disabled.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -35,7 +35,8 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 | 4.5 and Waves 1–4 | Built and qualified the 52-model catalog with pinned evidence and [Reader CI](docs/reader-ci.md). | Discovery cannot admit a model. |
 | 6D.6 hardening | Replayed frozen trials, tested provider failures and isolated generated proposals and per-packet vocabulary. | Offline qualification only. New mechanisms still need review. |
 | 6E.0–6E.0.2 | Merged audited automation prerequisites and evidence verification through `6005b30`. | Discord workflow activation and automated research remain separate. |
-| 6E.1 | Merged authenticated Discord intake, mocked preview dispatch, bounded local retries and redacted logging through `3e7cf75`. | 6E.2 (durable jobs, asynchronous dispatch) is on `feat/6e2-durable-preview-jobs` for review. |
+| 6E.1 | Merged authenticated Discord intake, mocked preview dispatch, bounded local retries and redacted logging through `3e7cf75`. | Durable job state is now covered by 6E.2. |
+| 6E.2 | Merged durable jobs, asynchronous dispatch, attempt-scoped results and guarded reconciliation through `f5e42f0`. | Next is `/add` through a verified preview to manual approval. |
 | 6D.6E release | Shipped `66dd8f3` after local qualification at `637eb8f`. Reader handles explicit residuals, repeated passes and gated reads and writes. Publisher favicon from thinkingmachines.ai. | Independent qualification of new checkpoints and automation remain separate. |
 | 4.6 | `6589c7e` established Reader at the root and Compare V4.1 at `/compare.html`. | The older reference archive has separate publication holds. |
 | 4.7 | Recovered branch evidence (`f3e32c8`), retired development Gemini calls (`f607073`) and added sparse-indexer recognition (`0e20152`). | Daily discovery is read-only. Keep visitor assistance independent. |
@@ -692,11 +693,11 @@ Branch `feat/6e2-durable-preview-jobs` from `main` at `c2bff11`. Design, states,
 
 Notification deduplication and expired-token cleanup stay deferred, live follow-ups stay inactive, and `/status` is the progress interface.
 
-**Next.** Hub resolution, evidence collection, preview generation and the manual approval flow (`/add` → verified preview → manual approval), as their own assignment.
+**Independent requalification and merge.** Codex verified the remote tip at `f5e42f0` and reran the three reconciliation cases on SQLite and temporary PostgreSQL. All six passed. Stale responses leave the newer attempt untouched, and current-attempt correlation and failure handling still work. The branch was merged as a fast-forward from `c2bff11`. The approved release inputs, checksums and active workflows were unchanged.
 
-**Limitations.** The job run is a fixture-backed validation only. Operator review is required when GitHub cannot confirm a run. Workers are serialized on one advisory lock. There is no cancellation, and no bot message after token expiry. No live transports.
+**Limitations.** The job still runs a fixture-backed validation. Operator review is required when GitHub cannot confirm a run. Workers are serialized on one advisory lock. There is no cancellation or live transport. Use `/status` for progress.
 
-**Next — 6E.3.** Inside the job: Hub resolution of pending selectors (`onboard.resolve`), evidence collection into a ledger, packet building and preview builds reported through the job store. Research stays behind the 6E.0 gates, and activation remains a separate owner decision.
+**Next — verified preview and manual approval.** Implement one offline slice of 6E.3–6E.6 on a fresh branch. Use an owner-selected checkpoint with pinned evidence for the first end-to-end run. Resolve and pin the revision, select or build the evidence ledger and packet, generate and validate the YAML, and produce a local preview or report the exact blocker. Attach the evidence and output identities to the job result. Bind manual owner approval to the verified revision and preview digest, with a local or mocked PR handoff. Model publication, live activation and Gemini research are separate decisions.
 
 ### 6E — Codex · Discord to GitHub Actions
 
