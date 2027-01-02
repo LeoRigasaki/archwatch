@@ -139,6 +139,9 @@ dispatch attempt.
   result for the same attempt (`result_recorded`). Neither overwrites anything.
 - **Correlation.** Run names include the attempt, so the stale run of an operator-released job never makes the new
   run look duplicated.
+- **Stale lookups.** Reconciliation applies a lookup's answer only if the job is still on the attempt, and for a
+  polled run still on the run ID, that the lookup was made for. Both are checked in the transaction that changes
+  state. A lookup that outlives a release or re-dispatch changes nothing.
 
 ## Requester updates
 

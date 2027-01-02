@@ -680,6 +680,16 @@ Branch `feat/6e2-durable-preview-jobs` from `main` at `c2bff11`. Design, states,
 - Lint, format and `git diff --check` pass.
 - The commit hook ran the broad offline suite once. No architecture, release or browser path changed.
 
+**Stale reconciliation race (after `01756c3`).**
+
+- *The race, reproduced with a local store and mocked GitHub:* attempt 1 became uncertain and a reconciliation lookup started. While it was outstanding, the operator released the job and attempt 2 was dispatched. The old lookup then returned attempt 1's run, and reconciliation, which re-checked only the state, attached run 111 to attempt 2 and failed it as `run_succeeded_without_result`.
+- *Fix:* `JobStore.transition` now takes the expected dispatch attempt and, for an already-correlated run, the expected run ID, and checks both in the same transaction that changes state. Every reconciliation transition passes the attempt and run ID of the snapshot it looked up. If either changed during the lookup, the job is left untouched and no transition is reported. Reconciling the current attempt is unchanged.
+- *Verification:* the three new cases in `tests/test_preview_jobs_fixes.py` pass on SQLite and the temporary PostgreSQL cluster under `ARCHWATCH_REQUIRE_SHARED_QUOTA=1`:
+  - Codex's ordering: attempt 2 stays `dispatched`, and run 111 and `run_succeeded_without_result` are never written to it;
+  - a stale poll of a known run that returns after the job moved to attempt 2 and run 20: nothing changes;
+  - current-attempt correlation and failure still work.
+  Both stale-lookup tests failed on `01756c3`. Focused suites: 155 passed (33 regression, 41 job, 81 intake). Lint, format and `git diff --check` pass. The commit hook ran the broad suite once. No architecture replays or browser audits, since those paths are unchanged.
+
 Notification deduplication and expired-token cleanup stay deferred, live follow-ups stay inactive, and `/status` is the progress interface.
 
 **Next.** Hub resolution, evidence collection, preview generation and the manual approval flow (`/add` → verified preview → manual approval), as their own assignment.

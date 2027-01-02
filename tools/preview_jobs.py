@@ -156,6 +156,9 @@ COLUMNS = ("job_id", "request_id", "equivalence_key", "request_json", "request_s
 MIGRATIONS = ["ALTER TABLE preview_jobs ADD COLUMN result_attempt INTEGER"]  # stores created at 2902e99
 
 
+_ANY = object()  # transition(): no run-ID condition
+
+
 class JobStore:
     """Shared job state. Subclasses provide ``_tx()`` (one transaction, serialized across workers)."""
 
@@ -379,14 +382,22 @@ class JobStore:
     def get(self, job_id):
         return self._run(lambda cur: self._row(cur, job_id))
 
-    def transition(self, job_id, expected, state, *, now=None, **fields):
-        """Move a job only if it is still in one of the ``expected`` states (no lost updates across workers)."""
+    def transition(self, job_id, expected, state, *, attempt=None, run_id=_ANY, now=None, **fields):
+        """Move a job only if it is still in one of the ``expected`` states and, when given, still on dispatch
+        ``attempt`` with correlated run ``run_id``. The checks and the change share one transaction, so a lookup that
+        began before a release or a re-dispatch can never write its answer onto a newer attempt."""
         now = time.time() if now is None else now
 
         def go(cur):
             job = self._row(cur, job_id)
             if not job or job["state"] not in expected:
                 return False
+            if attempt is not None and job["attempts"] != attempt:
+                return False
+            if run_id is not _ANY and job["run_id"] != run_id:
+                return False
+            if "new_run_id" in fields:
+                fields["run_id"] = fields.pop("new_run_id")
             self._set(cur, job_id, now, state=state, **fields)
             self._event(cur, now, job_id, state, reason=fields.get("reason"), run_id=fields.get("run_id"))
             return True
@@ -653,19 +664,21 @@ def reconcile(store, adapter, jobs_config, now=None):
                 break
             title = run_name(prefix, job["job_id"], job["attempts"])
             found = [r for r in runs if r[1] == title]
+            # Guarded by the attempt and the still-missing run ID the lookup was made for.
+            guard = dict(attempt=job["attempts"], run_id=None, now=now)
             if len(found) > 1:
-                store.transition(job["job_id"], ("dispatched", "uncertain"), "needs_operator", reason="several_runs",
-                                 now=now)  # fmt: skip
-                changed.append((job["job_id"], "needs_operator"))
+                if store.transition(job["job_id"], ("dispatched", "uncertain"), "needs_operator", reason="several_runs",
+                                    **guard):  # fmt: skip
+                    changed.append((job["job_id"], "needs_operator"))
             elif found:
                 run_id, _, _, _, url = found[0]
-                store.transition(job["job_id"], ("dispatched", "uncertain"), "running", run_id=run_id,
-                                 run_url=str(url or "")[:300], reason="run_correlated", now=now)  # fmt: skip
-                changed.append((job["job_id"], "running"))
+                if store.transition(job["job_id"], ("dispatched", "uncertain"), "running", run_url=str(url or "")[:300],
+                                    reason="run_correlated", **guard, **{"new_run_id": run_id}):  # fmt: skip
+                    changed.append((job["job_id"], "running"))
             elif now - (job["sent_at"] or job["created"]) > jobs_config["uncertain_window_seconds"]:
-                store.transition(job["job_id"], ("dispatched", "uncertain"), "needs_operator",
-                                 reason="no_run_found_within_window", now=now)  # fmt: skip
-                changed.append((job["job_id"], "needs_operator"))
+                if store.transition(job["job_id"], ("dispatched", "uncertain"), "needs_operator",
+                                    reason="no_run_found_within_window", **guard):  # fmt: skip
+                    changed.append((job["job_id"], "needs_operator"))
     for job in store.jobs("running"):
         if job["result_json"] or not job["run_id"]:
             continue
@@ -673,12 +686,14 @@ def reconcile(store, adapter, jobs_config, now=None):
             status, conclusion, _ = adapter.run(job["run_id"])
         except Exception:  # noqa: BLE001
             continue
+        # The poll answered for this attempt's run: apply it only if the job is still on that attempt and run.
+        guard = dict(attempt=job["attempts"], run_id=job["run_id"], now=now)
         if status == "completed" and conclusion != "success":
-            store.transition(job["job_id"], ("running",), "failed", reason=f"run_{conclusion}"[:64], now=now)
-            changed.append((job["job_id"], "failed"))
+            if store.transition(job["job_id"], ("running",), "failed", reason=f"run_{conclusion}"[:64], **guard):
+                changed.append((job["job_id"], "failed"))
         elif status == "completed":
-            store.transition(job["job_id"], ("running",), "failed", reason="run_succeeded_without_result", now=now)
-            changed.append((job["job_id"], "failed"))
+            if store.transition(job["job_id"], ("running",), "failed", reason="run_succeeded_without_result", **guard):
+                changed.append((job["job_id"], "failed"))
     return changed
 
 

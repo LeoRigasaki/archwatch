@@ -254,3 +254,86 @@ def test_a_released_jobs_second_run_is_correlated_by_attempt(kind):
     with pytest.raises(ValueError, match="stale_attempt"):  # attempt 1's run reporting late changes nothing
         pj.execute_job(store, job["job_id"], 1, config(), sources=SOURCES)
     assert pj.execute_job(store, job["job_id"], 2, config(), sources=SOURCES) == "complete"
+
+
+# ---------------------------------------------------------------------------------------------- 4. stale reconciliation
+class ReleasedDuringLookup:
+    """Mock GitHub: while the reconciliation lookup for attempt 1 is outstanding, the operator releases the job and
+    attempt 2 is dispatched (accepted, no run ID yet); the old lookup then returns attempt 1's run, which has
+    completed successfully."""
+
+    def __init__(self, store, job_id):
+        self.store, self.job_id, self.lookups = store, job_id, 0
+
+    def __call__(self, method, url, headers, body):
+        if method == "POST":
+            return 204, None
+        if "/runs/" in url:  # a poll of run 111 (only reached if the stale run was attached)
+            return 200, {"status": "completed", "conclusion": "success", "html_url": "https://h/111"}
+        self.lookups += 1
+        if self.lookups == 1:
+            self.store.transition(self.job_id, ("uncertain",), "needs_operator", reason="operator_check")
+            self.store.release(self.job_id, "owner", "checked GitHub")
+            assert pj.dispatch_once(self.store, adapter(Recorder(status=204, payload={})), "w2", CFG) == "dispatched"
+            title = pj.run_name(CFG["run_name_prefix"], self.job_id, 1)
+            return 200, {"workflow_runs": [dict(id=111, display_title=title, status="completed", conclusion="success",
+                                                html_url="https://h/111")]}  # fmt: skip
+        return 200, {"workflow_runs": []}
+
+
+def test_a_lookup_that_outlives_its_attempt_changes_nothing(kind):
+    """Codex's ordering: attempt 1 uncertain -> lookup starts -> operator releases -> attempt 2 dispatched -> the
+    old lookup returns attempt 1's run. At 01756c3 attempt 2 took run 111 and failed as
+    run_succeeded_without_result."""
+    _, _, open_store = kind
+    store = open_store()
+    _, job = submit(store)
+    pj.dispatch_once(store, adapter(Recorder(error=TimeoutError())), "w", CFG)
+    assert (store.get(job["job_id"])["state"], store.get(job["job_id"])["attempts"]) == ("uncertain", 1)
+    changed = pj.reconcile(store, adapter(ReleasedDuringLookup(store, job["job_id"])), CFG)
+    after = store.get(job["job_id"])
+    assert changed == []  # the stale lookup reports no transition
+    assert (after["state"], after["attempts"], after["run_id"], after["run_url"]) == ("dispatched", 2, None, None)
+    assert after["reason"] != "run_succeeded_without_result"
+    details = [json.loads(e[2]) for e in store.events(job["job_id"])]
+    assert all(d.get("run_id") != 111 and d.get("reason") != "run_succeeded_without_result" for d in details)
+
+
+def test_a_stale_known_run_poll_changes_nothing(kind):
+    """A poll of attempt 1's correlated run that returns after the job moved to a new attempt and run."""
+    _, _, open_store = kind
+    store = open_store()
+    _, job = submit(store)
+    pj.dispatch_once(store, adapter(Recorder(payload={"workflow_run_id": 10})), "w", CFG)  # running, run 10
+    jid = job["job_id"]
+
+    def github(method, url, headers, body):
+        if method == "GET" and url.endswith("/runs/10"):
+            # While this poll is outstanding, the job is escalated, released and re-dispatched with run 20.
+            store.transition(jid, ("running",), "needs_operator", reason="test_escalation")
+            store.release(jid, "owner", "redispatch")
+            pj.dispatch_once(store, adapter(Recorder(payload={"workflow_run_id": 20})), "w2", CFG)
+            return 200, {"status": "completed", "conclusion": "failure", "html_url": "https://h/10"}
+        return 200, {"workflow_runs": [], "status": "in_progress", "conclusion": None}
+
+    assert pj.reconcile(store, adapter(github), CFG) == []
+    after = store.get(jid)
+    assert (after["state"], after["run_id"], after["attempts"]) == ("running", 20, 2)
+    assert after["reason"] != "run_failure"
+
+
+def test_current_attempt_reconciliation_still_works(kind):
+    _, _, open_store = kind
+    store = open_store()
+    _, job = submit(store)
+    pj.dispatch_once(store, adapter(Recorder(status=204, payload={})), "w", CFG)
+    title = pj.run_name(CFG["run_name_prefix"], job["job_id"], 1)
+
+    def github(method, url, headers, body):
+        if "/runs/" in url:
+            return 200, {"status": "completed", "conclusion": "failure", "html_url": "https://h/5"}
+        return 200, {"workflow_runs": [dict(id=5, display_title=title, status="in_progress", conclusion=None,
+                                            html_url="https://h/5")]}  # fmt: skip
+
+    assert pj.reconcile(store, adapter(github), CFG) == [(job["job_id"], "running"), (job["job_id"], "failed")]
+    assert (store.get(job["job_id"])["run_id"], store.get(job["job_id"])["reason"]) == (5, "run_failure")
