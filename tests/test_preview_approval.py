@@ -261,3 +261,88 @@ def test_blocked_jobs_cannot_be_approved(tmp_path):
     with pytest.raises(pa.ApprovalRefused, match="unknown_job"):
         pa.approve(store, "job-" + "0" * 32, c["allowed_users"][0], revision="a" * 40, output_sha="a" * 12,
                    preview_sha="a" * 12, intake_config=c)  # fmt: skip
+
+
+# ---------------------------------------------------------------------------------------------- audit fixes
+OWNER_B = "200000000000000099"
+
+
+def fresh_reviewable(summary, tmp_path):
+    """A second reviewable job pointing at the same verified artifact (a new job ID, not yet approved)."""
+    store = pj.SQLiteJobStore(tmp_path / "jobs.sqlite")
+    _, job = submit(store, iid="555555555555557001", selector=summary["result"]["checkpoint"])
+    pj.dispatch_once(store, adapter(Recorder()), "w", CFG)
+    result = {k: v for k, v in summary["result"].items() if k not in ("state", "attempt")}
+    store.record_result(job["job_id"], 1, "complete", result)
+    return store, job["job_id"]
+
+
+class Overlap:
+    """Store proxy: owner B passes the pre-insert approval check, then waits until owner A has fully approved."""
+
+    def __init__(self, store, b_checked, a_done):
+        self.store, self.b_checked, self.a_done = store, b_checked, a_done
+
+    def __getattr__(self, name):
+        return getattr(self.store, name)
+
+    def approval(self, job_id):
+        found = self.store.approval(job_id)
+        self.b_checked.set()
+        assert self.a_done.wait(120)
+        return found
+
+
+@pytest.mark.evidence
+def test_a_losing_concurrent_approval_never_rewrites_the_proposal(reviewed, tmp_path):
+    summary, _, pw = reviewed
+    store, job_id = fresh_reviewable(summary, tmp_path)
+    cfg = owner_config(pw)
+    cfg["allowed_users"] = [pw.OWNER, OWNER_B]
+    r = summary["result"]
+    b_checked, a_done, results = threading.Event(), threading.Event(), {}
+
+    def owner_b():
+        results["b"] = pa.approve(Overlap(store, b_checked, a_done), job_id, OWNER_B, intake_config=cfg, now=2000.0,
+                                  **args(r))  # fmt: skip
+
+    try:
+        tb = threading.Thread(target=owner_b)
+        tb.start()
+        assert b_checked.wait(120)  # B has read "no approval yet"
+        results["a"] = pa.approve(store, job_id, pw.OWNER, intake_config=cfg, now=1000.0, **args(r))
+        a_done.set()
+        tb.join(120)
+        (_, a_created), (_, b_created) = results["a"], results["b"]
+        assert (a_created, b_created) == (True, False)
+        committed = store.approval(job_id)
+        assert (committed["approver"], committed["created"]) == (pw.OWNER, 1000.0)
+        proposal = json.loads((ROOT / committed["proposal"]).read_text())
+        assert (proposal["approver"], proposal["approved_at"]) == (pw.OWNER, 1000.0)  # not owner B at 2000.0
+        assert proposal["binding"]["output_sha256"] == committed["output_sha256"] == r["output_sha256"]
+        assert proposal["binding"]["preview_sha256"] == committed["preview_sha256"] == r["preview_sha256"]
+        body = (ROOT / committed["proposal"]).with_name("PR_BODY.md").read_text()
+        assert pw.OWNER in body and OWNER_B not in body
+        assert [e[1] for e in store.events(job_id)].count("approved") == 1
+    finally:
+        shutil.rmtree(ROOT / "build/jobs" / job_id, ignore_errors=True)
+
+
+@pytest.mark.evidence
+def test_redelivering_a_completed_attempt_never_touches_its_artifacts(reviewed):
+    summary, store, pw = reviewed
+    r = summary["result"]
+    calls = []
+
+    def destructive(request, job, attempt, **kw):  # what a rebuild would do first: clear the attempt folder
+        calls.append(attempt)
+        shutil.rmtree((ROOT / r["output"]).parent, ignore_errors=True)
+        return "complete", dict(outcome="preview_ready")
+
+    before = (pb.sha((ROOT / r["output"]).read_bytes()), pb.tree_digest(ROOT / r["preview"])[0])
+    for attempt in (1, 2, 0):
+        with pytest.raises(ValueError, match="attempt_completed|stale_attempt|invalid_attempt"):
+            pj.execute_job(store, summary["job_id"], attempt, owner_config(pw), builder=destructive)
+    assert calls == []  # at c9f7434 the builder ran before the duplicate was refused
+    after = (pb.sha((ROOT / r["output"]).read_bytes()), pb.tree_digest(ROOT / r["preview"])[0])
+    assert after == before == (r["output_sha256"], r["preview_sha256"])

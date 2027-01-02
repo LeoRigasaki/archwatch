@@ -729,6 +729,24 @@ Branch `feat/6e-verified-preview-approval` from `main` at `7e88b3e`. Design, blo
 - Lint, format and `git diff --check` pass.
 - The commit hook ran the broad suite once. No renderer or release input changed, so catalog-wide replays and the browser matrix were not rerun.
 
+**6E.3 audit fixes (after `c9f7434`).** Codex reproduced two defects. Both are fixed, with regressions that failed on `c9f7434`.
+
+1. **Concurrent approvals and the exported proposal.**
+   - *Before:* two owners approved the same preview at overlapping times. The database kept the first owner and timestamp, but the losing call (correctly `created=False`) had already overwritten `proposal.json` with its own metadata.
+   - *After:* `proposal.json` and `PR_BODY.md` are written only from the committed approval record, after the insert (or from the existing row on a repeat). The base commit is now stored in that record too. Writes are atomic, and every caller writes identical bytes.
+   - *Regression:* owner B passes the pre-insert check, then continues only after owner A at `1000.0` has finished; B uses `2000.0`. Exactly one approval is created, and the proposal and PR body show owner A at `1000.0` with the committed digests. At `c9f7434` the file showed owner B at `2000.0`.
+2. **Duplicate execution before touching preview files.**
+   - *Before:* `execute_job` ran the builder, which clears and rewrites the attempt folder, before `record_result` refused a completed attempt.
+   - *After:* `claim_execution` atomically checks the current attempt, the absence of a result, the dispatch state and any unexpired claim, all before the builder runs. A completed (`attempt_completed`), stale (`stale_attempt`) or already running (`already_executing`) attempt makes zero builder calls. The claim is bound to the result (`execution_claim_lost` if it lapsed), released if the builder fails, and expires after its lease. A workflow that finishes before the dispatch response is still recorded.
+   - *Regressions:* redelivering the real Inkling job's completed attempt with a destructive builder makes zero builder calls and leaves output `0dbcafdf8cdc…` and preview `3702007e8d16…` unchanged (at `c9f7434` the builder ran). Four concurrent executions of one attempt make one builder call and three `already_executing` refusals, on SQLite and PostgreSQL. An abandoned claim expires, and results before the acknowledgement still complete.
+
+**Audit-fix verification.**
+
+- The new regressions pass: 2 in `tests/test_preview_approval.py`, and 3 in `tests/test_preview_jobs_fixes.py` on both SQLite and PostgreSQL.
+- Focused approval, job and intake suites with evidence and PostgreSQL required: 179 passed. One expectation changed: a repeat run of a completed attempt is now refused as `attempt_completed` before the builder, and a direct second `record_result` is still refused as `result_recorded`.
+- The walkthrough still runs end to end, with a proposal built from the committed record.
+- Lint, format and `git diff --check` pass. The commit hook ran the broad suite once. Catalog replays and browser audits were not run.
+
 **Remaining blockers before live use.** The Actions runner has no access yet to the ledgers' pinned evidence, so a live job would report `evidence_missing`. Pending selectors need live Hub resolution and owner registration of a new ledger. The PR adapter, workflow activation and live follow-ups stay inactive.
 
 ### 6E — Codex · Discord to GitHub Actions

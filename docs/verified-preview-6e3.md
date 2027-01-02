@@ -56,7 +56,13 @@ Reason codes: `unauthorized_approver`, `not_reviewable`, `revision_mismatch`, `i
 `stale_revision`, `preview_modified`, `approved_artifact_differs`.
 
 Approvals are stored once per job attempt (`preview_approvals`). A repeated or concurrent approval of the same
-artifact returns the same approval and proposal.
+artifact returns the same approval and proposal. The proposal files are written only from the committed approval record
+(owner, timestamp, base commit, digests), atomically, so a losing concurrent call cannot overwrite the winner's
+metadata.
+
+**Execution claims.** `run-job` claims the current dispatch attempt (`claim_execution`) before the builder runs. A
+completed, stale or already executing attempt is refused with zero builder calls, leaving its folder intact. The
+claim is bound to the result, released if the builder fails, and expires after its lease.
 
 **Proposal.** `build/jobs/<job>/proposal-a<n>/proposal.json` and `PR_BODY.md` contain:
 

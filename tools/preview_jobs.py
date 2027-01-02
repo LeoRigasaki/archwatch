@@ -137,7 +137,8 @@ SCHEMA = [
         lease_token TEXT, lease_owner TEXT, lease_expires DOUBLE PRECISION, sent_at DOUBLE PRECISION,
         run_id BIGINT, run_url TEXT, reason TEXT, result_json TEXT,
         notify_app TEXT, notify_token TEXT, token_expires DOUBLE PRECISION, notified_state TEXT,
-        created DOUBLE PRECISION NOT NULL, updated DOUBLE PRECISION NOT NULL, result_attempt INTEGER)""",
+        created DOUBLE PRECISION NOT NULL, updated DOUBLE PRECISION NOT NULL, result_attempt INTEGER,
+        exec_attempt INTEGER, exec_token TEXT, exec_expires DOUBLE PRECISION)""",
     # Every request ID ever accepted, with its content digest and the job it belongs to, including requests grouped
     # with an existing equivalent job. Redelivery resolves here, whatever state the job is in.
     """CREATE TABLE IF NOT EXISTS preview_job_requests(request_id TEXT PRIMARY KEY, request_sha256 TEXT NOT NULL,
@@ -151,13 +152,16 @@ SCHEMA = [
     # Owner approvals of one reviewed artifact per job attempt (tools/preview_approval.py).
     """CREATE TABLE IF NOT EXISTS preview_approvals(job_id TEXT NOT NULL, attempt INTEGER NOT NULL,
         output_sha256 TEXT NOT NULL, preview_sha256 TEXT NOT NULL, approver TEXT NOT NULL, proposal TEXT NOT NULL,
-        created DOUBLE PRECISION NOT NULL, PRIMARY KEY(job_id, attempt))""",
+        created DOUBLE PRECISION NOT NULL, base_commit TEXT, PRIMARY KEY(job_id, attempt))""",
 ]
 COLUMNS = ("job_id", "request_id", "equivalence_key", "request_json", "request_sha256", "requester", "state", "attempts",
            "max_attempts", "lease_token", "lease_owner", "lease_expires", "sent_at", "run_id", "run_url", "reason",
            "result_json", "notify_app", "notify_token", "token_expires", "notified_state", "created", "updated",
-           "result_attempt")  # fmt: skip
-MIGRATIONS = ["ALTER TABLE preview_jobs ADD COLUMN result_attempt INTEGER"]  # stores created at 2902e99
+           "result_attempt", "exec_attempt", "exec_token", "exec_expires")  # fmt: skip
+# (table, column, type) added after a store may already exist locally.
+MIGRATIONS = [("preview_jobs", "result_attempt", "INTEGER"), ("preview_jobs", "exec_attempt", "INTEGER"),
+              ("preview_jobs", "exec_token", "TEXT"), ("preview_jobs", "exec_expires", "DOUBLE PRECISION"),
+              ("preview_approvals", "base_commit", "TEXT")]  # fmt: skip
 
 
 _ANY = object()  # transition(): no run-ID condition
@@ -239,7 +243,8 @@ class JobStore:
                           max_attempts=max_attempts, lease_token=None, lease_owner=None, lease_expires=None,
                           sent_at=None, run_id=None, run_url=None, reason=None, result_json=None,
                           notify_app=notify_app, notify_token=notify_token, token_expires=token_expires,
-                          notified_state="queued", created=now, updated=now, result_attempt=None)  # fmt: skip
+                          notified_state="queued", created=now, updated=now, result_attempt=None,
+                          exec_attempt=None, exec_token=None, exec_expires=None)  # fmt: skip
             cur.execute(self._q(f"INSERT INTO preview_jobs({', '.join(COLUMNS)}) VALUES({','.join('?' * len(COLUMNS))})"),
                         tuple(values[c] for c in COLUMNS))  # fmt: skip
             self._remember(cur, request["request_id"], identity, job_id, False, now)
@@ -341,7 +346,43 @@ class JobStore:
         self._event(cur, now, job_id, state, reason=event, attempt=job["attempts"])
         return state
 
-    def record_result(self, job_id, attempt, state, result, now=None):
+    def claim_execution(self, job_id, attempt, runner, *, lease_seconds, now=None):
+        """Claim the right to run one dispatch attempt's workflow, atomically and before any preview file is touched.
+        Refused (ValueError) when the attempt is stale, already has a result, is not dispatched, or another run holds
+        an unexpired claim for it. Returns the execution token."""
+        now = time.time() if now is None else now
+
+        def go(cur):
+            job = self._row(cur, job_id)
+            if job is None:
+                raise ValueError("unknown_job")
+            if type(attempt) is not int or attempt != job["attempts"] or attempt < 1:
+                raise ValueError("stale_attempt")
+            if job["result_json"] or job["state"] in ("complete", "blocked", "failed"):
+                raise ValueError("attempt_completed")
+            if job["state"] not in ("dispatching", "dispatched", "uncertain", "running", "needs_operator"):
+                raise ValueError("not_executable")
+            if job["exec_attempt"] == attempt and job["exec_token"] and (job["exec_expires"] or 0) > now:
+                raise ValueError("already_executing")
+            token = uuid.uuid4().hex
+            self._set(cur, job_id, now, exec_attempt=attempt, exec_token=token, exec_expires=now + lease_seconds)
+            self._event(cur, now, job_id, "executing", attempt=attempt, runner=runner[:64])
+            return token
+
+        return self._run(go)
+
+    def release_execution(self, job_id, token, now=None):
+        now = time.time() if now is None else now
+
+        def go(cur):
+            job = self._row(cur, job_id)
+            if job and job["exec_token"] == token:
+                self._set(cur, job_id, now, exec_token=None, exec_expires=None)
+                self._event(cur, now, job_id, "execution_released", attempt=job["exec_attempt"])
+
+        self._run(go)
+
+    def record_result(self, job_id, attempt, state, result, now=None, exec_token=None):
         """A workflow run's result, bound to its job and dispatch attempt, safe in either order with the dispatch
         response: recorded while the dispatch is still leased, it is applied when the worker records GitHub's
         answer (or the lease expires); recorded afterwards, it finishes the job at once. A result for an older
@@ -360,15 +401,19 @@ class JobStore:
                 raise ValueError("stale_attempt")
             if job["result_json"]:
                 raise ValueError("result_recorded")
+            if exec_token is not None and job["exec_token"] != exec_token:  # our claim lapsed and was taken over
+                raise ValueError("execution_claim_lost")
             payload = json.dumps(dict(result, state=state, attempt=attempt), sort_keys=True)
             if job["state"] == "dispatching":
-                self._set(cur, job_id, now, result_json=payload, result_attempt=attempt)
+                self._set(
+                    cur, job_id, now, result_json=payload, result_attempt=attempt, exec_token=None, exec_expires=None
+                )
                 self._event(cur, now, job_id, "result_pending_ack", attempt=attempt, outcome=result["outcome"])
                 return "dispatching"
             if job["state"] not in ("dispatched", "uncertain", "running", "needs_operator"):
                 raise ValueError(f"result_not_expected_{job['state']}")
             self._set(cur, job_id, now, state=state, reason=result["outcome"], result_json=payload,
-                      result_attempt=attempt)  # fmt: skip
+                      result_attempt=attempt, exec_token=None, exec_expires=None)  # fmt: skip
             self._event(cur, now, job_id, state, reason=result["outcome"], attempt=attempt)
             return state
 
@@ -438,41 +483,40 @@ class JobStore:
         self._run(go)
 
     def approval(self, job_id):
+        keys = ("attempt", "output_sha256", "preview_sha256", "approver", "proposal", "created", "base_commit")
+
         def go(cur):
-            cur.execute(self._q("SELECT attempt, output_sha256, preview_sha256, approver, proposal, created FROM "
-                                "preview_approvals WHERE job_id=? ORDER BY attempt DESC"), (job_id,))  # fmt: skip
+            cur.execute(self._q("SELECT attempt, output_sha256, preview_sha256, approver, proposal, created, base_commit "
+                                "FROM preview_approvals WHERE job_id=? ORDER BY attempt DESC"), (job_id,))  # fmt: skip
             row = cur.fetchone()
-            return (
-                dict(zip(("attempt", "output_sha256", "preview_sha256", "approver", "proposal", "created"), row))
-                if row
-                else None
-            )
+            return dict(zip(keys, row)) if row else None
 
         return self._run(go)
 
-    def record_approval(self, job_id, attempt, output_sha, preview_sha, approver, proposal, now=None):
-        """Insert once per job attempt. Returns (approval, created). A concurrent or repeated approval of the same
-        artifact returns the existing row; an approval of different digests for the same attempt is refused."""
+    def record_approval(self, job_id, attempt, output_sha, preview_sha, approver, proposal, base_commit=None, now=None):
+        """Insert once per job attempt. Returns (committed approval, created). A concurrent or repeated approval of the
+        same artifact returns the row that won; an approval of different digests for the same attempt is refused.
+        Exports (proposal.json) are written from the returned committed row, never from the caller's arguments."""
         now = time.time() if now is None else now
+        keys = ("attempt", "output_sha256", "preview_sha256", "approver", "proposal", "created", "base_commit")
 
         def go(cur):
             job = self._row(cur, job_id)
             if not job or job["state"] != "complete" or job["attempts"] != attempt:
                 raise Conflict("job_not_reviewable")
-            cur.execute(self._q("SELECT output_sha256, preview_sha256, approver, proposal, created FROM preview_approvals "
-                                "WHERE job_id=? AND attempt=?"), (job_id, attempt))  # fmt: skip
+            cur.execute(self._q("SELECT attempt, output_sha256, preview_sha256, approver, proposal, created, base_commit "
+                                "FROM preview_approvals WHERE job_id=? AND attempt=?"), (job_id, attempt))  # fmt: skip
             row = cur.fetchone()
             if row:
-                if (row[0], row[1]) != (output_sha, preview_sha):
+                if (row[1], row[2]) != (output_sha, preview_sha):
                     raise Conflict("approved_artifact_differs")
-                return dict(attempt=attempt, output_sha256=row[0], preview_sha256=row[1], approver=row[2],
-                            proposal=row[3], created=row[4]), False  # fmt: skip
-            cur.execute(self._q("INSERT INTO preview_approvals VALUES(?,?,?,?,?,?,?)"),
-                        (job_id, attempt, output_sha, preview_sha, approver, proposal, now))  # fmt: skip
+                return dict(zip(keys, row)), False
+            values = (attempt, output_sha, preview_sha, approver, proposal, now, base_commit)
+            cur.execute(self._q("INSERT INTO preview_approvals(job_id, attempt, output_sha256, preview_sha256, approver, "
+                                "proposal, created, base_commit) VALUES(?,?,?,?,?,?,?,?)"), (job_id, *values))  # fmt: skip
             self._event(cur, now, job_id, "approved", attempt=attempt, approver=approver[:32],
                         output_sha256=output_sha, preview_sha256=preview_sha)  # fmt: skip
-            return dict(attempt=attempt, output_sha256=output_sha, preview_sha256=preview_sha, approver=approver,
-                        proposal=proposal, created=now), True  # fmt: skip
+            return dict(zip(keys, values)), True
 
         return self._run(go)
 
@@ -513,10 +557,12 @@ class SQLiteJobStore(JobStore):
                 for statement in SCHEMA:
                     cur.execute(statement.replace("DOUBLE PRECISION", "REAL").replace("BIGINT", "INTEGER"))
                 if existed:
-                    cur.execute("PRAGMA table_info(preview_jobs)")
-                    if "result_attempt" not in {r[1] for r in cur.fetchall()}:
-                        for statement in MIGRATIONS:
-                            cur.execute(statement)
+                    for table, column, kind in MIGRATIONS:
+                        cur.execute(f"PRAGMA table_info({table})")
+                        if column not in {r[1] for r in cur.fetchall()}:
+                            cur.execute(
+                                f"ALTER TABLE {table} ADD COLUMN {column} {kind.replace('DOUBLE PRECISION', 'REAL')}"
+                            )
         except (OSError, sqlite3.Error) as error:
             raise StoreUnavailable(type(error).__name__) from error
 
@@ -557,8 +603,8 @@ class PostgresJobStore(JobStore):
         with self._tx() as cur:
             for statement in SCHEMA:
                 cur.execute(statement)
-            for statement in MIGRATIONS:
-                cur.execute(statement.replace("ADD COLUMN", "ADD COLUMN IF NOT EXISTS"))
+            for table, column, kind in MIGRATIONS:
+                cur.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {kind}")
 
     def _tx(self):
         store = self
@@ -764,7 +810,7 @@ def real_preview(request, job, attempt, *, sources=None, **kwargs):
 PREVIEW_BUILDER = real_preview  # what run-job uses; tests and the quick demo pass validate_only explicitly
 
 
-def execute_job(store, job_id, attempt, intake_config, sources=None, now=None, builder=None):
+def execute_job(store, job_id, attempt, intake_config, sources=None, now=None, builder=None, exec_lease=1800):
     """What the workflow runs: load the verified request by opaque ID, build its preview (tools/preview_build.py)
     and record the result for ``attempt``, the dispatch attempt that started this run."""
     import discord_intake
@@ -776,14 +822,19 @@ def execute_job(store, job_id, attempt, intake_config, sources=None, now=None, b
     job = store.get(job_id)
     if job is None:
         raise ValueError("unknown_job")
-    if attempt != job["attempts"]:
-        raise ValueError("stale_attempt")
     request = json.loads(job["request_json"])
     discord_intake.validate_request(request, intake_config)
     if discord_intake.identity_digest(request) != job["request_sha256"] or job_id_for(request["request_id"]) != job_id:
         raise ValueError("stored_request_mismatch")
-    state, result = (builder or PREVIEW_BUILDER)(request, job, attempt, sources=sources)
-    recorded = store.record_result(job_id, attempt, state, result, now=now)
+    # Claim this attempt's execution atomically before the builder may clear or rewrite its attempt folder: a
+    # completed, stale or concurrently running attempt is refused here with zero builder calls.
+    token = store.claim_execution(job_id, attempt, f"run-{os.getpid()}", lease_seconds=exec_lease, now=now)
+    try:
+        state, result = (builder or PREVIEW_BUILDER)(request, job, attempt, sources=sources)
+    except BaseException:
+        store.release_execution(job_id, token)
+        raise
+    recorded = store.record_result(job_id, attempt, state, result, now=now, exec_token=token)
     _log("job_result", job_id=job_id, attempt=attempt, state=recorded, reason=result["outcome"])
     return state if recorded == "dispatching" else recorded
 

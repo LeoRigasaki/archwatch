@@ -223,8 +223,10 @@ def test_a_stale_attempt_cannot_overwrite_a_newer_result(kind):
     assert pj.execute_job(store, job["job_id"], 2, config(), sources=SOURCES) == "complete"
     with pytest.raises(ValueError, match="stale_attempt"):
         pj.execute_job(store, job["job_id"], 1, config(), sources=SOURCES)
-    with pytest.raises(ValueError, match="result_recorded"):  # a second result for the same attempt never rewrites
+    with pytest.raises(ValueError, match="attempt_completed"):  # a repeat run is refused before any builder call
         pj.execute_job(store, job["job_id"], 2, config(), sources=SOURCES)
+    with pytest.raises(ValueError, match="result_recorded"):  # and a second result for the attempt never rewrites
+        store.record_result(job["job_id"], 2, "blocked", dict(outcome="late_duplicate"))
     assert json.loads(store.get(job["job_id"])["result_json"])["attempt"] == 2
     for bad in (0, 3, "1", None):
         with pytest.raises(ValueError):
@@ -343,3 +345,56 @@ def test_current_attempt_reconciliation_still_works(kind):
 
     assert pj.reconcile(store, adapter(github), CFG) == [(job["job_id"], "running"), (job["job_id"], "failed")]
     assert (store.get(job["job_id"])["run_id"], store.get(job["job_id"])["reason"]) == (5, "run_failure")
+
+
+# ---------------------------------------------------------------------------------------------- 5. execution claims
+def test_execution_is_claimed_once_per_attempt(kind):
+    import threading
+    import time as _time
+
+    _, _, open_store = kind
+    store = open_store()
+    _, job = submit(store)
+    pj.dispatch_once(store, adapter(Recorder()), "w", CFG)  # running, attempt 1
+    calls, errors = [], []
+
+    def slow(request, job, attempt, **kw):
+        calls.append(attempt)
+        _time.sleep(0.5)
+        return pj.validate_only(request, job, attempt, sources=SOURCES)
+
+    def run():
+        try:
+            pj.execute_job(open_store(), job["job_id"], 1, config(), builder=slow)
+        except ValueError as error:
+            errors.append(str(error))
+
+    threads = [threading.Thread(target=run) for _ in range(4)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert len(calls) == 1 and sorted(errors) == ["already_executing"] * 3
+    assert store.get(job["job_id"])["state"] == "complete"
+    with pytest.raises(ValueError, match="attempt_completed"):  # a redelivery after completion
+        pj.execute_job(store, job["job_id"], 1, config(), builder=slow)
+    with pytest.raises(ValueError, match="stale_attempt"):
+        pj.execute_job(store, job["job_id"], 2, config(), builder=slow)
+    assert len(calls) == 1
+
+
+def test_an_abandoned_execution_claim_expires(kind):
+    _, _, open_store = kind
+    store = open_store()
+    _, job = submit(store)
+    pj.dispatch_once(store, adapter(Recorder()), "w", CFG)
+    assert store.claim_execution(job["job_id"], 1, "crashed-run", lease_seconds=30, now=NOW)
+    with pytest.raises(ValueError, match="already_executing"):
+        store.claim_execution(job["job_id"], 1, "second-run", lease_seconds=30, now=NOW + 10)
+    token = store.claim_execution(job["job_id"], 1, "second-run", lease_seconds=30, now=NOW + 31)
+    assert token  # the crashed run's claim lapsed; the attempt may run once more
+
+
+def test_results_before_ack_still_work_with_execution_claims(kind):
+    _, _, open_store = kind
+    store = open_store()
+    _, job = submit(store)
+    assert pj.dispatch_once(store, adapter(RunsFirst(store)), "w", CFG) == "complete"

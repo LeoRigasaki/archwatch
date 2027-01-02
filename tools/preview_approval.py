@@ -13,17 +13,19 @@
 
 A stale or modified artifact, a mismatched identifier or an unauthorized approver is refused with a reason code and
 nothing is recorded. Repeating an approval of the same artifact returns the same approval and proposal. On approval a
-revision-bound pull-request *proposal* is written locally (``LocalProposer``); opening a real pull request is not
+revision-bound pull-request *proposal* is written locally from the committed approval record (``LocalProposer``); opening a real pull request is not
 implemented in this phase and no publication happens.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,41 +45,59 @@ def _matches(given, recorded):
 
 
 class LocalProposer:
-    """Writes build/jobs/<job>/proposal-a<attempt>/{proposal.json, PR_BODY.md}. No GitHub call; PRs stay inactive."""
+    """Writes build/jobs/<job>/proposal-a<attempt>/{proposal.json, PR_BODY.md} from the committed approval record.
+    No GitHub call; pull requests stay inactive. The content depends only on the job result and the committed
+    approval, so every caller writes identical bytes, atomically."""
 
     def __init__(self, intake_config, root=ROOT):
         self.config, self.root = intake_config, root
 
-    def __call__(self, job, result, approver, approved_at):
+    def folder(self, job):
+        return self.root / "build/jobs" / job["job_id"] / f"proposal-a{job['attempts']}"
+
+    def path(self, job):
+        return str((self.folder(job) / "proposal.json").relative_to(self.root))
+
+    def export(self, job, result, approval):
         d = self.config["dispatch"]
         slug = result["checkpoint"].split("/", 1)[1].lower()
         rev = result["revision"]
-        out = self.root / "build/jobs" / job["job_id"] / f"proposal-a{job['attempts']}"
+        out = self.folder(job)
         out.mkdir(parents=True, exist_ok=True)
-        try:
-            base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True, text=True,
-                                  check=True).stdout.strip()  # fmt: skip
-        except (OSError, subprocess.CalledProcessError):
-            base = None
         proposal = dict(
             kind="archwatch.pr-proposal/1", status="proposed_inactive", repository=d["repository"],
-            base_branch=d["ref"], base_commit=base, head_branch=f"preview/{slug}-{rev[:12]}",
+            base_branch=d["ref"], base_commit=approval["base_commit"], head_branch=f"preview/{slug}-{rev[:12]}",
             title=f"Add reviewed preview of {result['checkpoint']} at {rev[:12]}",
             changes=[dict(action="add", path=f"reader/generated/{slug}@{rev[:12]}.yaml", source=result["output"],
-                          sha256=result["output_sha256"])],
+                          sha256=approval["output_sha256"])],
             binding={k: result[k] for k in ("checkpoint", "revision", "ledger", "ledger_sha256", "evidence_sha256",
-                                            "packet_sha256", "draft_sha256", "output_sha256", "lineage_sha256",
-                                            "preview_sha256")} | dict(job_id=job["job_id"], attempt=job["attempts"]),
-            approver=approver, approved_at=approved_at,
+                                            "packet_sha256", "draft_sha256", "lineage_sha256")}
+            | dict(output_sha256=approval["output_sha256"], preview_sha256=approval["preview_sha256"],
+                   job_id=job["job_id"], attempt=approval["attempt"]),
+            approver=approval["approver"], approved_at=approval["created"],
             note="Proposal only. Opening the pull request, merging and publication are separate, inactive steps.",
         )  # fmt: skip
-        (out / "proposal.json").write_text(json.dumps(proposal, indent=1, sort_keys=True) + "\n")
-        body = [f"# {proposal['title']}", "", "Reviewed local preview approved by the owner. Preview only until merged.",
-                "", "| Identifier | Value |", "|---|---|"]  # fmt: skip
+        body = [f"# {proposal['title']}", "", f"Reviewed local preview approved by owner {approval['approver']}. "
+                "Preview only until merged.", "", "| Identifier | Value |", "|---|---|"]  # fmt: skip
         body += [f"| {k} | `{v}` |" for k, v in sorted(proposal["binding"].items())]
         body += ["", f"Proposed file: `{proposal['changes'][0]['path']}` from `{result['output']}`."]
-        (out / "PR_BODY.md").write_text("\n".join(body) + "\n")
-        return str((out / "proposal.json").relative_to(self.root))
+        _atomic(out / "proposal.json", json.dumps(proposal, indent=1, sort_keys=True) + "\n")
+        _atomic(out / "PR_BODY.md", "\n".join(body) + "\n")
+        return self.path(job)
+
+
+def _atomic(path, text):
+    tmp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+
+
+def _head(root):
+    try:
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True,
+                              check=True).stdout.strip()  # fmt: skip
+    except (OSError, subprocess.CalledProcessError):
+        return None
 
 
 def approve(store, job_id, approver, *, revision, output_sha, preview_sha, intake_config, sources=None,
@@ -126,6 +146,7 @@ def approve(store, job_id, approver, *, revision, output_sha, preview_sha, intak
     site = root / result["preview"]
     if not site.is_dir() or preview_build.tree_digest(site)[0] != result["preview_sha256"]:
         raise ApprovalRefused("preview_modified", "preview files changed")
+    proposer = proposer or LocalProposer(intake_config, root)
     existing = store.approval(job_id)
     if existing and existing["attempt"] == job["attempts"]:
         if (existing["output_sha256"], existing["preview_sha256"]) != (
@@ -133,10 +154,14 @@ def approve(store, job_id, approver, *, revision, output_sha, preview_sha, intak
             result["preview_sha256"],
         ):
             raise ApprovalRefused("approved_artifact_differs")
+        proposer.export(job, result, existing)  # re-export from the committed record (identical bytes)
         return existing, False
-    path = (proposer or LocalProposer(intake_config, root))(job, result, approver, now)
     try:
-        return store.record_approval(job_id, job["attempts"], result["output_sha256"], result["preview_sha256"],
-                                     approver, path, now=now)  # fmt: skip
+        committed, created = store.record_approval(job_id, job["attempts"], result["output_sha256"],
+                                                   result["preview_sha256"], approver, proposer.path(job),
+                                                   base_commit=_head(root), now=now)  # fmt: skip
     except preview_jobs.Conflict as error:
         raise ApprovalRefused(str(error)) from None
+    # Whoever wins the insert, the exported proposal describes the committed approval, never this caller's metadata.
+    proposer.export(job, result, committed)
+    return committed, created
