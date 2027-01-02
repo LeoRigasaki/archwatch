@@ -32,6 +32,12 @@ CFG = pj.load_config()
 MARK = "ZZJOBSECRETZZ"
 
 
+@pytest.fixture(autouse=True)
+def quick_builder(monkeypatch):
+    """These tests exercise job-state behaviour; the real preview build is covered in tests/test_preview_approval.py."""
+    monkeypatch.setattr(pj, "PREVIEW_BUILDER", pj.validate_only)
+
+
 def request_for(iid="555555555555555555", selector="synthetic-lab/Toy-Alpha-7B", resolution=None):
     rid = di.request_id(APP, iid)
     res = resolution or di.resolve_selector(selector, SOURCES)

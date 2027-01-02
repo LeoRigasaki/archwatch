@@ -148,6 +148,10 @@ SCHEMA = [
     "CREATE INDEX IF NOT EXISTS preview_jobs_state ON preview_jobs(state, created)",
     """CREATE TABLE IF NOT EXISTS preview_job_events(ts DOUBLE PRECISION NOT NULL, job_id TEXT NOT NULL,
         event TEXT NOT NULL, detail TEXT NOT NULL)""",
+    # Owner approvals of one reviewed artifact per job attempt (tools/preview_approval.py).
+    """CREATE TABLE IF NOT EXISTS preview_approvals(job_id TEXT NOT NULL, attempt INTEGER NOT NULL,
+        output_sha256 TEXT NOT NULL, preview_sha256 TEXT NOT NULL, approver TEXT NOT NULL, proposal TEXT NOT NULL,
+        created DOUBLE PRECISION NOT NULL, PRIMARY KEY(job_id, attempt))""",
 ]
 COLUMNS = ("job_id", "request_id", "equivalence_key", "request_json", "request_sha256", "requester", "state", "attempts",
            "max_attempts", "lease_token", "lease_owner", "lease_expires", "sent_at", "run_id", "run_url", "reason",
@@ -433,6 +437,45 @@ class JobStore:
 
         self._run(go)
 
+    def approval(self, job_id):
+        def go(cur):
+            cur.execute(self._q("SELECT attempt, output_sha256, preview_sha256, approver, proposal, created FROM "
+                                "preview_approvals WHERE job_id=? ORDER BY attempt DESC"), (job_id,))  # fmt: skip
+            row = cur.fetchone()
+            return (
+                dict(zip(("attempt", "output_sha256", "preview_sha256", "approver", "proposal", "created"), row))
+                if row
+                else None
+            )
+
+        return self._run(go)
+
+    def record_approval(self, job_id, attempt, output_sha, preview_sha, approver, proposal, now=None):
+        """Insert once per job attempt. Returns (approval, created). A concurrent or repeated approval of the same
+        artifact returns the existing row; an approval of different digests for the same attempt is refused."""
+        now = time.time() if now is None else now
+
+        def go(cur):
+            job = self._row(cur, job_id)
+            if not job or job["state"] != "complete" or job["attempts"] != attempt:
+                raise Conflict("job_not_reviewable")
+            cur.execute(self._q("SELECT output_sha256, preview_sha256, approver, proposal, created FROM preview_approvals "
+                                "WHERE job_id=? AND attempt=?"), (job_id, attempt))  # fmt: skip
+            row = cur.fetchone()
+            if row:
+                if (row[0], row[1]) != (output_sha, preview_sha):
+                    raise Conflict("approved_artifact_differs")
+                return dict(attempt=attempt, output_sha256=row[0], preview_sha256=row[1], approver=row[2],
+                            proposal=row[3], created=row[4]), False  # fmt: skip
+            cur.execute(self._q("INSERT INTO preview_approvals VALUES(?,?,?,?,?,?,?)"),
+                        (job_id, attempt, output_sha, preview_sha, approver, proposal, now))  # fmt: skip
+            self._event(cur, now, job_id, "approved", attempt=attempt, approver=approver[:32],
+                        output_sha256=output_sha, preview_sha256=preview_sha)  # fmt: skip
+            return dict(attempt=attempt, output_sha256=output_sha, preview_sha256=preview_sha, approver=approver,
+                        proposal=proposal, created=now), True  # fmt: skip
+
+        return self._run(go)
+
     def events(self, job_id):
         def go(cur):
             cur.execute(
@@ -697,9 +740,33 @@ def reconcile(store, adapter, jobs_config, now=None):
     return changed
 
 
-def execute_job(store, job_id, attempt, intake_config, sources=None, now=None):
-    """What the workflow runs: load the verified request by opaque ID and check it (fixture-backed in 6E.2). The
-    result is recorded for ``attempt``, the dispatch attempt that started this run."""
+def validate_only(request, job, attempt, *, sources=None, **_):
+    """The 6E.2 fixture-backed check, kept for the quick demo and unit tests: no preview is built."""
+    import discord_intake
+
+    r = request["resolution"]
+    sources = sources or discord_intake.eligibility_sources()
+    known = {k.casefold(): v for k, v in sources["catalog"].items()} | {
+        k.casefold(): v for k, v in sources["registry"].items()}  # fmt: skip
+    if r["status"] == "verified" and r["checkpoint"] and r["revision"] in known.get(r["checkpoint"].casefold(), ()):
+        return "complete", dict(outcome="preview_request_validated", checkpoint=r["checkpoint"], revision=r["revision"])
+    if r["status"] == "verified":
+        return "blocked", dict(outcome="verified_revision_not_found")
+    return "blocked", dict(outcome="resolution_pending_requires_hub_resolution")
+
+
+def real_preview(request, job, attempt, *, sources=None, **kwargs):
+    import preview_build
+
+    return preview_build.build(request, job, attempt, sources=sources, **kwargs)
+
+
+PREVIEW_BUILDER = real_preview  # what run-job uses; tests and the quick demo pass validate_only explicitly
+
+
+def execute_job(store, job_id, attempt, intake_config, sources=None, now=None, builder=None):
+    """What the workflow runs: load the verified request by opaque ID, build its preview (tools/preview_build.py)
+    and record the result for ``attempt``, the dispatch attempt that started this run."""
     import discord_intake
 
     if not isinstance(job_id, str) or not JOB_ID.fullmatch(job_id):
@@ -709,21 +776,13 @@ def execute_job(store, job_id, attempt, intake_config, sources=None, now=None):
     job = store.get(job_id)
     if job is None:
         raise ValueError("unknown_job")
+    if attempt != job["attempts"]:
+        raise ValueError("stale_attempt")
     request = json.loads(job["request_json"])
     discord_intake.validate_request(request, intake_config)
     if discord_intake.identity_digest(request) != job["request_sha256"] or job_id_for(request["request_id"]) != job_id:
         raise ValueError("stored_request_mismatch")
-    r = request["resolution"]
-    sources = sources or discord_intake.eligibility_sources()
-    known = {k.casefold(): v for k, v in sources["catalog"].items()} | {
-        k.casefold(): v for k, v in sources["registry"].items()}  # fmt: skip
-    if r["status"] == "verified" and r["checkpoint"] and r["revision"] in known.get(r["checkpoint"].casefold(), ()):
-        state, result = "complete", dict(outcome="preview_request_validated", checkpoint=r["checkpoint"],
-                                         revision=r["revision"])  # fmt: skip
-    elif r["status"] == "verified":
-        state, result = "blocked", dict(outcome="verified_revision_not_found")
-    else:
-        state, result = "blocked", dict(outcome="resolution_pending_requires_hub_resolution")
+    state, result = (builder or PREVIEW_BUILDER)(request, job, attempt, sources=sources)
     recorded = store.record_result(job_id, attempt, state, result, now=now)
     _log("job_result", job_id=job_id, attempt=attempt, state=recorded, reason=result["outcome"])
     return state if recorded == "dispatching" else recorded
@@ -743,9 +802,22 @@ MESSAGES = {
 }
 
 
-def describe(job):
-    """Redacted status text: job ID, state and reason code only."""
-    return MESSAGES[job["state"]].format(job=job["job_id"], reason=job["reason"] or job["state"])
+def describe(job, approval=None):
+    """Redacted status text: job ID, state, reason code and, for a finished job, the exact artifact identity (or the
+    blocker detail). Selectors and tokens never appear."""
+    text = MESSAGES[job["state"]].format(job=job["job_id"], reason=job["reason"] or job["state"])
+    result = json.loads(job["result_json"]) if job.get("result_json") else {}
+    if job["state"] == "complete" and result.get("preview"):
+        text += (f" Preview: {result['preview']} ({result['checkpoint']}@{result['revision'][:12]}). "
+                 f"Output {result['output_sha256'][:12]}, preview {result['preview_sha256'][:12]}, "
+                 f"packet {result['packet_sha256'][:12]}, evidence {result['evidence_sha256'][:12]}. "
+                 f"Approve with: preview_jobs.py approve {job['job_id']} --revision {result['revision']} "
+                 f"--output-sha {result['output_sha256'][:12]} --preview-sha {result['preview_sha256'][:12]}")  # fmt: skip
+    elif job["state"] == "blocked" and result.get("detail"):
+        text += f" Detail: {result['detail'][:200]}"
+    if approval:
+        text += f" Approved by {approval['approver']}; PR proposal: {approval['proposal']}."
+    return text
 
 
 def notify(store, discord_transport, jobs_config, now=None):
@@ -826,7 +898,7 @@ def demo():
     while dispatch_once(store, adapter, "demo-worker", jobs_cfg):
         pass
     for job in store.jobs(*ACTIVE):
-        execute_job(store, job["job_id"], job["attempts"], cfg)
+        execute_job(store, job["job_id"], job["attempts"], cfg, builder=validate_only)
     notify(store, discord, jobs_cfg)
     for job in store.jobs(*ACTIVE, *TERMINAL):
         print(f"{job['job_id']}: {job['state']} ({job['reason']})")
@@ -850,6 +922,12 @@ def main(argv=None):
     r.add_argument("job_id")
     r.add_argument("--actor", required=True)
     r.add_argument("reason")
+    ap = sub.add_parser("approve", help="explicit owner approval of one reviewed preview (identifiers from /status)")
+    ap.add_argument("job_id")
+    ap.add_argument("--approver", required=True, help="the owner's Discord user ID (allowed_users)")
+    ap.add_argument("--revision", required=True)
+    ap.add_argument("--output-sha", required=True)
+    ap.add_argument("--preview-sha", required=True)
     j = sub.add_parser("run-job")
     j.add_argument("--job-id", required=True)
     j.add_argument("--attempt", type=int, required=True)
@@ -869,7 +947,19 @@ def main(argv=None):
         return None
     if args.command == "status":
         job = store.get(args.job_id)
-        print(describe(job) if job else "unknown job")
+        print(describe(job, store.approval(args.job_id)) if job else "unknown job")
+        return None
+    if args.command == "approve":
+        import preview_approval
+
+        try:
+            approval, created = preview_approval.approve(store, args.job_id, args.approver, revision=args.revision,
+                                                         output_sha=args.output_sha, preview_sha=args.preview_sha,
+                                                         intake_config=intake_cfg)  # fmt: skip
+        except preview_approval.ApprovalRefused as refused:
+            print(f"approval refused: {refused}", file=sys.stderr)
+            raise SystemExit(2) from None
+        print(json.dumps(dict(job_id=args.job_id, approved=True, new=created, proposal=approval["proposal"])))
         return None
     if args.command == "release":
         store.release(args.job_id, args.actor, args.reason)

@@ -20,6 +20,12 @@ from test_preview_jobs import CFG, adapter, request_for, submit  # noqa: E402
 A, B, C = "555555555555555001", "555555555555555002", "555555555555555003"
 
 
+@pytest.fixture(autouse=True)
+def quick_builder(monkeypatch):
+    """These tests exercise job-state behaviour; the real preview build is covered in tests/test_preview_approval.py."""
+    monkeypatch.setattr(pj, "PREVIEW_BUILDER", pj.validate_only)
+
+
 def _reset_pg(dsn):
     import psycopg
 

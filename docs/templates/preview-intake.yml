@@ -4,8 +4,9 @@
 #
 # Workers dispatch it with two inputs, `job_id` (an opaque ID) and `attempt` (the dispatch attempt). No selector, interaction token or request data is
 # passed through Actions. The job loads the verified request from the job store, validates it against the trusted
-# configuration at the dispatched ref and records its result. In 6E.2 that result is a fixture-backed check; Hub
-# resolution, evidence collection and preview generation come later. Read-only repository access, no publication.
+# configuration at the dispatched ref, builds a verified isolated preview (tools/preview_build.py) and records the
+# result with its digests. The runner needs the registered ledgers' pinned evidence (build/, cache/) to be available;
+# otherwise the job reports evidence_missing. Hub resolution of pending selectors is later work. No publication.
 name: Preview intake (inactive template)
 run-name: preview-job ${{ inputs.job_id }} attempt ${{ inputs.attempt }} # correlation (preview_jobs.run_name)
 on:

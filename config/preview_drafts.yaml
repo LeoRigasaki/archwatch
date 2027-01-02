@@ -1,0 +1,16 @@
+# Frozen research drafts available to the preview worker (Phase 6E.3). Owner-maintained, trusted configuration.
+#
+# A draft is untrusted model text captured earlier (no model is called by the worker). It supplies descriptions and
+# is validated by the generator; the packet binds it by digest and keeps it outside the evidence set. A checkpoint
+# without an entry is generated without a draft. A changed or missing file blocks the job.
+version: 1
+drafts:
+  Qwen/Qwen4-35B-A3B@c93e56b88723044caa5fb44d752795e41f7a0cc8:
+    path: build/lab66/qwen-correct-gemini-4-hydrogen-1798661808317033000/0.json
+    sha256: b60a9a9c9fd9b764a213c27ea1483c87bbabc02c1d401484b4e557bb4a908495
+  deepseek-ai/DeepSeek-V3.2@a7e62ac04ecb2c0a54d736dc46601c5606cf10a6:
+    path: build/lab66/gemini-4-hydrogen-1798656158268641000/1.json
+    sha256: 269a6e002fb0674c3298d01336dbd289cfc9638ac85a61fb2f528b28df7d3085
+  thinkingmachines/Inkling-2-Mini@fcd43a4241eb71e9f56f5f4d4bb125438cc613d9:
+    path: build/6d6e4/retry/response.json
+    sha256: 34fea28a7c4561d766153a6497c3f00d39ed58c4547a14567b5d0d4c73c3c6a6

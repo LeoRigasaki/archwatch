@@ -6,7 +6,7 @@
 
 **Release state.** 49 models passed local browser checks at 1440, 390 and 320 px across 88 routes. All 47 prior Reader and Compare records match. The full offline suite, lint and formatting passed. All 98 public files matched the local release after promotion to [ArchWatch](https://archwatch.vercel.app). Reader and Compare matched [the reviewed checksums](reader/integrated/checksums.sha256) again at merge. Previous production revision `d48acce` remains the rollback target.
 
-**Housekeeping.** Phase 5D (`42449de`) and 6D.6 offline hardening (`4138055`) are on `main`. The audited 6E.0 branch through `6005b30` was fast-forwarded into `main`, including the shared quota ledger, the evidence-to-packet builder and the [evidence provenance trust root](#6e02--evidence-provenance-trust-root). The merge registers the reviewed DeepSeek-V3.2, Qwen4-35B-A3B and Inkling 2 Mini evidence ledgers. Phase [6E.1](#6e1--discord-intake-and-preview-only-handoff) was fast-forwarded into `main` through the audited `3e7cf75`. It adds authenticated Discord `/add` intake and a mocked preview-only handoff. Phase [6E.2](#6e2--durable-preview-jobs-and-asynchronous-dispatch) was fast-forwarded into `main` through the audited `f5e42f0`. It adds durable job state, asynchronous preview dispatch and run reconciliation. Next is one offline slice from `/add` through a verified preview to manual approval. The workflow stays an inactive template, and Git deployment, live follow-ups and automated research remain disabled.
+**Housekeeping.** Phase 5D (`42449de`) and 6D.6 offline hardening (`4138055`) are on `main`. The audited 6E.0 branch through `6005b30` was fast-forwarded into `main`, including the shared quota ledger, the evidence-to-packet builder and the [evidence provenance trust root](#6e02--evidence-provenance-trust-root). The merge registers the reviewed DeepSeek-V3.2, Qwen4-35B-A3B and Inkling 2 Mini evidence ledgers. Phase [6E.1](#6e1--discord-intake-and-preview-only-handoff) was fast-forwarded into `main` through the audited `3e7cf75`. It adds authenticated Discord `/add` intake and a mocked preview-only handoff. Phase [6E.2](#6e2--durable-preview-jobs-and-asynchronous-dispatch) was fast-forwarded into `main` through the audited `f5e42f0`. It adds durable job state, asynchronous preview dispatch and run reconciliation. Phase [6E.3](#6e3--verified-preview-and-owner-approval) (`/add` through a verified isolated preview to explicit owner approval and an inactive PR proposal, offline) is on `feat/6e-verified-preview-approval` for review. The workflow stays an inactive template, and Git deployment, live follow-ups and automated research remain disabled.
 
 **Objective** — make every architecture claim traceable to primary evidence, reproducible offline and comparable across releases. Require review before admitting a checkpoint.
 
@@ -36,7 +36,7 @@ Use this file as the single roadmap. Before resuming, compare the checkpoint wit
 | 6D.6 hardening | Replayed frozen trials, tested provider failures and isolated generated proposals and per-packet vocabulary. | Offline qualification only. New mechanisms still need review. |
 | 6E.0–6E.0.2 | Merged audited automation prerequisites and evidence verification through `6005b30`. | Discord workflow activation and automated research remain separate. |
 | 6E.1 | Merged authenticated Discord intake, mocked preview dispatch, bounded local retries and redacted logging through `3e7cf75`. | Durable job state is now covered by 6E.2. |
-| 6E.2 | Merged durable jobs, asynchronous dispatch, attempt-scoped results and guarded reconciliation through `f5e42f0`. | Next is `/add` through a verified preview to manual approval. |
+| 6E.2 | Merged durable jobs, asynchronous dispatch, attempt-scoped results and guarded reconciliation through `f5e42f0`. | 6E.3 (verified preview and owner approval) is on `feat/6e-verified-preview-approval` for review. |
 | 6D.6E release | Shipped `66dd8f3` after local qualification at `637eb8f`. Reader handles explicit residuals, repeated passes and gated reads and writes. Publisher favicon from thinkingmachines.ai. | Independent qualification of new checkpoints and automation remain separate. |
 | 4.6 | `6589c7e` established Reader at the root and Compare V4.1 at `/compare.html`. | The older reference archive has separate publication holds. |
 | 4.7 | Recovered branch evidence (`f3e32c8`), retired development Gemini calls (`f607073`) and added sparse-indexer recognition (`0e20152`). | Daily discovery is read-only. Keep visitor assistance independent. |
@@ -698,6 +698,38 @@ Notification deduplication and expired-token cleanup stay deferred, live follow-
 **Limitations.** The job still runs a fixture-backed validation. Operator review is required when GitHub cannot confirm a run. Workers are serialized on one advisory lock. There is no cancellation or live transport. Use `/status` for progress.
 
 **Next — verified preview and manual approval.** Implement one offline slice of 6E.3–6E.6 on a fresh branch. Use an owner-selected checkpoint with pinned evidence for the first end-to-end run. Resolve and pin the revision, select or build the evidence ledger and packet, generate and validate the YAML, and produce a local preview or report the exact blocker. Attach the evidence and output identities to the job result. Bind manual owner approval to the verified revision and preview digest, with a local or mocked PR handoff. Model publication, live activation and Gemini research are separate decisions.
+
+### 6E.3 — Verified preview and owner approval
+
+Branch `feat/6e-verified-preview-approval` from `main` at `7e88b3e`. Design, blockers, approval checks and commands are in [docs/verified-preview-6e3.md](docs/verified-preview-6e3.md).
+
+- **Real preview from a durable job.** `tools/preview_build.py` replaces the 6E.2 fixture-only check in `run-job`:
+  - it pins the verified revision against the catalog or registry;
+  - it requires the owner-registered ledger (never registering one) and verifies its pinned evidence;
+  - it builds the packet, with the frozen draft from `config/preview_drafts.yaml` bound by digest;
+  - it generates the Reader YAML, verifies lineage with `require_trusted`, and builds an isolated preview with `arch_preview`.
+
+  Results stay bound to job and attempt. Each failure is an exact blocker shown by `/status`: `resolution_pending`, `revision_not_verified`, `ledger_not_registered`, `evidence_missing`, `evidence_untrusted`, `evidence_incomplete`, `generation_unsupported` or `preview_refused`.
+- **Reviewable identity.** `/status` shows the preview location, revision and short output, preview, packet and evidence digests, plus the exact approve command. The result also records the ledger, draft and lineage digests.
+- **Owner approval.** `preview_jobs.py approve` rechecks, at approval time, the approver, the job and attempt, the revision and digests, the verified revision, the registered ledger, the output and its lineage, and the recomputed preview digest. Stale or modified previews, mismatched identifiers and unauthorized approvers are refused, and nothing is recorded. Repeated or concurrent approval of the same artifact is idempotent. Approval writes a revision-bound `proposal.json` and `PR_BODY.md` with `status: proposed_inactive`; no pull request is opened.
+- **End to end** (`tools/preview_walkthrough.py`, Discord and Actions mocked), for `thinkingmachines/Inkling-2-Mini@fcd43a4241eb71e9f56f5f4d4bb125438cc613d9`:
+  - a signed `/add` queued job `job-79ddb2009d6c0b9533ee9c98aa5a8af2`;
+  - the worker dispatched the opaque job ID and attempt, and the mocked run built the preview at `build/previews/job-79ddb2009d6c0b9533ee9c98aa5a8af2-a1/site`: 98 files, 49 models, replace mode, approved records identical, trust `registered`;
+  - the output `0dbcafdf8cdc…` is the same bytes as the 6E.0 regeneration;
+  - `/status` showed the identity;
+  - the owner approved once (a repeat returned the same proposal), giving `build/jobs/job-79ddb2009d6c0b9533ee9c98aa5a8af2/proposal-a1/proposal.json`;
+  - 46 s from dispatch to approval.
+
+**Verification.**
+
+- `tests/test_preview_approval.py`: 16 passed.
+  - Blockers, on synthetic ledgers: unregistered ledger, missing evidence, a changed registered digest, changed evidence bytes, pending and unverified revisions, and a blocker surfacing through the job and `/status`.
+  - Approvals, against one real Inkling preview: a changed preview page and a changed output are refused; so are mismatched revision and digests, a stale revision or changed trust root, and unauthorized or empty-owner approval. Concurrent approval is idempotent with one bound proposal. Blocked and unknown jobs cannot be approved.
+- Focused job, intake and packet suites with evidence and PostgreSQL required: 216 passed, including the 6E.2 job-state regressions (pinned to the quick validation builder) and the packet builder and trust suites.
+- Lint, format and `git diff --check` pass.
+- The commit hook ran the broad suite once. No renderer or release input changed, so catalog-wide replays and the browser matrix were not rerun.
+
+**Remaining blockers before live use.** The Actions runner has no access yet to the ledgers' pinned evidence, so a live job would report `evidence_missing`. Pending selectors need live Hub resolution and owner registration of a new ledger. The PR adapter, workflow activation and live follow-ups stay inactive.
 
 ### 6E — Codex · Discord to GitHub Actions
 

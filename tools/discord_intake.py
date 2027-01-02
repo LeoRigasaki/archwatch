@@ -587,8 +587,9 @@ class Intake:
         if not job or job["requester"] != user:
             _log("status_refused", job_id=job_id, reason="not_found_or_not_requester")
             return f"No job {job_id} is visible to you."
-        _log("status", job_id=job_id, state=job["state"])
-        return preview_jobs.describe(job)
+        approval, _ = self._store(deadline, self.jobs.approval, job_id)
+        _log("status", job_id=job_id, state=job["state"], approved=bool(approval))
+        return preview_jobs.describe(job, approval)
 
 
 # ---------------------------------------------------------------------------------------------- HTTP and CLI
